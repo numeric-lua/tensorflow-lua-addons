@@ -1355,6 +1355,26 @@ function Optimizers.RMSprop(graph, loss, variables, options)
   return Train.rmsprop(graph, loss, variables, options)
 end
 
+function Optimizers.Adam(graph, loss, variables, options)
+  return Train.adam(graph, loss, variables, options)
+end
+
+function Optimizers.Nadam(graph, loss, variables, options)
+  return Train.nadam(graph, loss, variables, options)
+end
+
+function Optimizers.Adagrad(graph, loss, variables, options)
+  return Train.adagrad(graph, loss, variables, options)
+end
+
+function Optimizers.Adadelta(graph, loss, variables, options)
+  return Train.adadelta(graph, loss, variables, options)
+end
+
+function Optimizers.Momentum(graph, loss, variables, options)
+  return Train.momentum(graph, loss, variables, options)
+end
+
 -- Decoupled weight-decay wrapper.  The base optimizer is responsible for
 -- applying the decay (the core Adam/SGD implementations support weight_decay).
 function Optimizers.WeightDecay(base_optimizer, options)

@@ -210,6 +210,10 @@ local sgdw = tfa.optimizers.SGDW(graph, loss, { weight },
   { learning_rate = 0.01, weight_decay = 0.004, momentum = 0.9 })
 local radam = tfa.optimizers.RectifiedAdam(graph, loss, { weight },
   { learning_rate = 0.001 })
+local adam = tfa.optimizers.Adam(graph, loss, { weight },
+  { learning_rate = 0.001 })
+local nadam = tfa.optimizers.Nadam(graph, loss, { weight },
+  { learning_rate = 0.001 })
 local adamax = tfa.optimizers.Adamax(graph, loss, { weight },
   { learning_rate = 0.002 })
 local rmsprop = tfa.optimizers.RMSprop(graph, loss, { weight },
@@ -715,6 +719,11 @@ draw. `options.training` may also be a boolean graph tensor.
 - `AdamW`
 - `SGDW`
 - `RectifiedAdam`
+- `Adam`
+- `Nadam`
+- `Adagrad`
+- `Adadelta`
+- `Momentum`
 - `Adamax`
 - `RMSprop`
 - `ConditionalGradient` (Frobenius or nuclear norm)
@@ -750,8 +759,9 @@ decay and optional `momentum`/`nesterov`.
 
 `RectifiedAdam(graph, loss, variables, options)` implements variance-rectified
 Adam with configurable betas, epsilon, weight decay, and
-`options.sma_threshold`. `Adamax` and `RMSprop` wrap the core optimizers with
-TensorFlow-compatible options.
+`options.sma_threshold`. `Adam`, `Nadam`, `Adagrad`, `Adadelta`, `Momentum`,
+`Adamax`, and `RMSprop` wrap the core optimizers with TensorFlow-compatible
+options.
 
 `MovingAverage(base_optimizer, options)` wraps a core optimizer and maintains a
 shadow moving average of every variable with `options.average_decay` (default
@@ -1030,7 +1040,7 @@ capitalized aliases are available.
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |
 | Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth`, `gaussian_noise`, `gaussian_dropout`, `dropout`, `activity_regularization`, `rescaling` | further layers |
-| Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
+| Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adam`, `Nadam`, `Adagrad`, `Adadelta`, `Momentum`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
 | Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq` | further warps and color transforms |
 | Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar`, `EarlyStopping`, `History`, `ModelCheckpoint`, `LambdaCallback`, `ProgbarLogger` | further progress reporting |
 | RNN/text/seq2seq | none yet | attention, text, and sequence-to-sequence addons |

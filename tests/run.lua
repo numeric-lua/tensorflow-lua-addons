@@ -4085,6 +4085,49 @@ test("rescaling applies scale and offset", function()
   assert_true(tfa.layers.Rescaling == tfa.layers.rescaling)
 end)
 
+local function run_optimizer_step(name)
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, { { 1 } }, name .. "_weight",
+    { dtype = "float32" })
+  local gradient = tf.constant(graph, { { 0.1 } }, name .. "_gradient",
+    "float32")
+  local loss = tf.reduce_sum(graph, tf.mul(graph, weight.read, gradient,
+    name .. "_weighted", "float32"), { 0, 1 }, name .. "_loss", "float32")
+  local targets, gradients, state = tfa.optimizers[name](graph, loss,
+    { weight }, { learning_rate = 0.01, name = name .. "_optimizer" })
+  assert_eq(#gradients, 1)
+  local session = tf.Session.new(graph)
+  local initializers = { weight.initializer }
+  for _, initializer in ipairs(state.initializers or {}) do
+    initializers[#initializers + 1] = initializer
+  end
+  session:run({}, {}, initializers)
+  session:run({}, {}, targets)
+  local value = session:run({}, { weight.read })[1]:totable()[1][1]
+  session:close()
+  return value
+end
+
+test("Adam wrapper updates variables", function()
+  near(run_optimizer_step("Adam"), 0.99, 1e-6, "Adam step")
+end)
+
+test("Nadam wrapper updates variables", function()
+  near(run_optimizer_step("Nadam"), 0.9810001, 1e-6, "Nadam step")
+end)
+
+test("Adagrad wrapper updates variables", function()
+  near(run_optimizer_step("Adagrad"), 0.99, 1e-6, "Adagrad step")
+end)
+
+test("Adadelta wrapper updates variables", function()
+  near(run_optimizer_step("Adadelta"), 0.99999553, 1e-6, "Adadelta step")
+end)
+
+test("Momentum wrapper updates variables", function()
+  near(run_optimizer_step("Momentum"), 0.999, 1e-6, "Momentum step")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -53,7 +53,8 @@
 - regression error metrics;
 - squared hinge, Huber, log-loss, and categorical focal losses;
 - Gaussian noise/dropout, dropout, activity regularization, and rescaling layers;
-- 205 graph-mode tests.
+- Adam, Nadam, Adagrad, Adadelta, and Momentum optimizer wrappers;
+- 210 graph-mode tests.
 
 ## 0.17.0
 
