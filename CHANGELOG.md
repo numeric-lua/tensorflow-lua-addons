@@ -48,7 +48,8 @@
 - regression and binary cross-entropy losses;
 - categorical, sparse categorical, Poisson, cosine, and categorical-hinge losses;
 - EarlyStopping, History, ModelCheckpoint, LambdaCallback, and ProgbarLogger callbacks;
-- 180 graph-mode tests.
+- confusion-count and specificity metrics;
+- 185 graph-mode tests.
 
 ## 0.17.0
 

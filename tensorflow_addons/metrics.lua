@@ -1308,4 +1308,63 @@ end
 Metrics.SparseTopKCategoricalAccuracy =
   Metrics.sparse_top_k_categorical_accuracy
 
+local function confusion_counts(graph, predictions, labels, options, name)
+  if options.class_id ~= nil then
+    return class_id_counts(graph, predictions, labels, options, name)
+  end
+  return binary_counts(graph, predictions, labels,
+    options.threshold or 0.5, name)
+end
+
+function Metrics.true_positives(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "true_positives"
+  local tp = confusion_counts(graph, predictions, labels, options, name)
+  return tp
+end
+
+Metrics.TruePositives = Metrics.true_positives
+
+function Metrics.true_negatives(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "true_negatives"
+  local _, _, _, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return tn
+end
+
+Metrics.TrueNegatives = Metrics.true_negatives
+
+function Metrics.false_positives(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "false_positives"
+  local _, fp = confusion_counts(graph, predictions, labels, options, name)
+  return fp
+end
+
+Metrics.FalsePositives = Metrics.false_positives
+
+function Metrics.false_negatives(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "false_negatives"
+  local _, _, fn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return fn
+end
+
+Metrics.FalseNegatives = Metrics.false_negatives
+
+function Metrics.specificity(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "specificity"
+  local _, fp, _, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local denominator = tf.add(graph, tn, fp, name .. "/denominator", "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-7,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, tn, denominator, name .. "/specificity", "float32")
+end
+
+Metrics.Specificity = Metrics.specificity
+
 return Metrics

@@ -3748,6 +3748,71 @@ test("ProgbarLogger tracks batches and formats metrics", function()
   session:close()
 end)
 
+test("true_positives counts correct positive decisions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "tp_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "tp_predictions")
+  local output = tfa.metrics.true_positives(graph, predictions, labels,
+    { name = "tp" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "true positives")
+  assert_true(tfa.metrics.TruePositives == tfa.metrics.true_positives)
+end)
+
+test("true_negatives counts correct negative decisions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "tn_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "tn_predictions")
+  local output = tfa.metrics.true_negatives(graph, predictions, labels,
+    { name = "tn" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "true negatives")
+  assert_true(tfa.metrics.TrueNegatives == tfa.metrics.true_negatives)
+end)
+
+test("false_positives counts incorrect positive decisions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "fp_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "fp_predictions")
+  local output = tfa.metrics.false_positives(graph, predictions, labels,
+    { name = "fp" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "false positives")
+  assert_true(tfa.metrics.FalsePositives == tfa.metrics.false_positives)
+end)
+
+test("false_negatives counts missed positive decisions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "fn_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "fn_predictions")
+  local output = tfa.metrics.false_negatives(graph, predictions, labels,
+    { name = "fn" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "false negatives")
+  assert_true(tfa.metrics.FalseNegatives == tfa.metrics.false_negatives)
+end)
+
+test("specificity is the true-negative rate", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "specificity_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "specificity_predictions")
+  local output = tfa.metrics.specificity(graph, predictions, labels,
+    { name = "specificity" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 0.5, 1e-6, "specificity")
+  assert_true(tfa.metrics.Specificity == tfa.metrics.specificity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

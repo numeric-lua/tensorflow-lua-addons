@@ -54,6 +54,8 @@ local kappa_loss = tfa.losses.weighted_kappa(graph, one_hot_labels, scores,
   { num_classes = 4 })
 local sparse_loss = tfa.losses.sparsemax(graph, logits, one_hot_labels)
 local binary_acc = tfa.metrics.binary_accuracy(graph, predictions, labels)
+local true_positives = tfa.metrics.true_positives(graph, predictions, labels)
+local specificity = tfa.metrics.specificity(graph, predictions, labels)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
   one_hot_labels)
 local sparse_acc = tfa.metrics.sparse_categorical_accuracy(graph, predictions,
@@ -368,6 +370,11 @@ parity roadmap.
 ### Metrics
 
 - `binary_accuracy`
+- `true_positives`
+- `true_negatives`
+- `false_positives`
+- `false_negatives`
+- `specificity`
 - `categorical_accuracy`
 - `sparse_categorical_accuracy`
 - `top_k_categorical_accuracy`
@@ -392,6 +399,11 @@ parity roadmap.
 - `geometric_mean`
 - `harmonic_mean`
 - `multiclass_f1` (legacy macro-F1 helper)
+
+`true_positives`, `true_negatives`, `false_positives`, and `false_negatives`
+return binary confusion counts using `options.threshold` or `options.class_id`;
+`specificity` returns the true-negative rate. Their capitalized aliases are
+available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -952,7 +964,12 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 | --- | --- | --- |
 | Activations | `gelu`, `swish`, `mish`, `lisht`, `tanhshrink`, `snake`, `hard_sigmoid`, `softsign`, `softplus`, `elu`, `selu`, `relu6`, `leaky_relu`, `exponential`, `softmax`, `log_softmax` | additional activation wrappers |
 | Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge` | hard triplet and further specialized losses |
-| Metrics | `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
+| Metrics | `true_positives`, `true_negatives`, `false_positives`, and `false_negatives`
+return binary confusion counts using `options.threshold` or `options.class_id`;
+`specificity` returns the true-negative rate. Their capitalized aliases are
+available.
+
+`binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |
 | Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth` | further layers |
 | Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
