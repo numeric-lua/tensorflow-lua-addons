@@ -50,7 +50,8 @@
 - EarlyStopping, History, ModelCheckpoint, LambdaCallback, and ProgbarLogger callbacks;
 - confusion-count and specificity metrics;
 - sensitivity, false-positive/negative, predictive-value, and balanced-accuracy metrics;
-- 190 graph-mode tests.
+- regression error metrics;
+- 195 graph-mode tests.
 
 ## 0.17.0
 

@@ -57,6 +57,7 @@ local binary_acc = tfa.metrics.binary_accuracy(graph, predictions, labels)
 local true_positives = tfa.metrics.true_positives(graph, predictions, labels)
 local specificity = tfa.metrics.specificity(graph, predictions, labels)
 local balanced = tfa.metrics.balanced_accuracy(graph, predictions, labels)
+local rmse = tfa.metrics.root_mean_squared_error(graph, labels, predictions)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
   one_hot_labels)
 local sparse_acc = tfa.metrics.sparse_categorical_accuracy(graph, predictions,
@@ -381,6 +382,11 @@ parity roadmap.
 - `false_negative_rate`
 - `negative_predictive_value`
 - `balanced_accuracy`
+- `mean_squared_error`
+- `mean_absolute_error`
+- `mean_absolute_percentage_error`
+- `root_mean_squared_error`
+- `mean_squared_logarithmic_error`
 - `categorical_accuracy`
 - `sparse_categorical_accuracy`
 - `top_k_categorical_accuracy`
@@ -412,6 +418,11 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `false_positive_rate`, `false_negative_rate`, `negative_predictive_value`, and
 `balanced_accuracy` expose the remaining confusion-rate metrics with the same
 `threshold`/`class_id` options. Their capitalized aliases are available.
+
+`mean_squared_error`, `mean_absolute_error`,
+`mean_absolute_percentage_error`, `root_mean_squared_error`, and
+`mean_squared_logarithmic_error` provide scalar regression metrics. Their
+capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -978,6 +989,11 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `false_positive_rate`, `false_negative_rate`, `negative_predictive_value`, and
 `balanced_accuracy` expose the remaining confusion-rate metrics with the same
 `threshold`/`class_id` options. Their capitalized aliases are available.
+
+`mean_squared_error`, `mean_absolute_error`,
+`mean_absolute_percentage_error`, `root_mean_squared_error`, and
+`mean_squared_logarithmic_error` provide scalar regression metrics. Their
+capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

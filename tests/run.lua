@@ -3883,6 +3883,76 @@ test("balanced_accuracy averages sensitivity and specificity", function()
     tfa.metrics.balanced_accuracy)
 end)
 
+test("mean_squared_error metric averages squared error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mse_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mse_metric_predictions")
+  local output = tfa.metrics.mean_squared_error(graph, labels, predictions,
+    { name = "mse_metric" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 5 / 3, 1e-6, "MSE metric")
+  assert_true(tfa.metrics.MeanSquaredError ==
+    tfa.metrics.mean_squared_error)
+end)
+
+test("mean_absolute_error metric averages absolute error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mae_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mae_metric_predictions")
+  local output = tfa.metrics.mean_absolute_error(graph, labels, predictions,
+    { name = "mae_metric" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 1, 1e-6, "MAE metric")
+  assert_true(tfa.metrics.MeanAbsoluteError ==
+    tfa.metrics.mean_absolute_error)
+end)
+
+test("mean_absolute_percentage_error metric scales by one hundred", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mape_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mape_metric_predictions")
+  local output = tfa.metrics.mean_absolute_percentage_error(graph, labels,
+    predictions, { name = "mape_metric" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 100 / 3, 1e-5, "MAPE metric")
+  assert_true(tfa.metrics.MeanAbsolutePercentageError ==
+    tfa.metrics.mean_absolute_percentage_error)
+end)
+
+test("root_mean_squared_error metric takes the square root", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "rmse_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "rmse_metric_predictions")
+  local output = tfa.metrics.root_mean_squared_error(graph, labels,
+    predictions, { name = "rmse_metric" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, math.sqrt(5 / 3), 1e-6, "RMSE metric")
+  assert_true(tfa.metrics.RootMeanSquaredError ==
+    tfa.metrics.root_mean_squared_error)
+end)
+
+test("mean_squared_logarithmic_error metric compares log1p values", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "msle_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "msle_metric_predictions")
+  local output = tfa.metrics.mean_squared_logarithmic_error(graph, labels,
+    predictions, { name = "msle_metric" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 0.14178158, 1e-6, "MSLE metric")
+  assert_true(tfa.metrics.MeanSquaredLogarithmicError ==
+    tfa.metrics.mean_squared_logarithmic_error)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

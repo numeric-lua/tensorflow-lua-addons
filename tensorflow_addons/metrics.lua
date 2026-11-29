@@ -1434,4 +1434,100 @@ end
 
 Metrics.BalancedAccuracy = Metrics.balanced_accuracy
 
+local function regression_metric_values(graph, labels, predictions, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  return labels, predictions
+end
+
+local function regression_metric_reduce(graph, values, name)
+  return tf.reduce_mean(graph, Ops.flatten(graph, values, name .. "/flat",
+    "float32"), { 0 }, name, "float32")
+end
+
+function Metrics.mean_squared_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_squared_error_metric"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local difference = tf.sub(graph, target, output, name .. "/difference",
+    "float32")
+  return regression_metric_reduce(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), name)
+end
+
+Metrics.MeanSquaredError = Metrics.mean_squared_error
+
+function Metrics.mean_absolute_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_absolute_error_metric"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local difference = tf.sub(graph, target, output, name .. "/difference",
+    "float32")
+  return regression_metric_reduce(graph, tf.abs(graph, difference,
+    name .. "/absolute", "float32"), name)
+end
+
+Metrics.MeanAbsoluteError = Metrics.mean_absolute_error
+
+function Metrics.mean_absolute_percentage_error(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "mean_absolute_percentage_error_metric"
+  local epsilon = options.epsilon or 1e-7
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local difference = tf.abs(graph, tf.sub(graph, target, output,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  local denominator = tf.maximum(graph, tf.abs(graph, target,
+    name .. "/target_absolute", "float32"), tf.constant(graph, epsilon,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local relative = tf.div(graph, difference, denominator,
+    name .. "/relative", "float32")
+  local percentage = tf.mul(graph, relative, tf.constant(graph, 100,
+    name .. "/hundred", "float32"), name .. "/percentage", "float32")
+  return regression_metric_reduce(graph, percentage, name)
+end
+
+Metrics.MeanAbsolutePercentageError = Metrics.mean_absolute_percentage_error
+
+function Metrics.root_mean_squared_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "root_mean_squared_error"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local difference = tf.sub(graph, target, output, name .. "/difference",
+    "float32")
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  local mse = regression_metric_reduce(graph, squared, name .. "/mse")
+  return tf.sqrt(graph, mse, name .. "/root_mean_squared_error", "float32")
+end
+
+Metrics.RootMeanSquaredError = Metrics.root_mean_squared_error
+
+function Metrics.mean_squared_logarithmic_error(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "mean_squared_logarithmic_error_metric"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local one = tf.constant(graph, 1, name .. "/one", "float32")
+  local zero = tf.constant(graph, 0, name .. "/zero", "float32")
+  local target_log = tf.log(graph, tf.add(graph, one, tf.maximum(graph, target,
+    zero, name .. "/target_nonnegative", "float32"), name .. "/target_plus_one",
+    "float32"), name .. "/target_log", "float32")
+  local output_log = tf.log(graph, tf.add(graph, one, tf.maximum(graph, output,
+    zero, name .. "/output_nonnegative", "float32"), name .. "/output_plus_one",
+    "float32"), name .. "/output_log", "float32")
+  local difference = tf.sub(graph, target_log, output_log,
+    name .. "/difference", "float32")
+  return regression_metric_reduce(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), name)
+end
+
+Metrics.MeanSquaredLogarithmicError = Metrics.mean_squared_logarithmic_error
+
 return Metrics
