@@ -3953,6 +3953,77 @@ test("mean_squared_logarithmic_error metric compares log1p values", function()
     tfa.metrics.mean_squared_logarithmic_error)
 end)
 
+test("squared_hinge squares positive margins", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "squared_hinge_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "squared_hinge_predictions")
+  local output = tfa.losses.squared_hinge(graph, labels, predictions,
+    { name = "squared_hinge" })
+  local value = run(graph, { [labels] = { 1, -1 },
+    [predictions] = { 0.5, 1.5 } }, output)
+  near(value, 3.25, 1e-6, "squared hinge")
+  assert_true(tfa.losses.SquaredHinge == tfa.losses.squared_hinge)
+end)
+
+test("huber uses the smooth L1 formula", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "huber_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "huber_predictions")
+  local output = tfa.losses.huber(graph, labels, predictions,
+    { name = "huber" })
+  local value = run(graph, { [labels] = { 0, 0 },
+    [predictions] = { 1, 0 } }, output)
+  near(value, (math.sqrt(2) - 1) / 2, 1e-6, "huber")
+  assert_true(tfa.losses.Huber == tfa.losses.huber)
+end)
+
+test("log_loss dispatches binary crossentropy", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "log_loss_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "log_loss_predictions")
+  local output = tfa.losses.log_loss(graph, labels, predictions,
+    { name = "log_loss" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, -math.log(0.9), 1e-6, "log loss")
+  assert_true(tfa.losses.LogLoss == tfa.losses.log_loss)
+end)
+
+test("categorical_focal_crossentropy modulates crossentropy", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 1, 2 },
+    "categorical_focal_labels")
+  local predictions = tf.placeholder(graph, "float32", { 1, 2 },
+    "categorical_focal_predictions")
+  local output = tfa.losses.categorical_focal_crossentropy(graph, labels,
+    predictions, { name = "categorical_focal" })
+  local value = run(graph, { [labels] = { { 1, 0 } },
+    [predictions] = { { 0.9, 0.1 } } }, output)
+  local expected = 0.25 * (1 - 0.9) * (1 - 0.9) * -math.log(0.9)
+  near(value, expected, 1e-8, "categorical focal")
+  assert_true(tfa.losses.CategoricalFocalCrossentropy ==
+    tfa.losses.categorical_focal_crossentropy)
+end)
+
+test("sparse_categorical_focal_crossentropy encodes labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "int32", { 1 },
+    "sparse_focal_labels")
+  local predictions = tf.placeholder(graph, "float32", { 1, 2 },
+    "sparse_focal_predictions")
+  local output = tfa.losses.sparse_categorical_focal_crossentropy(graph,
+    labels, predictions, { name = "sparse_focal", num_classes = 2 })
+  local value = run(graph, { [labels] = { 0 },
+    [predictions] = { { 0.9, 0.1 } } }, output)
+  local expected = 0.25 * (1 - 0.9) * (1 - 0.9) * -math.log(0.9)
+  near(value, expected, 1e-8, "sparse categorical focal")
+  assert_true(tfa.losses.SparseCategoricalFocalCrossentropy ==
+    tfa.losses.sparse_categorical_focal_crossentropy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4282,6 +4353,14 @@ test("new parity options reject invalid values", function()
     graph, input, input)
   assert_true(not invalid_sparse_ce,
     "sparse_categorical_crossentropy should require a class count")
+  local invalid_huber = pcall(tfa.losses.huber, graph, input, input,
+    { delta = 0 })
+  assert_true(not invalid_huber,
+    "huber should reject non-positive delta")
+  local invalid_sparse_focal = pcall(
+    tfa.losses.sparse_categorical_focal_crossentropy, graph, input, input)
+  assert_true(not invalid_sparse_focal,
+    "sparse categorical focal should require a class count")
   local invalid_early_stopping = pcall(tfa.callbacks.EarlyStopping,
     { patience = -1 })
   assert_true(not invalid_early_stopping,

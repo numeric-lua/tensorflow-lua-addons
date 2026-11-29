@@ -51,7 +51,8 @@
 - confusion-count and specificity metrics;
 - sensitivity, false-positive/negative, predictive-value, and balanced-accuracy metrics;
 - regression error metrics;
-- 195 graph-mode tests.
+- squared hinge, Huber, log-loss, and categorical focal losses;
+- 200 graph-mode tests.
 
 ## 0.17.0
 

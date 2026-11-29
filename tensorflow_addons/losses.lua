@@ -1278,4 +1278,151 @@ end
 
 Losses.CategoricalHinge = Losses.categorical_hinge
 
+function Losses.squared_hinge(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "squared_hinge"
+  local dtype = options.dtype or "float32"
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local weighted = tf.mul(graph, target, output, name .. "/weighted", dtype)
+  local margin = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    weighted, name .. "/margin", dtype)
+  local positive = tf.maximum(graph, margin, tf.constant(graph, 0,
+    name .. "/zero", dtype), name .. "/positive", dtype)
+  local squared = tf.square(graph, positive, name .. "/squared", dtype)
+  return reduce_elementwise(graph, squared, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.SquaredHinge = Losses.squared_hinge
+
+function Losses.huber(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "huber"
+  local dtype = options.dtype or "float32"
+  local delta = options.delta or 1
+  if type(delta) ~= "number" or delta ~= delta or delta <= 0 or
+      delta == math.huge then
+    error(name .. " delta must be finite and positive", 3)
+  end
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local difference = tf.sub(graph, target, output, name .. "/difference", dtype)
+  local ratio = tf.div(graph, difference, tf.constant(graph, delta,
+    name .. "/delta", dtype), name .. "/ratio", dtype)
+  local root = tf.sqrt(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), tf.square(graph, ratio, name .. "/ratio_squared",
+    dtype), name .. "/root_argument", dtype), name .. "/root", dtype)
+  local losses = tf.mul(graph, tf.constant(graph, delta * delta,
+    name .. "/delta_squared", dtype), tf.sub(graph, root, tf.constant(graph, 1,
+    name .. "/root_one", dtype), name .. "/root_minus_one", dtype),
+    name .. "/losses", dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Huber = Losses.huber
+
+function Losses.log_loss(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "log_loss"
+  local mode = options.mode
+  if mode == nil then
+    local shape = labels.shape or predictions.shape
+    mode = type(shape) == "table" and #shape >= 2 and "categorical" or "binary"
+  end
+  if mode == "binary" then
+    return Losses.binary_crossentropy(graph, labels, predictions, options)
+  elseif mode == "categorical" then
+    return Losses.categorical_crossentropy(graph, labels, predictions, options)
+  end
+  error(name .. " mode must be 'binary' or 'categorical'", 3)
+end
+
+Losses.LogLoss = Losses.log_loss
+
+local function validate_focal_options(options, name)
+  local alpha = options.alpha or 0.25
+  local gamma = options.gamma or 2
+  if type(alpha) ~= "number" or alpha < 0 or alpha == math.huge then
+    error(name .. " alpha must be finite and non-negative", 3)
+  end
+  if type(gamma) ~= "number" or gamma < 0 or gamma == math.huge then
+    error(name .. " gamma must be finite and non-negative", 3)
+  end
+  return alpha, gamma
+end
+
+local function categorical_focal_losses(graph, labels, predictions, options,
+    name, dtype)
+  local alpha, gamma = validate_focal_options(options, name)
+  local target, output, log_probabilities, probabilities
+  if options.from_logits == true then
+    target = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+      name .. "/target")
+    log_probabilities = log_softmax(graph, predictions, name, dtype)
+    probabilities = tf.exp(graph, log_probabilities,
+      name .. "/probabilities", dtype)
+  else
+    target, output = prepare(graph, labels, predictions, name, dtype)
+    probabilities = output
+    log_probabilities = tf.log(graph, probabilities,
+      name .. "/log_probabilities", dtype)
+  end
+  local cross_entropy = tf.reduce_sum(graph, tf.mul(graph, target,
+    log_probabilities, name .. "/weighted", dtype), { 1 },
+    name .. "/cross_entropy", dtype, false)
+  cross_entropy = tf.mul(graph, tf.constant(graph, -1,
+    name .. "/negative_one", dtype), cross_entropy, name .. "/positive_ce",
+    dtype)
+  local probability_true = tf.reduce_sum(graph, tf.mul(graph, target,
+    probabilities, name .. "/probability_weighted", dtype), { 1 },
+    name .. "/probability_true", dtype, false)
+  local one_minus = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), probability_true, name .. "/one_minus", dtype)
+  local modulating = Ops.pow(graph, one_minus, tf.constant(graph, gamma,
+    name .. "/gamma", dtype), name .. "/modulating", dtype)
+  local losses = tf.mul(graph, tf.mul(graph, tf.constant(graph, alpha,
+    name .. "/alpha", dtype), modulating, name .. "/weighted_modulating",
+    dtype), cross_entropy, name .. "/losses", dtype)
+  return losses
+end
+
+function Losses.categorical_focal_crossentropy(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "categorical_focal_crossentropy"
+  local dtype = options.dtype or "float32"
+  local losses = categorical_focal_losses(graph, labels, predictions, options,
+    name, dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.CategoricalFocalCrossentropy = Losses.categorical_focal_crossentropy
+
+function Losses.sparse_categorical_focal_crossentropy(graph, labels,
+    predictions, options)
+  options = options or {}
+  local name = options.name or "sparse_categorical_focal_crossentropy"
+  local dtype = options.dtype or "float32"
+  local classes = options.num_classes or
+    (type(predictions.shape) == "table" and predictions.shape[2])
+  if type(classes) ~= "number" or classes % 1 ~= 0 or classes < 1 then
+    error(name .. " requires options.num_classes or a static class dimension",
+      3)
+  end
+  local indices = tf.cast(graph, labels, labels.dtype or "int32", "int32",
+    name .. "/indices")
+  local one_hot = tf.one_hot(graph, indices, classes,
+    { name = name .. "/one_hot", dtype = dtype, indices_dtype = "int32" })
+  local losses = categorical_focal_losses(graph, one_hot, predictions,
+    options, name, dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.SparseCategoricalFocalCrossentropy =
+  Losses.sparse_categorical_focal_crossentropy
+
 return Losses

@@ -39,6 +39,9 @@ local bce = tfa.losses.binary_crossentropy(graph, labels, predictions,
 local cce = tfa.losses.categorical_crossentropy(graph, one_hot_labels, logits,
   { from_logits = true })
 local poisson = tfa.losses.poisson(graph, counts, rates)
+local huber = tfa.losses.huber(graph, labels, predictions, { delta = 1.0 })
+local categorical_focal = tfa.losses.categorical_focal_crossentropy(graph,
+  one_hot_labels, logits, { from_logits = true })
 local robust_loss = tfa.losses.log_cosh(graph, labels, predictions)
 local quantile_loss = tfa.losses.pinball(graph, labels, predictions,
   { tau = 0.1 })
@@ -278,6 +281,11 @@ remaining common Keras activation wrappers. `leaky_relu` accepts an optional
 - `poisson`
 - `cosine_similarity`
 - `categorical_hinge`
+- `squared_hinge`
+- `huber`
+- `log_loss`
+- `categorical_focal_crossentropy`
+- `sparse_categorical_focal_crossentropy`
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, and `mean_squared_logarithmic_error` provide
@@ -292,6 +300,13 @@ labels and requires `options.num_classes` or a static class dimension.
 `poisson` treats predictions as non-negative rates, `cosine_similarity`
 normalizes along the last axis, and `categorical_hinge` expects labels in
 `{-1, 1}`. Their capitalized aliases are available.
+
+`squared_hinge` squares the hinge margin, `huber` exposes the smooth-L1 loss
+with `options.delta`, and `log_loss` dispatches to binary or categorical
+crossentropy. `categorical_focal_crossentropy` and
+`sparse_categorical_focal_crossentropy` apply `options.alpha`/`options.gamma`
+focal modulation, with optional logits and `num_classes`. Their capitalized
+aliases are available.
 
 `giou` accepts boxes shaped `[..., 4]` in `[x1, y1, x2, y2]` order. It pairs
 the leading dimensions one-vs-one and returns the mean `1 - GIoU` loss. Use
@@ -982,7 +997,7 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 | Area | Implemented | Remaining TensorFlow Addons work |
 | --- | --- | --- |
 | Activations | `gelu`, `swish`, `mish`, `lisht`, `tanhshrink`, `snake`, `hard_sigmoid`, `softsign`, `softplus`, `elu`, `selu`, `relu6`, `leaky_relu`, `exponential`, `softmax`, `log_softmax` | additional activation wrappers |
-| Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge` | hard triplet and further specialized losses |
+| Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy` | hard triplet and further specialized losses |
 | Metrics | `true_positives`, `true_negatives`, `false_positives`, and `false_negatives`
 return binary confusion counts using `options.threshold` or `options.class_id`;
 `specificity` returns the true-negative rate. `true_positive_rate`,
