@@ -1367,4 +1367,71 @@ end
 
 Metrics.Specificity = Metrics.specificity
 
+local function protected_ratio(graph, numerator, denominator, name)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-7,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name .. "/ratio", "float32")
+end
+
+function Metrics.true_positive_rate(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "true_positive_rate"
+  local tp, _, fn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return protected_ratio(graph, tp, tf.add(graph, tp, fn,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.TruePositiveRate = Metrics.true_positive_rate
+
+function Metrics.false_positive_rate(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "false_positive_rate"
+  local _, fp, _, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return protected_ratio(graph, fp, tf.add(graph, fp, tn,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.FalsePositiveRate = Metrics.false_positive_rate
+
+function Metrics.false_negative_rate(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "false_negative_rate"
+  local tp, _, fn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return protected_ratio(graph, fn, tf.add(graph, fn, tp,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.FalseNegativeRate = Metrics.false_negative_rate
+
+function Metrics.negative_predictive_value(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "negative_predictive_value"
+  local _, _, fn, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return protected_ratio(graph, tn, tf.add(graph, tn, fn,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.NegativePredictiveValue = Metrics.negative_predictive_value
+
+function Metrics.balanced_accuracy(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "balanced_accuracy"
+  local tp, fp, fn, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local positive_rate = protected_ratio(graph, tp, tf.add(graph, tp, fn,
+    name .. "/positive_denominator", "float32"), name .. "/positive_rate")
+  local negative_rate = protected_ratio(graph, tn, tf.add(graph, tn, fp,
+    name .. "/negative_denominator", "float32"), name .. "/negative_rate")
+  local total = tf.add(graph, positive_rate, negative_rate,
+    name .. "/total", "float32")
+  return tf.div(graph, total, tf.constant(graph, 2, name .. "/two",
+    "float32"), name .. "/balanced_accuracy", "float32")
+end
+
+Metrics.BalancedAccuracy = Metrics.balanced_accuracy
+
 return Metrics

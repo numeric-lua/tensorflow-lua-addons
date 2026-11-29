@@ -3813,6 +3813,76 @@ test("specificity is the true-negative rate", function()
   assert_true(tfa.metrics.Specificity == tfa.metrics.specificity)
 end)
 
+test("true_positive_rate is sensitivity", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "tpr_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "tpr_predictions")
+  local output = tfa.metrics.true_positive_rate(graph, predictions, labels,
+    { name = "tpr" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 1, 1e-6, "true positive rate")
+  assert_true(tfa.metrics.TruePositiveRate ==
+    tfa.metrics.true_positive_rate)
+end)
+
+test("false_positive_rate uses negative support", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "fpr_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "fpr_predictions")
+  local output = tfa.metrics.false_positive_rate(graph, predictions, labels,
+    { name = "fpr" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 1 / 3, 1e-6, "false positive rate")
+  assert_true(tfa.metrics.FalsePositiveRate ==
+    tfa.metrics.false_positive_rate)
+end)
+
+test("false_negative_rate counts missed positives", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "fnr_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "fnr_predictions")
+  local output = tfa.metrics.false_negative_rate(graph, predictions, labels,
+    { name = "fnr" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 0, 1e-6, "false negative rate")
+  assert_true(tfa.metrics.FalseNegativeRate ==
+    tfa.metrics.false_negative_rate)
+end)
+
+test("negative_predictive_value uses predicted negatives", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "npv_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "npv_predictions")
+  local output = tfa.metrics.negative_predictive_value(graph, predictions,
+    labels, { name = "npv" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 1, 1e-6, "negative predictive value")
+  assert_true(tfa.metrics.NegativePredictiveValue ==
+    tfa.metrics.negative_predictive_value)
+end)
+
+test("balanced_accuracy averages sensitivity and specificity", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "balanced_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "balanced_predictions")
+  local output = tfa.metrics.balanced_accuracy(graph, predictions, labels,
+    { name = "balanced" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 5 / 6, 1e-6, "balanced accuracy")
+  assert_true(tfa.metrics.BalancedAccuracy ==
+    tfa.metrics.balanced_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

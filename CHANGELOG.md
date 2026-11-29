@@ -49,7 +49,8 @@
 - categorical, sparse categorical, Poisson, cosine, and categorical-hinge losses;
 - EarlyStopping, History, ModelCheckpoint, LambdaCallback, and ProgbarLogger callbacks;
 - confusion-count and specificity metrics;
-- 185 graph-mode tests.
+- sensitivity, false-positive/negative, predictive-value, and balanced-accuracy metrics;
+- 190 graph-mode tests.
 
 ## 0.17.0
 
