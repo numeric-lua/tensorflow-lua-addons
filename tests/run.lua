@@ -4024,6 +4024,67 @@ test("sparse_categorical_focal_crossentropy encodes labels", function()
     tfa.losses.sparse_categorical_focal_crossentropy)
 end)
 
+test("gaussian_noise is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { 1, 2 }, "gaussian_noise_input", "float32")
+  local output = tfa.layers.gaussian_noise(graph, input,
+    { input_shape = { 2 }, training = false, name = "gaussian_noise" })
+  local values = run(graph, {}, output)
+  near(values[1], 1, 1e-6, "gaussian noise first")
+  near(values[2], 2, 1e-6, "gaussian noise second")
+  assert_true(tfa.layers.GaussianNoise == tfa.layers.gaussian_noise)
+end)
+
+test("gaussian_dropout is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { 3, 4 }, "gaussian_dropout_input",
+    "float32")
+  local output = tfa.layers.gaussian_dropout(graph, input,
+    { input_shape = { 2 }, training = false, name = "gaussian_dropout" })
+  local values = run(graph, {}, output)
+  near(values[1], 3, 1e-6, "gaussian dropout first")
+  near(values[2], 4, 1e-6, "gaussian dropout second")
+  assert_true(tfa.layers.GaussianDropout == tfa.layers.gaussian_dropout)
+end)
+
+test("dropout masks and rescales activations", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "dropout_input")
+  local output = tfa.layers.dropout(graph, input,
+    { input_shape = { 2 }, rate = 0.5, seed = 3, name = "dropout" })
+  local values = run(graph, { [input] = { 1, -2 } }, output)
+  for index = 1, 2 do
+    assert_true(math.abs(values[index]) < 1e-6 or
+      math.abs(values[index]) > 1.9, "dropout output scale")
+  end
+  assert_true(tfa.layers.Dropout == tfa.layers.dropout)
+end)
+
+test("activity_regularization reports L1 and L2 penalties", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { 1, -2 }, "activity_input", "float32")
+  local layer = tfa.layers.activity_regularization(graph, input,
+    { l1 = 0.1, l2 = 0.2, name = "activity" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { layer.output, layer.regularization_loss })
+  near(values[1]:totable()[1], 1, 1e-6, "activity output")
+  near(values[2]:totable(), 1.3, 1e-6, "activity regularization")
+  assert_true(tfa.layers.ActivityRegularization ==
+    tfa.layers.activity_regularization)
+  session:close()
+end)
+
+test("rescaling applies scale and offset", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "rescale_input")
+  local output = tfa.layers.rescaling(graph, input,
+    { scale = 2, offset = -1, name = "rescale" })
+  local values = run(graph, { [input] = { 1, -2 } }, output)
+  near(values[1], 1, 1e-6, "rescale first")
+  near(values[2], -5, 1e-6, "rescale second")
+  assert_true(tfa.layers.Rescaling == tfa.layers.rescaling)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4372,6 +4433,18 @@ test("new parity options reject invalid values", function()
     { on_epoch_end = 1 })
   assert_true(not invalid_lambda,
     "LambdaCallback should require function hooks")
+  local invalid_gaussian_noise = pcall(tfa.layers.gaussian_noise, graph, input,
+    { stddev = -1 })
+  assert_true(not invalid_gaussian_noise,
+    "gaussian_noise should reject negative stddev")
+  local invalid_dropout = pcall(tfa.layers.dropout, graph, input,
+    { rate = 1 })
+  assert_true(not invalid_dropout,
+    "dropout should reject rate one")
+  local invalid_rescaling = pcall(tfa.layers.rescaling, graph, input,
+    { scale = "x" })
+  assert_true(not invalid_rescaling,
+    "rescaling should reject non-numeric options")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

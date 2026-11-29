@@ -1864,4 +1864,118 @@ end
 
 Layers.LocalResponseNormalization = Layers.local_response_normalization
 
+local function stochastic_shape(input, options, name)
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape or a static input shape", 3)
+  end
+  for _, dimension in ipairs(shape) do
+    if type(dimension) ~= "number" or dimension < 1 then
+      error(name .. " requires static positive dimensions", 3)
+    end
+  end
+  return shape
+end
+
+function Layers.gaussian_noise(graph, input, options)
+  options = options or {}
+  local name = options.name or "gaussian_noise"
+  local dtype = options.dtype or input.dtype or "float32"
+  local stddev = options.stddev or 0.1
+  if type(stddev) ~= "number" or stddev < 0 or stddev == math.huge then
+    error(name .. " stddev must be finite and non-negative", 3)
+  end
+  if options.training == false or stddev == 0 then return input end
+  local shape = stochastic_shape(input, options, name)
+  local noise = tf.random_normal(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  noise = tf.mul(graph, noise, tf.constant(graph, stddev, name .. "/stddev",
+    dtype), name .. "/scaled_noise", dtype)
+  return tf.add(graph, input, noise, name .. "/output", dtype)
+end
+
+Layers.GaussianNoise = Layers.gaussian_noise
+
+function Layers.gaussian_dropout(graph, input, options)
+  options = options or {}
+  local name = options.name or "gaussian_dropout"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rate = options.rate or 0.1
+  if type(rate) ~= "number" or rate < 0 or rate >= 1 then
+    error(name .. " rate must be in [0, 1)", 3)
+  end
+  if options.training == false or rate == 0 then return input end
+  local shape = stochastic_shape(input, options, name)
+  local stddev = math.sqrt(rate / (1 - rate))
+  local noise = tf.random_normal(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  local factor = tf.add(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    tf.mul(graph, noise, tf.constant(graph, stddev, name .. "/stddev", dtype),
+    name .. "/scaled_noise", dtype), name .. "/factor", dtype)
+  return tf.mul(graph, input, factor, name .. "/output", dtype)
+end
+
+Layers.GaussianDropout = Layers.gaussian_dropout
+
+function Layers.dropout(graph, input, options)
+  options = options or {}
+  local name = options.name or "dropout"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rate = options.rate or 0.5
+  if type(rate) ~= "number" or rate < 0 or rate >= 1 then
+    error(name .. " rate must be in [0, 1)", 3)
+  end
+  if options.training == false or rate == 0 then return input end
+  local shape = stochastic_shape(input, options, name)
+  local noise = tf.random_uniform(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  local keep = tf.greater_equal(graph, noise, tf.constant(graph, rate,
+    name .. "/rate", dtype), name .. "/keep", dtype)
+  local mask = tf.cast(graph, keep, "bool", dtype, name .. "/mask")
+  mask = tf.mul(graph, mask, tf.constant(graph, 1 / (1 - rate),
+    name .. "/scale", dtype), name .. "/scaled_mask", dtype)
+  return tf.mul(graph, input, mask, name .. "/output", dtype)
+end
+
+Layers.Dropout = Layers.dropout
+
+function Layers.activity_regularization(graph, input, options)
+  options = options or {}
+  local name = options.name or "activity_regularization"
+  local dtype = options.dtype or input.dtype or "float32"
+  local l1 = options.l1 or 0
+  local l2 = options.l2 or 0
+  if type(l1) ~= "number" or l1 < 0 or type(l2) ~= "number" or l2 < 0 then
+    error(name .. " l1 and l2 must be non-negative", 3)
+  end
+  local absolute = tf.abs(graph, input, name .. "/absolute", dtype)
+  local l1_loss = Ops.sum_all(graph, absolute, name .. "/l1_sum", dtype)
+  local squared = tf.square(graph, input, name .. "/squared", dtype)
+  local l2_loss = Ops.sum_all(graph, squared, name .. "/l2_sum", dtype)
+  local regularization = tf.add(graph, tf.mul(graph, tf.constant(graph, l1,
+    name .. "/l1", dtype), l1_loss, name .. "/l1_loss", dtype),
+    tf.mul(graph, tf.constant(graph, l2, name .. "/l2", dtype), l2_loss,
+      name .. "/l2_loss", dtype), name .. "/regularization_loss", dtype)
+  return { output = input, regularization_loss = regularization }
+end
+
+Layers.ActivityRegularization = Layers.activity_regularization
+
+function Layers.rescaling(graph, input, options)
+  options = options or {}
+  local name = options.name or "rescaling"
+  local dtype = options.dtype or input.dtype or "float32"
+  local scale = options.scale or 1
+  local offset = options.offset or 0
+  if type(scale) ~= "number" or type(offset) ~= "number" then
+    error(name .. " scale and offset must be numbers", 3)
+  end
+  local scaled = tf.mul(graph, input, tf.constant(graph, scale,
+    name .. "/scale", dtype), name .. "/scaled", dtype)
+  return tf.add(graph, scaled, tf.constant(graph, offset, name .. "/offset",
+    dtype), name .. "/output", dtype)
+end
+
+Layers.Rescaling = Layers.rescaling
+
 return Layers

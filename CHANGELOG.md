@@ -52,7 +52,8 @@
 - sensitivity, false-positive/negative, predictive-value, and balanced-accuracy metrics;
 - regression error metrics;
 - squared hinge, Huber, log-loss, and categorical focal losses;
-- 200 graph-mode tests.
+- Gaussian noise/dropout, dropout, activity regularization, and rescaling layers;
+- 205 graph-mode tests.
 
 ## 0.17.0
 
