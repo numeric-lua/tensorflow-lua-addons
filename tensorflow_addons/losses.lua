@@ -1024,4 +1024,132 @@ Losses.SparsemaxLoss = Losses.sparsemax
 Losses.sparsemax_loss = Losses.sparsemax
 Losses.sparsemax_loss_from_logits = Losses.sparsemax
 
+local function regression_values(graph, labels, predictions, name, dtype)
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  return labels, predictions
+end
+
+function Losses.mean_squared_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_squared_error"
+  local dtype = options.dtype or "float32"
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local difference = tf.sub(graph, target, output, name .. "/difference", dtype)
+  local squared = tf.square(graph, difference, name .. "/squared", dtype)
+  return reduce_elementwise(graph, squared, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.MeanSquaredError = Losses.mean_squared_error
+
+function Losses.mean_absolute_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_absolute_error"
+  local dtype = options.dtype or "float32"
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local difference = tf.sub(graph, target, output, name .. "/difference", dtype)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", dtype)
+  return reduce_elementwise(graph, absolute, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.MeanAbsoluteError = Losses.mean_absolute_error
+
+function Losses.mean_absolute_percentage_error(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "mean_absolute_percentage_error"
+  local dtype = options.dtype or "float32"
+  local epsilon = options.epsilon or 1e-7
+  if type(epsilon) ~= "number" or epsilon <= 0 then
+    error(name .. " epsilon must be positive", 3)
+  end
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local difference = tf.sub(graph, target, output, name .. "/difference", dtype)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", dtype)
+  local denominator = tf.maximum(graph, tf.abs(graph, target,
+    name .. "/target_absolute", dtype), tf.constant(graph, epsilon,
+    name .. "/epsilon_op", dtype), name .. "/denominator", dtype)
+  local relative = tf.div(graph, absolute, denominator,
+    name .. "/relative", dtype)
+  local percentage = tf.mul(graph, relative, tf.constant(graph, 100,
+    name .. "/hundred", dtype), name .. "/percentage", dtype)
+  return reduce_elementwise(graph, percentage, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.MeanAbsolutePercentageError = Losses.mean_absolute_percentage_error
+
+function Losses.mean_squared_logarithmic_error(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "mean_squared_logarithmic_error"
+  local dtype = options.dtype or "float32"
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local one = tf.constant(graph, 1, name .. "/one", dtype)
+  local zero = tf.constant(graph, 0, name .. "/zero", dtype)
+  local target_log = tf.log(graph, tf.add(graph, one, tf.maximum(graph, target,
+    zero, name .. "/target_nonnegative", dtype), name .. "/target_plus_one",
+    dtype), name .. "/target_log", dtype)
+  local output_log = tf.log(graph, tf.add(graph, one, tf.maximum(graph, output,
+    zero, name .. "/output_nonnegative", dtype), name .. "/output_plus_one",
+    dtype), name .. "/output_log", dtype)
+  local difference = tf.sub(graph, target_log, output_log,
+    name .. "/difference", dtype)
+  local squared = tf.square(graph, difference, name .. "/squared", dtype)
+  return reduce_elementwise(graph, squared, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.MeanSquaredLogarithmicError = Losses.mean_squared_logarithmic_error
+
+function Losses.binary_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "binary_crossentropy"
+  local dtype = options.dtype or "float32"
+  local target, output, losses
+  if options.from_logits == true then
+    target = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+      name .. "/target")
+    local zero = tf.constant(graph, 0, name .. "/zero", dtype)
+    local one = tf.constant(graph, 1, name .. "/one", dtype)
+    local positive = tf.maximum(graph, predictions, zero,
+      name .. "/positive_logits", dtype)
+    local weighted = tf.mul(graph, predictions, target,
+      name .. "/weighted_logits", dtype)
+    local softplus_negative = tf.log(graph, tf.add(graph, one,
+      tf.exp(graph, tf.mul(graph, tf.constant(graph, -1,
+        name .. "/negative_one_abs", dtype), tf.abs(graph, predictions,
+        name .. "/abs_logits", dtype), name .. "/negative_abs_logits", dtype),
+        name .. "/exp_negative_abs", dtype), name .. "/softplus_argument",
+      dtype), name .. "/softplus_negative", dtype)
+    losses = tf.add(graph, tf.sub(graph, positive, weighted,
+      name .. "/logits_difference", dtype), softplus_negative,
+      name .. "/logits_loss", dtype)
+  else
+    target, output = prepare(graph, labels, predictions, name, dtype)
+    local one = tf.constant(graph, 1, name .. "/one", dtype)
+    local positive = tf.mul(graph, target, tf.log(graph, output,
+      name .. "/log_prediction", dtype), name .. "/positive", dtype)
+    local negative = tf.mul(graph, tf.sub(graph, one, target,
+      name .. "/one_minus_labels", dtype), tf.log(graph,
+      tf.sub(graph, one, output, name .. "/one_minus_prediction", dtype),
+      name .. "/log_one_minus_prediction", dtype), name .. "/negative", dtype)
+    losses = tf.mul(graph, tf.constant(graph, -1, name .. "/negative_one",
+      dtype), tf.add(graph, positive, negative, name .. "/terms", dtype),
+      name .. "/losses", dtype)
+  end
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.BinaryCrossentropy = Losses.binary_crossentropy
+
 return Losses

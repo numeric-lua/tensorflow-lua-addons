@@ -3489,6 +3489,96 @@ test("log_softmax returns normalized log probabilities", function()
   near(values[2], -math.log(2), 1e-6, "log softmax second")
 end)
 
+test("mean_squared_error averages squared differences", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mse_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mse_predictions")
+  local output = tfa.losses.mean_squared_error(graph, labels, predictions,
+    { name = "mse" })
+  local value = run(graph, { [labels] = { 1, 2, 3 },
+    [predictions] = { 1, 1, 5 } }, output)
+  near(value, 5 / 3, 1e-6, "MSE")
+  assert_true(tfa.losses.MeanSquaredError ==
+    tfa.losses.mean_squared_error)
+end)
+
+test("mean_absolute_error averages absolute differences", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mae_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mae_predictions")
+  local output = tfa.losses.mean_absolute_error(graph, labels, predictions,
+    { name = "mae" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 1, 1e-6, "MAE")
+  assert_true(tfa.losses.MeanAbsoluteError ==
+    tfa.losses.mean_absolute_error)
+end)
+
+test("mean_absolute_percentage_error scales by one hundred", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mape_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mape_predictions")
+  local output = tfa.losses.mean_absolute_percentage_error(graph, labels,
+    predictions, { name = "mape" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 100 / 3, 1e-5, "MAPE")
+  assert_true(tfa.losses.MeanAbsolutePercentageError ==
+    tfa.losses.mean_absolute_percentage_error)
+end)
+
+test("mean_squared_logarithmic_error compares log1p values", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "msle_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "msle_predictions")
+  local output = tfa.losses.mean_squared_logarithmic_error(graph, labels,
+    predictions, { name = "msle" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 0.14178158, 1e-6, "MSLE")
+  assert_true(tfa.losses.MeanSquaredLogarithmicError ==
+    tfa.losses.mean_squared_logarithmic_error)
+end)
+
+test("binary_crossentropy supports probabilities and logits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "bce_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "bce_predictions")
+  local probability_loss = tfa.losses.binary_crossentropy(graph, labels,
+    predictions, { name = "bce" })
+  local logits_loss = tfa.losses.binary_crossentropy(graph, labels,
+    predictions, { name = "bce_logits", from_logits = true })
+  local session = tf.Session.new(graph)
+  local values = session:run({
+    [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 },
+  }, { probability_loss, logits_loss })
+  near(values[1]:totable(), -math.log(0.9), 1e-6, "BCE probabilities")
+  session:close()
+  local logits_graph = tf.Graph.new()
+  local logits_labels = tf.placeholder(logits_graph, "float32", { 2 },
+    "bce_logits_labels")
+  local logits = tf.placeholder(logits_graph, "float32", { 2 },
+    "bce_logits_input")
+  local logits_output = tfa.losses.binary_crossentropy(logits_graph,
+    logits_labels, logits, { name = "bce_logits", from_logits = true })
+  local logits_session = tf.Session.new(logits_graph)
+  local logits_value = logits_session:run({
+    [logits_labels] = { 1, 0 },
+    [logits] = { 2, -2 },
+  }, { logits_output })[1]:totable()
+  logits_session:close()
+  near(logits_value, 0.126928, 1e-6, "BCE logits")
+  assert_true(tfa.losses.BinaryCrossentropy ==
+    tfa.losses.binary_crossentropy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

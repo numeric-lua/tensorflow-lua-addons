@@ -45,7 +45,8 @@
 - binary, categorical, sparse, and top-k accuracy metrics;
 - hard sigmoid, softsign, softplus, ELU, and SELU activations;
 - relu6, leaky ReLU, exponential, softmax, and log-softmax activations;
-- 165 graph-mode tests.
+- regression and binary cross-entropy losses;
+- 170 graph-mode tests.
 
 ## 0.17.0
 
