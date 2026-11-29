@@ -1152,4 +1152,130 @@ end
 
 Losses.BinaryCrossentropy = Losses.binary_crossentropy
 
+local function log_softmax(graph, logits, name, dtype)
+  local maximum = tf.reduce_max(graph, logits, { 1 }, name .. "/maximum",
+    dtype, true)
+  local shifted = tf.sub(graph, logits, maximum, name .. "/shifted", dtype)
+  local exponentials = tf.exp(graph, shifted, name .. "/exponentials", dtype)
+  local total = tf.reduce_sum(graph, exponentials, { 1 }, name .. "/total",
+    dtype, true)
+  local log_total = tf.log(graph, total, name .. "/log_total", dtype)
+  return tf.sub(graph, shifted, log_total, name .. "/log_probabilities", dtype)
+end
+
+local function categorical_losses(graph, labels, predictions, options, name,
+    dtype)
+  local target, output, log_probabilities
+  if options.from_logits == true then
+    target = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+      name .. "/target")
+    log_probabilities = log_softmax(graph, predictions, name, dtype)
+  else
+    target, output = prepare(graph, labels, predictions, name, dtype)
+    log_probabilities = tf.log(graph, output, name .. "/log_probabilities",
+      dtype)
+  end
+  local weighted = tf.mul(graph, target, log_probabilities,
+    name .. "/weighted", dtype)
+  local summed = tf.reduce_sum(graph, weighted, { 1 }, name .. "/summed",
+    dtype, false)
+  return tf.mul(graph, tf.constant(graph, -1, name .. "/negative_one", dtype),
+    summed, name .. "/losses", dtype)
+end
+
+function Losses.categorical_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_crossentropy"
+  local dtype = options.dtype or "float32"
+  local losses = categorical_losses(graph, labels, predictions, options, name,
+    dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.CategoricalCrossentropy = Losses.categorical_crossentropy
+
+function Losses.sparse_categorical_crossentropy(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "sparse_categorical_crossentropy"
+  local dtype = options.dtype or "float32"
+  local classes = options.num_classes or
+    (type(predictions.shape) == "table" and predictions.shape[2])
+  if type(classes) ~= "number" or classes % 1 ~= 0 or classes < 1 then
+    error(name .. " requires options.num_classes or a static class dimension",
+      3)
+  end
+  local indices = tf.cast(graph, labels, labels.dtype or "int32", "int32",
+    name .. "/indices")
+  local one_hot = tf.one_hot(graph, indices, classes, { name = name .. "/one_hot",
+    dtype = dtype, indices_dtype = "int32" })
+  local losses = categorical_losses(graph, one_hot, predictions, options, name,
+    dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.SparseCategoricalCrossentropy = Losses.sparse_categorical_crossentropy
+
+function Losses.poisson(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "poisson"
+  local dtype = options.dtype or "float32"
+  local target = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  local output = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  output = tf.maximum(graph, output, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_predictions", dtype)
+  local log_output = tf.log(graph, output, name .. "/log_prediction", dtype)
+  local losses = tf.sub(graph, output, tf.mul(graph, target, log_output,
+    name .. "/weighted", dtype), name .. "/losses", dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Poisson = Losses.poisson
+
+function Losses.cosine_similarity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "cosine_similarity"
+  local dtype = options.dtype or "float32"
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local normalized_target = tf.l2_normalize(graph, target, { -1 },
+    name .. "/target_normalized", dtype, options.epsilon or 1e-12)
+  local normalized_output = tf.l2_normalize(graph, output, { -1 },
+    name .. "/output_normalized", dtype, options.epsilon or 1e-12)
+  local product = tf.mul(graph, normalized_target, normalized_output,
+    name .. "/product", dtype)
+  local similarity = tf.reduce_sum(graph, product, { -1 },
+    name .. "/similarity", dtype, false)
+  local losses = tf.mul(graph, tf.constant(graph, -1, name .. "/negative_one",
+    dtype), similarity, name .. "/losses", dtype)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.CosineSimilarity = Losses.cosine_similarity
+
+function Losses.categorical_hinge(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_hinge"
+  local dtype = options.dtype or "float32"
+  local target, output = regression_values(graph, labels, predictions, name,
+    dtype)
+  local weighted = tf.mul(graph, target, output, name .. "/weighted", dtype)
+  local margin = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    weighted, name .. "/margin", dtype)
+  local positive = tf.maximum(graph, margin, tf.constant(graph, 0,
+    name .. "/zero", dtype), name .. "/positive", dtype)
+  local losses = tf.reduce_sum(graph, positive, { 1 }, name .. "/losses",
+    dtype, false)
+  return reduce_elementwise(graph, losses, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.CategoricalHinge = Losses.categorical_hinge
+
 return Losses

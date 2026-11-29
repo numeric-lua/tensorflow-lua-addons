@@ -46,7 +46,8 @@
 - hard sigmoid, softsign, softplus, ELU, and SELU activations;
 - relu6, leaky ReLU, exponential, softmax, and log-softmax activations;
 - regression and binary cross-entropy losses;
-- 170 graph-mode tests.
+- categorical, sparse categorical, Poisson, cosine, and categorical-hinge losses;
+- 175 graph-mode tests.
 
 ## 0.17.0
 

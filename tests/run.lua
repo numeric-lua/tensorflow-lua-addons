@@ -3579,6 +3579,86 @@ test("binary_crossentropy supports probabilities and logits", function()
     tfa.losses.binary_crossentropy)
 end)
 
+test("categorical_crossentropy compares one-hot distributions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 },
+    "cce_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "cce_predictions")
+  local output = tfa.losses.categorical_crossentropy(graph, labels,
+    predictions, { name = "cce" })
+  local value = run(graph, {
+    [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 0.9, 0.1 }, { 0.2, 0.8 } },
+  }, output)
+  near(value, 0.164252, 1e-6, "categorical crossentropy")
+  assert_true(tfa.losses.CategoricalCrossentropy ==
+    tfa.losses.categorical_crossentropy)
+end)
+
+test("sparse_categorical_crossentropy encodes integer labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "int32", { 2 }, "scce_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "scce_predictions")
+  local output = tfa.losses.sparse_categorical_crossentropy(graph, labels,
+    predictions, { name = "scce", num_classes = 2 })
+  local value = run(graph, {
+    [labels] = { 0, 1 },
+    [predictions] = { { 0.9, 0.1 }, { 0.2, 0.8 } },
+  }, output)
+  near(value, 0.164252, 1e-6, "sparse categorical crossentropy")
+  assert_true(tfa.losses.SparseCategoricalCrossentropy ==
+    tfa.losses.sparse_categorical_crossentropy)
+end)
+
+test("poisson loss uses positive rate predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "poisson_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "poisson_predictions")
+  local output = tfa.losses.poisson(graph, labels, predictions,
+    { name = "poisson" })
+  local value = run(graph, { [labels] = { 1, 2 },
+    [predictions] = { 2, 3 } }, output)
+  near(value, 1.054814, 1e-6, "Poisson loss")
+  assert_true(tfa.losses.Poisson == tfa.losses.poisson)
+end)
+
+test("cosine_similarity loss uses the last axis", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "cosine_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "cosine_predictions")
+  local output = tfa.losses.cosine_similarity(graph, labels, predictions,
+    { name = "cosine" })
+  local identical = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 1, 0 } }, output)
+  local orthogonal = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0, 1 } }, output)
+  near(identical, -1, 1e-6, "cosine identical")
+  near(orthogonal, 0, 1e-6, "cosine orthogonal")
+  assert_true(tfa.losses.CosineSimilarity ==
+    tfa.losses.cosine_similarity)
+end)
+
+test("categorical_hinge sums positive class margins", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 },
+    "categorical_hinge_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "categorical_hinge_predictions")
+  local output = tfa.losses.categorical_hinge(graph, labels, predictions,
+    { name = "categorical_hinge" })
+  local value = run(graph, {
+    [labels] = { { 1, -1 }, { -1, 1 } },
+    [predictions] = { { 0.8, 0.2 }, { 0.3, 0.7 } },
+  }, output)
+  near(value, 1.5, 1e-6, "categorical hinge")
+  assert_true(tfa.losses.CategoricalHinge ==
+    tfa.losses.categorical_hinge)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -3904,6 +3984,10 @@ test("new parity options reject invalid values", function()
   local invalid_elu = pcall(tfa.activations.elu, graph, input, math.huge)
   assert_true(not invalid_elu,
     "elu should reject non-finite alpha")
+  local invalid_sparse_ce = pcall(tfa.losses.sparse_categorical_crossentropy,
+    graph, input, input)
+  assert_true(not invalid_sparse_ce,
+    "sparse_categorical_crossentropy should require a class count")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,
