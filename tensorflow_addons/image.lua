@@ -2212,4 +2212,167 @@ end
 
 Image.Equalize = Image.equalize
 
+local function pack_float(graph, values, name, dtype)
+  local inputs = {}
+  for index, value in ipairs(values) do
+    if type(value) == "number" then
+      inputs[index] = tf.constant(graph, value, name .. "/" .. index, dtype)
+    else
+      inputs[index] = value
+    end
+  end
+  local desc = graph:new_operation("Pack", name)
+  desc:add_inputs(inputs)
+  desc:set_type("T", dtype)
+  desc:set_int("axis", 0)
+  desc:set_int("N", #inputs)
+  return desc:finish()
+end
+
+local function transform_row(graph, values, name, dtype, image, options)
+  local row = pack_float(graph, values, name .. "/row", dtype)
+  row = tf.reshape(graph, row, { 1, 8 }, name .. "/matrix", dtype)
+  local rank = options.rank or
+    (type(options.input_shape) == "table" and #options.input_shape) or
+    (type(image.shape) == "table" and #image.shape) or 4
+  local image_4d = to_4d_image(graph, image, rank, name .. "/image", dtype)
+  local interpolation = string.upper(options.interpolation or "nearest")
+  local fill_mode = string.upper(options.fill_mode or "constant")
+  validate_transform_mode(interpolation, fill_mode, name)
+  local output = apply_projective_transform(graph, image_4d, row, interpolation,
+    fill_mode, options.fill_value or 0, options.output_shape, name, dtype)
+  return from_4d_image(graph, output, rank, name, dtype)
+end
+
+local function random_static_shape(input, options, name)
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or (#shape ~= 3 and #shape ~= 4) then
+    error(name .. " requires a static rank-3 or rank-4 input shape", 3)
+  end
+  for _, dimension in ipairs(shape) do
+    if type(dimension) ~= "number" or dimension < 1 then
+      error(name .. " requires static positive dimensions", 3)
+    end
+  end
+  return shape
+end
+
+function Image.random_flip_left_right(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_flip_left_right"
+  local dtype = options.dtype or input.dtype or "float32"
+  if options.training == false then return input end
+  local coin = random_uniform_scalar(graph, 0, 1, name .. "/coin", dtype,
+    options.seed, options.seed2)
+  local pick = tf.less(graph, coin, tf.constant(graph, 0.5, name .. "/half",
+    dtype), name .. "/pick", dtype)
+  local flipped = Image.flip_left_right(graph, input, name .. "/flipped")
+  return tf.where(graph, pick, flipped, input, name .. "/output", dtype)
+end
+
+Image.RandomFlipLeftRight = Image.random_flip_left_right
+
+function Image.random_flip_up_down(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_flip_up_down"
+  local dtype = options.dtype or input.dtype or "float32"
+  if options.training == false then return input end
+  local coin = random_uniform_scalar(graph, 0, 1, name .. "/coin", dtype,
+    options.seed, options.seed2)
+  local pick = tf.less(graph, coin, tf.constant(graph, 0.5, name .. "/half",
+    dtype), name .. "/pick", dtype)
+  local flipped = Image.flip_up_down(graph, input, name .. "/flipped")
+  return tf.where(graph, pick, flipped, input, name .. "/output", dtype)
+end
+
+Image.RandomFlipUpDown = Image.random_flip_up_down
+
+function Image.random_rotate(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_rotate"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = random_static_shape(input, options, name)
+  local minimum = options.min_angle or -math.pi / 4
+  local maximum = options.max_angle or math.pi / 4
+  if minimum > maximum then
+    error(name .. " min_angle must not exceed max_angle", 3)
+  end
+  local angle = random_uniform_scalar(graph, minimum, maximum,
+    name .. "/angle", dtype, options.seed, options.seed2)
+  local cosine = trig(graph, "Cos", angle, name .. "/cos", dtype)
+  local sine = trig(graph, "Sin", angle, name .. "/sin", dtype)
+  local negative_sine = tf.mul(graph, sine, tf.constant(graph, -1,
+    name .. "/negative_one", dtype), name .. "/negative_sine", dtype)
+  local height = shape[#shape == 4 and 2 or 1]
+  local width = shape[#shape == 4 and 3 or 2]
+  local h_minus_one = tf.constant(graph, height - 1,
+    name .. "/height_minus_one", dtype)
+  local w_minus_one = tf.constant(graph, width - 1,
+    name .. "/width_minus_one", dtype)
+  local two = tf.constant(graph, 2, name .. "/two", dtype)
+  local x_offset = tf.div(graph, tf.sub(graph, w_minus_one, tf.sub(graph,
+    tf.mul(graph, cosine, w_minus_one, name .. "/cos_width", dtype),
+    tf.mul(graph, sine, h_minus_one, name .. "/sin_height", dtype),
+    name .. "/x_inner", dtype), name .. "/x_difference", dtype), two,
+    name .. "/x_offset", dtype)
+  local y_offset = tf.div(graph, tf.sub(graph, h_minus_one, tf.add(graph,
+    tf.mul(graph, sine, w_minus_one, name .. "/sin_width", dtype),
+    tf.mul(graph, cosine, h_minus_one, name .. "/cos_height", dtype),
+    name .. "/y_inner", dtype), name .. "/y_difference", dtype), two,
+    name .. "/y_offset", dtype)
+  return transform_row(graph, { cosine, negative_sine, x_offset, sine, cosine,
+    y_offset, 0, 0 }, name, dtype, input, options)
+end
+
+Image.RandomRotate = Image.random_rotate
+
+function Image.random_translate(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_translate"
+  local dtype = options.dtype or input.dtype or "float32"
+  random_static_shape(input, options, name)
+  local max_dx = options.max_dx or 0
+  local max_dy = options.max_dy or 0
+  if max_dx < 0 or max_dy < 0 then
+    error(name .. " translations must be non-negative", 3)
+  end
+  local dx = random_uniform_scalar(graph, -max_dx, max_dx, name .. "/dx",
+    dtype, options.seed, options.seed2)
+  local dy = random_uniform_scalar(graph, -max_dy, max_dy, name .. "/dy",
+    dtype, options.seed, options.seed2)
+  dx = tf.mul(graph, dx, tf.constant(graph, -1, name .. "/negative_one",
+    dtype), name .. "/negative_dx", dtype)
+  dy = tf.mul(graph, dy, tf.constant(graph, -1, name .. "/negative_one_y",
+    dtype), name .. "/negative_dy", dtype)
+  return transform_row(graph, { 1, 0, dx, 0, 1, dy, 0, 0 }, name, dtype,
+    input, options)
+end
+
+Image.RandomTranslate = Image.random_translate
+
+function Image.random_shear(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_shear"
+  local dtype = options.dtype or input.dtype or "float32"
+  random_static_shape(input, options, name)
+  local maximum = options.max_shear or 0
+  if maximum < 0 then
+    error(name .. " max_shear must be non-negative", 3)
+  end
+  local level = random_uniform_scalar(graph, -maximum, maximum,
+    name .. "/level", dtype, options.seed, options.seed2)
+  local axis = options.axis or "x"
+  local values
+  if axis == "x" then
+    values = { 1, 0, 0, level, 1, 0, 0, 0 }
+  elseif axis == "y" then
+    values = { 1, level, 0, 0, 1, 0, 0, 0 }
+  else
+    error(name .. " axis must be 'x' or 'y'", 3)
+  end
+  return transform_row(graph, values, name, dtype, input, options)
+end
+
+Image.RandomShear = Image.random_shear
+
 return Image

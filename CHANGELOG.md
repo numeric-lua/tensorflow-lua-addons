@@ -54,7 +54,8 @@
 - squared hinge, Huber, log-loss, and categorical focal losses;
 - Gaussian noise/dropout, dropout, activity regularization, and rescaling layers;
 - Adam, Nadam, Adagrad, Adadelta, and Momentum optimizer wrappers;
-- 210 graph-mode tests.
+- random flip, rotate, translate, and shear image augmentation helpers;
+- 215 graph-mode tests.
 
 ## 0.17.0
 

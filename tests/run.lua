@@ -4128,6 +4128,69 @@ test("Momentum wrapper updates variables", function()
   near(run_optimizer_step("Momentum"), 0.999, 1e-6, "Momentum step")
 end)
 
+test("random_flip_left_right is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "random_flip_lr_input", "float32")
+  local output = tfa.image.random_flip_left_right(graph, input,
+    { training = false, name = "random_flip_lr" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "random flip lr first")
+  near(values[1][2][2][1], 4, 1e-6, "random flip lr last")
+  assert_true(tfa.image.RandomFlipLeftRight ==
+    tfa.image.random_flip_left_right)
+end)
+
+test("random_flip_up_down is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "random_flip_ud_input", "float32")
+  local output = tfa.image.random_flip_up_down(graph, input,
+    { training = false, name = "random_flip_ud" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "random flip ud first")
+  near(values[1][2][2][1], 4, 1e-6, "random flip ud last")
+  assert_true(tfa.image.RandomFlipUpDown == tfa.image.random_flip_up_down)
+end)
+
+test("random_rotate supports a fixed zero-angle range", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "random_rotate_input", "float32")
+  local output = tfa.image.random_rotate(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, min_angle = 0, max_angle = 0,
+      name = "random_rotate" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "random rotate first")
+  near(values[1][2][2][1], 4, 1e-6, "random rotate last")
+  assert_true(tfa.image.RandomRotate == tfa.image.random_rotate)
+end)
+
+test("random_translate supports a fixed zero offset", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "random_translate_input", "float32")
+  local output = tfa.image.random_translate(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, max_dx = 0, max_dy = 0,
+      name = "random_translate" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "random translate first")
+  near(values[1][2][2][1], 4, 1e-6, "random translate last")
+  assert_true(tfa.image.RandomTranslate == tfa.image.random_translate)
+end)
+
+test("random_shear supports a fixed zero level", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "random_shear_input", "float32")
+  local output = tfa.image.random_shear(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, max_shear = 0, name = "random_shear" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "random shear first")
+  near(values[1][2][2][1], 4, 1e-6, "random shear last")
+  assert_true(tfa.image.RandomShear == tfa.image.random_shear)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4488,6 +4551,18 @@ test("new parity options reject invalid values", function()
     { scale = "x" })
   assert_true(not invalid_rescaling,
     "rescaling should reject non-numeric options")
+  local invalid_random_rotate = pcall(tfa.image.random_rotate, graph, input,
+    { input_shape = { 1, 3, 3, 1 }, min_angle = 1, max_angle = 0 })
+  assert_true(not invalid_random_rotate,
+    "random_rotate should reject inverted angle ranges")
+  local invalid_random_translate = pcall(tfa.image.random_translate, graph,
+    input, { input_shape = { 1, 3, 3, 1 }, max_dx = -1 })
+  assert_true(not invalid_random_translate,
+    "random_translate should reject negative offsets")
+  local invalid_random_shear = pcall(tfa.image.random_shear, graph, input,
+    { input_shape = { 1, 3, 3, 1 }, max_shear = 1, axis = "z" })
+  assert_true(not invalid_random_shear,
+    "random_shear should reject unsupported axes")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,
