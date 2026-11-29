@@ -3659,6 +3659,95 @@ test("categorical_hinge sums positive class margins", function()
     tfa.losses.categorical_hinge)
 end)
 
+test("EarlyStopping stops after metric patience", function()
+  local graph = tf.Graph.new()
+  local value = tf.constant(graph, 1, "early_stop_value", "float32")
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { value })
+  local callback = tfa.callbacks.EarlyStopping({ monitor = "loss",
+    patience = 1 })
+  callback.on_train_begin()
+  for epoch, loss in ipairs({ 1.0, 0.9, 0.95, 0.96 }) do
+    callback.on_epoch_end(epoch - 1, { loss = loss })
+  end
+  near(callback.best, 0.9, 1e-6, "EarlyStopping best")
+  assert_eq(callback.wait, 2)
+  assert_true(callback.stopped)
+  assert_eq(callback.stopped_epoch, 3)
+  session:close()
+end)
+
+test("History records epoch metric series", function()
+  local graph = tf.Graph.new()
+  local value = tf.constant(graph, 1, "history_value", "float32")
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { value })
+  local callback = tfa.callbacks.History()
+  callback.on_train_begin({})
+  callback.on_epoch_end(0, { loss = 1, accuracy = 0.5 })
+  callback.on_epoch_end(1, { loss = 0.8, accuracy = 0.7 })
+  assert_eq(#callback.epochs, 2)
+  near(callback.history.loss[2], 0.8, 1e-6, "history loss")
+  near(callback.history.accuracy[2], 0.7, 1e-6, "history accuracy")
+  session:close()
+end)
+
+test("ModelCheckpoint saves improving epochs", function()
+  local graph = tf.Graph.new()
+  local value = tf.constant(graph, 1, "checkpoint_value", "float32")
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { value })
+  local saved = {}
+  local model = { save_training = function(_, path) saved[#saved + 1] = path end }
+  local callback = tfa.callbacks.ModelCheckpoint(
+    "ckpt-{epoch}-{monitor}", { monitor = "loss", save_best_only = true })
+  callback.on_train_begin()
+  callback.on_epoch_end(0, { loss = 1 }, model)
+  callback.on_epoch_end(1, { loss = 1.1 }, model)
+  callback.on_epoch_end(2, { loss = 0.8 }, model)
+  assert_eq(callback.save_count, 2)
+  assert_eq(saved[1], "ckpt-0-1")
+  assert_eq(saved[2], "ckpt-2-0.8")
+  assert_eq(callback.saved_path, saved[2])
+  session:close()
+end)
+
+test("LambdaCallback delegates lifecycle hooks", function()
+  local graph = tf.Graph.new()
+  local value = tf.constant(graph, 1, "lambda_value", "float32")
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { value })
+  local events = {}
+  local callback = tfa.callbacks.LambdaCallback({
+    on_train_begin = function() events[#events + 1] = "train_begin" end,
+    on_epoch_end = function(epoch, logs)
+      events[#events + 1] = "epoch_end:" .. epoch .. ":" .. logs.loss
+    end,
+  })
+  callback.on_train_begin()
+  callback.on_epoch_end(2, { loss = 0.5 })
+  assert_eq(#events, 2)
+  assert_eq(events[1], "train_begin")
+  assert_eq(events[2], "epoch_end:2:0.5")
+  session:close()
+end)
+
+test("ProgbarLogger tracks batches and formats metrics", function()
+  local graph = tf.Graph.new()
+  local value = tf.constant(graph, 1, "progbar_value", "float32")
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { value })
+  local callback = tfa.callbacks.ProgbarLogger({ verbose = false })
+  callback.on_train_begin({})
+  callback.on_epoch_begin(0)
+  callback.on_batch_end(0)
+  callback.on_batch_end(1)
+  callback.on_epoch_end(0, { loss = 0.5 })
+  assert_eq(callback.batches, 2)
+  assert_eq(callback.last_message, "loss: 0.5000")
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -3988,6 +4077,17 @@ test("new parity options reject invalid values", function()
     graph, input, input)
   assert_true(not invalid_sparse_ce,
     "sparse_categorical_crossentropy should require a class count")
+  local invalid_early_stopping = pcall(tfa.callbacks.EarlyStopping,
+    { patience = -1 })
+  assert_true(not invalid_early_stopping,
+    "EarlyStopping should reject negative patience")
+  local invalid_checkpoint = pcall(tfa.callbacks.ModelCheckpoint, "")
+  assert_true(not invalid_checkpoint,
+    "ModelCheckpoint should require a filepath")
+  local invalid_lambda = pcall(tfa.callbacks.LambdaCallback,
+    { on_epoch_end = 1 })
+  assert_true(not invalid_lambda,
+    "LambdaCallback should require function hooks")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

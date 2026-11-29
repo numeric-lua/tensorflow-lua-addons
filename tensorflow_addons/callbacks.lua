@@ -157,4 +157,171 @@ function Callbacks.TQDMProgressBar(options)
   return callback
 end
 
+local function monitored_value(logs, monitor)
+  if type(logs) ~= "table" then return nil end
+  local value = logs[monitor]
+  if type(value) == "number" and value == value then return value end
+  return nil
+end
+
+local function monitor_mode(options, monitor)
+  if options.mode == "min" or options.mode == "max" then return options.mode end
+  if monitor:match("acc") or monitor:match("auc") then return "max" end
+  return "min"
+end
+
+local function is_improvement(value, best, mode, min_delta)
+  if best == nil then return true end
+  if mode == "max" then return value > best + min_delta end
+  return value < best - min_delta
+end
+
+-- Records epoch logs into a history table, mirroring keras.callbacks.History.
+function Callbacks.History()
+  local callback = { history = {}, epochs = {} }
+  function callback.on_train_begin(history)
+    if type(history) == "table" then callback.history = history end
+  end
+  function callback.on_epoch_end(epoch, logs)
+    callback.epochs[#callback.epochs + 1] = epoch
+    for key, value in pairs(logs or {}) do
+      if type(value) == "number" then
+        callback.history[key] = callback.history[key] or {}
+        callback.history[key][#callback.history[key] + 1] = value
+      end
+    end
+  end
+  return callback
+end
+
+-- Stops training when a monitored metric stops improving.
+function Callbacks.EarlyStopping(options)
+  options = options or {}
+  local monitor = options.monitor or "loss"
+  local patience = options.patience or 0
+  local min_delta = options.min_delta or 0
+  if type(patience) ~= "number" or patience % 1 ~= 0 or patience < 0 then
+    error("EarlyStopping patience must be a non-negative integer", 2)
+  end
+  if type(min_delta) ~= "number" or min_delta < 0 then
+    error("EarlyStopping min_delta must be non-negative", 2)
+  end
+  local mode = monitor_mode(options, monitor)
+  local callback = { monitor = monitor, patience = patience,
+    min_delta = min_delta, mode = mode, best = nil, wait = 0,
+    stopped_epoch = nil, stopped = false }
+  function callback.on_train_begin()
+    callback.best = nil
+    callback.wait = 0
+    callback.stopped_epoch = nil
+    callback.stopped = false
+  end
+  function callback.on_epoch_end(epoch, logs)
+    local value = monitored_value(logs, monitor)
+    if value == nil then return end
+    if is_improvement(value, callback.best, mode, min_delta) then
+      callback.best = value
+      callback.wait = 0
+    else
+      callback.wait = callback.wait + 1
+      if callback.wait > patience then
+        callback.stopped = true
+        callback.stopped_epoch = epoch
+      end
+    end
+  end
+  return callback
+end
+
+-- Saves training state when the monitored metric improves.
+function Callbacks.ModelCheckpoint(filepath, options)
+  options = options or {}
+  if type(filepath) ~= "string" or filepath == "" then
+    error("ModelCheckpoint requires a filepath", 2)
+  end
+  local monitor = options.monitor or "loss"
+  local mode = monitor_mode(options, monitor)
+  local min_delta = options.min_delta or 0
+  local save_best_only = options.save_best_only == true
+  local callback = { filepath = filepath, monitor = monitor, mode = mode,
+    best = nil, saved_path = nil, save_count = 0,
+    save_best_only = save_best_only }
+  function callback.on_train_begin()
+    callback.best = nil
+    callback.saved_path = nil
+    callback.save_count = 0
+  end
+  function callback.on_epoch_end(epoch, logs, model)
+    local value = monitored_value(logs, monitor)
+    if value == nil then return end
+    if save_best_only and not is_improvement(value, callback.best, mode,
+        min_delta) then
+      return
+    end
+    if model == nil or model.save_training == nil then return end
+    if save_best_only then callback.best = value end
+    local path = filepath:gsub("{epoch}", tostring(epoch))
+    path = path:gsub("{monitor}", tostring(value))
+    model:save_training(path)
+    callback.saved_path = path
+    callback.save_count = callback.save_count + 1
+  end
+  return callback
+end
+
+-- Delegates lifecycle hooks to user-provided Lua functions.
+function Callbacks.LambdaCallback(options)
+  options = options or {}
+  local callback = {}
+  local hooks = { "on_train_begin", "on_train_end", "on_epoch_begin",
+    "on_epoch_end", "on_batch_begin", "on_batch_end" }
+  for _, hook in ipairs(hooks) do
+    local handler = options[hook]
+    if handler ~= nil and type(handler) ~= "function" then
+      error("LambdaCallback " .. hook .. " must be a function", 2)
+    end
+    callback[hook] = function(...)
+      if handler ~= nil then return handler(...) end
+    end
+  end
+  return callback
+end
+
+-- Simple dependency-free progress logger compatible with the callback
+-- lifecycle used by this project.
+function Callbacks.ProgbarLogger(options)
+  options = options or {}
+  local verbose = options.verbose ~= false
+  local callback = { verbose = verbose, batches = 0, epoch = 0,
+    last_message = nil }
+  function callback.on_train_begin(params)
+    callback.params = params or {}
+    callback.batches = 0
+  end
+  function callback.on_epoch_begin(epoch)
+    callback.epoch = epoch
+    callback.batches = 0
+  end
+  function callback.on_batch_end(batch)
+    callback.batches = batch + 1
+    if verbose then
+      io.write(string.format("\rEpoch %d: batch %d", callback.epoch + 1,
+        callback.batches))
+    end
+  end
+  function callback.on_epoch_end(epoch, logs)
+    callback.epoch = epoch
+    local parts = {}
+    for key, value in pairs(logs or {}) do
+      if type(value) == "number" then
+        parts[#parts + 1] = string.format("%s: %.4f", key, value)
+      end
+    end
+    table.sort(parts)
+    callback.last_message = table.concat(parts, " - ")
+    if verbose then io.write("\n" .. callback.last_message .. "\n") end
+  end
+  return callback
+end
+
 return Callbacks

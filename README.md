@@ -208,6 +208,10 @@ local lazy = tfa.optimizers.LazyAdam(graph, loss, { weight },
 local optimizer = tfa.optimizers.Lookahead(tfa.optimizers.LAMB,
   { sync_period = 5, slow_step_size = 0.5, learning_rate = 0.001 })
 local progress = tfa.callbacks.TQDMProgressBar()
+local early_stop = tfa.callbacks.EarlyStopping({ monitor = "loss",
+  patience = 3 })
+local history = tfa.callbacks.History()
+local checkpoint = tfa.callbacks.ModelCheckpoint("checkpoint-{epoch}")
 ```
 
 ### Activations
@@ -926,10 +930,21 @@ scales from `lower_saturation`/`upper_saturation` and
 - `BackupAndRestore`
 - `CSVLogger`
 - `TQDMProgressBar` (plain Lua progress output)
+- `EarlyStopping`
+- `History`
+- `ModelCheckpoint`
+- `LambdaCallback`
+- `ProgbarLogger`
 
 `TQDMProgressBar(options)` provides a dependency-free progress callback with
 train/epoch lifecycle hooks, metric formatting, and optional progress output.
 It never imports Python or an external tqdm package.
+
+`EarlyStopping(options)` monitors `options.monitor` (default `"loss"`) with
+`patience` and `min_delta`. `History` records epoch metric series,
+`ModelCheckpoint` saves improving models through `model:save_training(path)`
+with `{epoch}`/`{monitor}` placeholders, `LambdaCallback` delegates hooks to
+Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 
 ## Parity status
 
@@ -942,7 +957,7 @@ It never imports Python or an external tqdm package.
 | Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth` | further layers |
 | Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
 | Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq` | further warps and color transforms |
-| Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar` | further progress reporting |
+| Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar`, `EarlyStopping`, `History`, `ModelCheckpoint`, `LambdaCallback`, `ProgbarLogger` | further progress reporting |
 | RNN/text/seq2seq | none yet | attention, text, and sequence-to-sequence addons |
 
 ## Tests

@@ -47,7 +47,8 @@
 - relu6, leaky ReLU, exponential, softmax, and log-softmax activations;
 - regression and binary cross-entropy losses;
 - categorical, sparse categorical, Poisson, cosine, and categorical-hinge losses;
-- 175 graph-mode tests.
+- EarlyStopping, History, ModelCheckpoint, LambdaCallback, and ProgbarLogger callbacks;
+- 180 graph-mode tests.
 
 ## 0.17.0
 
