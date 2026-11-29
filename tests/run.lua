@@ -4191,6 +4191,68 @@ test("random_shear supports a fixed zero level", function()
   assert_true(tfa.image.RandomShear == tfa.image.random_shear)
 end)
 
+test("random_gamma supports a fixed gamma range", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 0.2 }, { 0.6 } },
+    { { 0.9 }, { 0.4 } } } }, "random_gamma_input", "float32")
+  local output = tfa.image.random_gamma(graph, input,
+    { min_gamma = 1, max_gamma = 1, name = "random_gamma" })
+  local values = run(graph, {}, output)
+  near(values[1][1][2][1], 0.6, 1e-6, "random gamma")
+  assert_true(tfa.image.RandomGamma == tfa.image.random_gamma)
+end)
+
+test("random_invert can always invert", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 0.2 }, { 0.6 } },
+    { { 0.9 }, { 0.4 } } } }, "random_invert_input", "float32")
+  local output = tfa.image.random_invert(graph, input,
+    { probability = 1, name = "random_invert" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0.8, 1e-6, "random invert first")
+  near(values[1][2][1][1], 0.1, 1e-6, "random invert second")
+  assert_true(tfa.image.RandomInvert == tfa.image.random_invert)
+end)
+
+test("random_solarize inverts values above the threshold", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 0.2 }, { 0.6 } },
+    { { 0.9 }, { 0.4 } } } }, "random_solarize_input", "float32")
+  local output = tfa.image.random_solarize(graph, input,
+    { threshold = 0.5, name = "random_solarize" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0.2, 1e-6, "solarize low")
+  near(values[1][2][2][1], 0.4, 1e-6, "solarize high")
+  assert_true(tfa.image.RandomSolarize == tfa.image.random_solarize)
+end)
+
+test("random_posterize quantizes channels", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 0.2 }, { 0.6 } },
+    { { 0.9 }, { 0.4 } } } }, "random_posterize_input", "float32")
+  local output = tfa.image.random_posterize(graph, input,
+    { bits = 2, name = "random_posterize" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0, 1e-6, "posterize low")
+  near(values[1][1][2][1], 0.5, 1e-6, "posterize mid")
+  near(values[1][2][1][1], 0.75, 1e-6, "posterize high")
+  assert_true(tfa.image.RandomPosterize == tfa.image.random_posterize)
+end)
+
+test("random_equalize can always equalize", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 0 }, { 0 }, { 1 } },
+    { { 2 }, { 2 }, { 2 } } }, "random_equalize_input", "uint8")
+  local output = tfa.image.random_equalize(graph, input,
+    { probability = 1, input_shape = { 2, 3, 1 }, bins = 4,
+      name = "random_equalize" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1], 0, 0, "random equalize low")
+  near(values[1][3][1], 2, 0, "random equalize mid")
+  near(values[2][1][1], 3, 0, "random equalize high")
+  assert_true(tfa.image.RandomEqualize == tfa.image.random_equalize)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4563,6 +4625,18 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3, 3, 1 }, max_shear = 1, axis = "z" })
   assert_true(not invalid_random_shear,
     "random_shear should reject unsupported axes")
+  local invalid_random_gamma = pcall(tfa.image.random_gamma, graph, input,
+    { min_gamma = 2, max_gamma = 1 })
+  assert_true(not invalid_random_gamma,
+    "random_gamma should reject inverted ranges")
+  local invalid_posterize = pcall(tfa.image.random_posterize, graph, input,
+    { bits = 0 })
+  assert_true(not invalid_posterize,
+    "random_posterize should reject zero bits")
+  local invalid_probability = pcall(tfa.image.random_invert, graph, input,
+    { probability = 2 })
+  assert_true(not invalid_probability,
+    "random_invert should reject invalid probabilities")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

@@ -55,7 +55,8 @@
 - Gaussian noise/dropout, dropout, activity regularization, and rescaling layers;
 - Adam, Nadam, Adagrad, Adadelta, and Momentum optimizer wrappers;
 - random flip, rotate, translate, and shear image augmentation helpers;
-- 215 graph-mode tests.
+- random gamma, invert, solarize, posterize, and equalize image helpers;
+- 220 graph-mode tests.
 
 ## 0.17.0
 

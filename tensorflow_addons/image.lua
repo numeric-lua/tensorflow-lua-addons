@@ -2375,4 +2375,109 @@ end
 
 Image.RandomShear = Image.random_shear
 
+local function random_probability(options, name)
+  local probability = options.probability
+  if probability == nil then probability = 0.5 end
+  if type(probability) ~= "number" or probability < 0 or probability > 1 then
+    error(name .. " probability must be in [0, 1]", 3)
+  end
+  return probability
+end
+
+local function probability_pick(graph, probability, name, dtype, seed, seed2)
+  if probability == 0 then
+    return tf.constant(graph, false, name .. "/never", "bool")
+  elseif probability == 1 then
+    return tf.constant(graph, true, name .. "/always", "bool")
+  end
+  local coin = random_uniform_scalar(graph, 0, 1, name .. "/coin", dtype,
+    seed, seed2)
+  return tf.less(graph, coin, tf.constant(graph, probability,
+    name .. "/probability", dtype), name .. "/pick", dtype)
+end
+
+function Image.random_gamma(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_gamma"
+  local dtype = options.dtype or input.dtype or "float32"
+  local minimum = options.min_gamma or 0.8
+  local maximum = options.max_gamma or 1.2
+  local gain = options.gain or 1
+  if minimum <= 0 or maximum < minimum then
+    error(name .. " gamma range must satisfy 0 < min_gamma <= max_gamma", 3)
+  end
+  if options.training == false then return input end
+  local gamma = random_uniform_scalar(graph, minimum, maximum,
+    name .. "/gamma", dtype, options.seed, options.seed2)
+  local powered = pow_op(graph, input, gamma, name .. "/power", dtype)
+  return tf.mul(graph, powered, tf.constant(graph, gain, name .. "/gain",
+    dtype), name .. "/output", dtype)
+end
+
+Image.RandomGamma = Image.random_gamma
+
+function Image.random_invert(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_invert"
+  local dtype = options.dtype or input.dtype or "float32"
+  if options.training == false then return input end
+  local probability = random_probability(options, name)
+  local pick = probability_pick(graph, probability, name, dtype,
+    options.seed, options.seed2)
+  local inverted = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    input, name .. "/inverted", dtype)
+  return tf.where(graph, pick, inverted, input, name .. "/output", dtype)
+end
+
+Image.RandomInvert = Image.random_invert
+
+function Image.random_solarize(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_solarize"
+  local dtype = options.dtype or input.dtype or "float32"
+  local threshold = options.threshold or 0.5
+  if type(threshold) ~= "number" or threshold < 0 or threshold > 1 then
+    error(name .. " threshold must be in [0, 1]", 3)
+  end
+  local inverted = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    input, name .. "/inverted", dtype)
+  local mask = tf.greater(graph, input, tf.constant(graph, threshold,
+    name .. "/threshold", dtype), name .. "/mask", dtype)
+  return tf.where(graph, mask, inverted, input, name .. "/output", dtype)
+end
+
+Image.RandomSolarize = Image.random_solarize
+
+function Image.random_posterize(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_posterize"
+  local dtype = options.dtype or input.dtype or "float32"
+  local bits = options.bits or 4
+  if type(bits) ~= "number" or bits % 1 ~= 0 or bits < 1 or bits > 8 then
+    error(name .. " bits must be an integer in [1, 8]", 3)
+  end
+  local levels = tf.constant(graph, 2 ^ bits, name .. "/levels", dtype)
+  local scaled = tf.mul(graph, input, levels, name .. "/scaled", dtype)
+  local floored = tf.floor(graph, scaled, name .. "/floored", dtype)
+  return tf.div(graph, floored, levels, name .. "/output", dtype)
+end
+
+Image.RandomPosterize = Image.random_posterize
+
+function Image.random_equalize(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_equalize"
+  local dtype = options.dtype or input.dtype or "float32"
+  if options.training == false then return input end
+  local probability = random_probability(options, name)
+  local pick = probability_pick(graph, probability, name, dtype,
+    options.seed, options.seed2)
+  local equalized = Image.equalize(graph, input, { bins = options.bins,
+    input_shape = options.input_shape, name = name .. "/equalize",
+    dtype = dtype })
+  return tf.where(graph, pick, equalized, input, name .. "/output", dtype)
+end
+
+Image.RandomEqualize = Image.random_equalize
+
 return Image
