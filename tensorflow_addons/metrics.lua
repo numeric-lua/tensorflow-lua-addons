@@ -1,5 +1,6 @@
 local tf = require("tensorflow")
 local Ops = require("tensorflow_addons.ops")
+local Losses = require("tensorflow_addons.losses")
 
 local Metrics = {}
 
@@ -1660,5 +1661,39 @@ function Metrics.diagnostic_odds_ratio(graph, predictions, labels, options)
 end
 
 Metrics.DiagnosticOddsRatio = Metrics.diagnostic_odds_ratio
+
+function Metrics.binary_crossentropy(graph, labels, predictions, options)
+  return Losses.binary_crossentropy(graph, labels, predictions, options)
+end
+
+Metrics.BinaryCrossentropy = Metrics.binary_crossentropy
+
+function Metrics.categorical_crossentropy(graph, labels, predictions, options)
+  return Losses.categorical_crossentropy(graph, labels, predictions, options)
+end
+
+Metrics.CategoricalCrossentropy = Metrics.categorical_crossentropy
+
+function Metrics.sparse_categorical_crossentropy(graph, labels, predictions,
+    options)
+  return Losses.sparse_categorical_crossentropy(graph, labels, predictions,
+    options)
+end
+
+Metrics.SparseCategoricalCrossentropy =
+  Metrics.sparse_categorical_crossentropy
+
+function Metrics.kullback_leibler_divergence(graph, labels, predictions,
+    options)
+  return Losses.kl_divergence(graph, labels, predictions, options)
+end
+
+Metrics.KullbackLeiblerDivergence = Metrics.kullback_leibler_divergence
+
+function Metrics.poisson(graph, labels, predictions, options)
+  return Losses.poisson(graph, labels, predictions, options)
+end
+
+Metrics.Poisson = Metrics.poisson
 
 return Metrics

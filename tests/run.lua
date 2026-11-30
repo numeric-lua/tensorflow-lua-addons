@@ -4458,6 +4458,81 @@ test("total_variation sums neighboring differences", function()
   near(value, 14, 1e-6, "total variation")
 end)
 
+test("binary_crossentropy metric measures log loss", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "bce_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "bce_metric_predictions")
+  local output = tfa.metrics.binary_crossentropy(graph, labels, predictions,
+    { name = "bce_metric" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, -math.log(0.9), 1e-6, "binary crossentropy metric")
+  assert_true(tfa.metrics.BinaryCrossentropy ==
+    tfa.metrics.binary_crossentropy)
+end)
+
+test("categorical_crossentropy metric measures log loss", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 },
+    "cce_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "cce_metric_predictions")
+  local output = tfa.metrics.categorical_crossentropy(graph, labels,
+    predictions, { name = "cce_metric" })
+  local value = run(graph, {
+    [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 0.9, 0.1 }, { 0.2, 0.8 } },
+  }, output)
+  near(value, 0.164252, 1e-6, "categorical crossentropy metric")
+  assert_true(tfa.metrics.CategoricalCrossentropy ==
+    tfa.metrics.categorical_crossentropy)
+end)
+
+test("sparse_categorical_crossentropy metric accepts integer labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "int32", { 2 },
+    "scce_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "scce_metric_predictions")
+  local output = tfa.metrics.sparse_categorical_crossentropy(graph, labels,
+    predictions, { name = "scce_metric", num_classes = 2 })
+  local value = run(graph, {
+    [labels] = { 0, 1 },
+    [predictions] = { { 0.9, 0.1 }, { 0.2, 0.8 } },
+  }, output)
+  near(value, 0.164252, 1e-6, "sparse crossentropy metric")
+  assert_true(tfa.metrics.SparseCategoricalCrossentropy ==
+    tfa.metrics.sparse_categorical_crossentropy)
+end)
+
+test("kullback_leibler_divergence metric measures distribution shift", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "kl_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "kl_metric_predictions")
+  local output = tfa.metrics.kullback_leibler_divergence(graph, labels,
+    predictions, { name = "kl_metric" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, -math.log(0.9), 1e-6, "KL metric")
+  assert_true(tfa.metrics.KullbackLeiblerDivergence ==
+    tfa.metrics.kullback_leibler_divergence)
+end)
+
+test("poisson metric measures count error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "poisson_metric_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "poisson_metric_predictions")
+  local output = tfa.metrics.poisson(graph, labels, predictions,
+    { name = "poisson_metric" })
+  local value = run(graph, { [labels] = { 1, 2 },
+    [predictions] = { 2, 3 } }, output)
+  near(value, 1.054814, 1e-6, "Poisson metric")
+  assert_true(tfa.metrics.Poisson == tfa.metrics.poisson)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

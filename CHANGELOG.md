@@ -60,7 +60,8 @@
 - dice, Jaccard, likelihood-ratio, and diagnostic-odds metrics;
 - CenteredRMSprop, ProximalAdagrad, Ftrl, AMSGrad, and Lion optimizer wrappers;
 - L1, L2, orthogonal, and total-variation regularizers;
-- 240 graph-mode tests.
+- crossentropy, KL-divergence, and Poisson metrics;
+- 245 graph-mode tests.
 
 ## 0.17.0
 

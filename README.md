@@ -64,6 +64,7 @@ local balanced = tfa.metrics.balanced_accuracy(graph, predictions, labels)
 local rmse = tfa.metrics.root_mean_squared_error(graph, labels, predictions)
 local accuracy = tfa.metrics.accuracy(graph, predictions, labels)
 local dice = tfa.metrics.dice_coefficient(graph, predictions, labels)
+local bce_metric = tfa.metrics.binary_crossentropy(graph, labels, predictions)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
   one_hot_labels)
 local sparse_acc = tfa.metrics.sparse_categorical_accuracy(graph, predictions,
@@ -443,6 +444,11 @@ parity roadmap.
 - `positive_likelihood_ratio`
 - `negative_likelihood_ratio`
 - `diagnostic_odds_ratio`
+- `binary_crossentropy`
+- `categorical_crossentropy`
+- `sparse_categorical_crossentropy`
+- `kullback_leibler_divergence`
+- `poisson`
 - `mean_squared_error`
 - `mean_absolute_error`
 - `mean_absolute_percentage_error`
@@ -482,8 +488,11 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `false_discovery_rate`, `false_omission_rate`, `prevalence`, and `accuracy`
 complete the confusion-rate set. `dice_coefficient`, `jaccard_index`,
 `positive_likelihood_ratio`, `negative_likelihood_ratio`, and
-`diagnostic_odds_ratio` provide overlap and association metrics. Their
-capitalized aliases are available.
+`diagnostic_odds_ratio` provide overlap and association metrics.
+`binary_crossentropy`, `categorical_crossentropy`,
+`sparse_categorical_crossentropy`, `kullback_leibler_divergence`, and `poisson`
+expose the corresponding loss values as metrics. Their capitalized aliases are
+available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
@@ -1102,8 +1111,11 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `false_discovery_rate`, `false_omission_rate`, `prevalence`, and `accuracy`
 complete the confusion-rate set. `dice_coefficient`, `jaccard_index`,
 `positive_likelihood_ratio`, `negative_likelihood_ratio`, and
-`diagnostic_odds_ratio` provide overlap and association metrics. Their
-capitalized aliases are available.
+`diagnostic_odds_ratio` provide overlap and association metrics.
+`binary_crossentropy`, `categorical_crossentropy`,
+`sparse_categorical_crossentropy`, `kullback_leibler_divergence`, and `poisson`
+expose the corresponding loss values as metrics. Their capitalized aliases are
+available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
