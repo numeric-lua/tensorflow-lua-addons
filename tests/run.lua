@@ -4321,6 +4321,74 @@ test("accuracy reports correct decisions", function()
   assert_true(tfa.metrics.Accuracy == tfa.metrics.accuracy)
 end)
 
+test("dice_coefficient uses twice the overlap", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "dice_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "dice_predictions")
+  local output = tfa.metrics.dice_coefficient(graph, predictions, labels,
+    { name = "dice" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 0.5, 1e-6, "dice coefficient")
+  assert_true(tfa.metrics.DiceCoefficient == tfa.metrics.dice_coefficient)
+end)
+
+test("jaccard_index uses the binary union", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "jaccard_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "jaccard_predictions")
+  local output = tfa.metrics.jaccard_index(graph, predictions, labels,
+    { name = "jaccard" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1 / 3, 1e-6, "jaccard index")
+  assert_true(tfa.metrics.JaccardIndex == tfa.metrics.jaccard_index)
+end)
+
+test("positive_likelihood_ratio divides sensitivity by FPR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "lrpos_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "lrpos_predictions")
+  local output = tfa.metrics.positive_likelihood_ratio(graph, predictions,
+    labels, { name = "lrpos" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "positive likelihood ratio")
+  assert_true(tfa.metrics.PositiveLikelihoodRatio ==
+    tfa.metrics.positive_likelihood_ratio)
+end)
+
+test("negative_likelihood_ratio divides FNR by specificity", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "lrneg_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "lrneg_predictions")
+  local output = tfa.metrics.negative_likelihood_ratio(graph, predictions,
+    labels, { name = "lrneg" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "negative likelihood ratio")
+  assert_true(tfa.metrics.NegativeLikelihoodRatio ==
+    tfa.metrics.negative_likelihood_ratio)
+end)
+
+test("diagnostic_odds_ratio divides likelihood ratios", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 4 }, "dor_labels")
+  local predictions = tf.placeholder(graph, "float32", { 4 },
+    "dor_predictions")
+  local output = tfa.metrics.diagnostic_odds_ratio(graph, predictions, labels,
+    { name = "dor" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0 },
+    [predictions] = { 0.9, 0.2, 0.8, 0.1 } }, output)
+  near(value, 1, 1e-6, "diagnostic odds ratio")
+  assert_true(tfa.metrics.DiagnosticOddsRatio ==
+    tfa.metrics.diagnostic_odds_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

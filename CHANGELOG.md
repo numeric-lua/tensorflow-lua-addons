@@ -57,7 +57,8 @@
 - random flip, rotate, translate, and shear image augmentation helpers;
 - random gamma, invert, solarize, posterize, and equalize image helpers;
 - predictive-value, discovery/omission, prevalence, and accuracy metrics;
-- 225 graph-mode tests.
+- dice, Jaccard, likelihood-ratio, and diagnostic-odds metrics;
+- 230 graph-mode tests.
 
 ## 0.17.0
 

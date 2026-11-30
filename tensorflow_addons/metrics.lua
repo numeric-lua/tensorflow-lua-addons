@@ -1587,4 +1587,78 @@ end
 
 Metrics.Accuracy = Metrics.accuracy
 
+function Metrics.dice_coefficient(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "dice_coefficient"
+  local tp, fp, fn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), tp, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph, fp, fn,
+    name .. "/errors", "float32"), name .. "/denominator", "float32")
+  return protected_ratio(graph, numerator, denominator, name)
+end
+
+Metrics.DiceCoefficient = Metrics.dice_coefficient
+
+function Metrics.jaccard_index(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "jaccard_index"
+  local tp, fp, fn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local denominator = tf.add(graph, tp, tf.add(graph, fp, fn,
+    name .. "/union_errors", "float32"), name .. "/denominator", "float32")
+  return protected_ratio(graph, tp, denominator, name)
+end
+
+Metrics.JaccardIndex = Metrics.jaccard_index
+
+local function likelihood_rates(graph, predictions, labels, options, name)
+  local tp, fp, fn, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local sensitivity = protected_ratio(graph, tp, tf.add(graph, tp, fn,
+    name .. "/sensitivity_denominator", "float32"), name .. "/sensitivity")
+  local false_positive_rate = protected_ratio(graph, fp, tf.add(graph, fp, tn,
+    name .. "/fpr_denominator", "float32"), name .. "/false_positive_rate")
+  local false_negative_rate = protected_ratio(graph, fn, tf.add(graph, fn, tp,
+    name .. "/fnr_denominator", "float32"), name .. "/false_negative_rate")
+  local specificity = protected_ratio(graph, tn, tf.add(graph, tn, fp,
+    name .. "/specificity_denominator", "float32"), name .. "/specificity")
+  return sensitivity, false_positive_rate, false_negative_rate, specificity
+end
+
+function Metrics.positive_likelihood_ratio(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "positive_likelihood_ratio"
+  local sensitivity, false_positive_rate = likelihood_rates(graph, predictions,
+    labels, options, name)
+  return protected_ratio(graph, sensitivity, false_positive_rate, name)
+end
+
+Metrics.PositiveLikelihoodRatio = Metrics.positive_likelihood_ratio
+
+function Metrics.negative_likelihood_ratio(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "negative_likelihood_ratio"
+  local _, _, false_negative_rate, specificity = likelihood_rates(graph,
+    predictions, labels, options, name)
+  return protected_ratio(graph, false_negative_rate, specificity, name)
+end
+
+Metrics.NegativeLikelihoodRatio = Metrics.negative_likelihood_ratio
+
+function Metrics.diagnostic_odds_ratio(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "diagnostic_odds_ratio"
+  local sensitivity, false_positive_rate, false_negative_rate, specificity =
+    likelihood_rates(graph, predictions, labels, options, name)
+  local positive = protected_ratio(graph, sensitivity, false_positive_rate,
+    name .. "/positive")
+  local negative = protected_ratio(graph, false_negative_rate, specificity,
+    name .. "/negative")
+  return protected_ratio(graph, positive, negative, name)
+end
+
+Metrics.DiagnosticOddsRatio = Metrics.diagnostic_odds_ratio
+
 return Metrics

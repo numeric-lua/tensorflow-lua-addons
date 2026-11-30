@@ -62,6 +62,7 @@ local specificity = tfa.metrics.specificity(graph, predictions, labels)
 local balanced = tfa.metrics.balanced_accuracy(graph, predictions, labels)
 local rmse = tfa.metrics.root_mean_squared_error(graph, labels, predictions)
 local accuracy = tfa.metrics.accuracy(graph, predictions, labels)
+local dice = tfa.metrics.dice_coefficient(graph, predictions, labels)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
   one_hot_labels)
 local sparse_acc = tfa.metrics.sparse_categorical_accuracy(graph, predictions,
@@ -420,6 +421,11 @@ parity roadmap.
 - `false_omission_rate`
 - `prevalence`
 - `accuracy`
+- `dice_coefficient`
+- `jaccard_index`
+- `positive_likelihood_ratio`
+- `negative_likelihood_ratio`
+- `diagnostic_odds_ratio`
 - `mean_squared_error`
 - `mean_absolute_error`
 - `mean_absolute_percentage_error`
@@ -457,7 +463,10 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `balanced_accuracy` expose the remaining confusion-rate metrics with the same
 `threshold`/`class_id` options. `positive_predictive_value`,
 `false_discovery_rate`, `false_omission_rate`, `prevalence`, and `accuracy`
-complete the confusion-rate set. Their capitalized aliases are available.
+complete the confusion-rate set. `dice_coefficient`, `jaccard_index`,
+`positive_likelihood_ratio`, `negative_likelihood_ratio`, and
+`diagnostic_odds_ratio` provide overlap and association metrics. Their
+capitalized aliases are available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
@@ -1068,7 +1077,10 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `balanced_accuracy` expose the remaining confusion-rate metrics with the same
 `threshold`/`class_id` options. `positive_predictive_value`,
 `false_discovery_rate`, `false_omission_rate`, `prevalence`, and `accuracy`
-complete the confusion-rate set. Their capitalized aliases are available.
+complete the confusion-rate set. `dice_coefficient`, `jaccard_index`,
+`positive_likelihood_ratio`, `negative_likelihood_ratio`, and
+`diagnostic_odds_ratio` provide overlap and association metrics. Their
+capitalized aliases are available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
