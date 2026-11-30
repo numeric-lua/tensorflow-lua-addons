@@ -4411,6 +4411,53 @@ test("Lion wrapper updates variables", function()
   near(run_optimizer_step("Lion"), 0.99, 1e-6, "Lion step")
 end)
 
+test("l1 regularizer sums absolute weights", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "l1_input")
+  local output = tfa.regularizers.l1(graph, input,
+    { factor = 0.1, name = "l1" })
+  local value = run(graph, { [input] = { 1, -2 } }, output)
+  near(value, 0.3, 1e-6, "l1 regularizer")
+end)
+
+test("l2 regularizer sums squared weights", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "l2_input")
+  local output = tfa.regularizers.l2(graph, input,
+    { factor = 0.1, name = "l2" })
+  local value = run(graph, { [input] = { 3, 4 } }, output)
+  near(value, 2.5, 1e-6, "l2 regularizer")
+end)
+
+test("l1_l2 combines both penalties", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "l1_l2_input")
+  local output = tfa.regularizers.l1_l2(graph, input,
+    { l1 = 0.1, l2 = 0.1, name = "l1_l2" })
+  local value = run(graph, { [input] = { 1, -2 } }, output)
+  near(value, 0.8, 1e-6, "l1_l2 regularizer")
+end)
+
+test("orthogonal regularizer penalizes gram deviation", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "orthogonal_input",
+    "float32")
+  local output = tfa.regularizers.orthogonal(graph, input,
+    { factor = 1, input_shape = { 2, 2 }, name = "orthogonal" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "orthogonal regularizer")
+end)
+
+test("total_variation sums neighboring differences", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 2 }, { 4, 8 } },
+    "total_variation_input", "float32")
+  local output = tfa.regularizers.total_variation(graph, input,
+    { factor = 1, input_shape = { 2, 2 }, name = "total_variation" })
+  local value = run(graph, {}, output)
+  near(value, 14, 1e-6, "total variation")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4795,6 +4842,14 @@ test("new parity options reject invalid values", function()
     { probability = 2 })
   assert_true(not invalid_probability,
     "random_invert should reject invalid probabilities")
+  local invalid_l1 = pcall(tfa.regularizers.l1, graph, input,
+    { factor = -1 })
+  assert_true(not invalid_l1,
+    "l1 regularizer should reject negative factors")
+  local invalid_orthogonal = pcall(tfa.regularizers.orthogonal, graph, input,
+    { input_shape = { 3 } })
+  assert_true(not invalid_orthogonal,
+    "orthogonal regularizer should require rank 2")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

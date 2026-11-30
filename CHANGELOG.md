@@ -59,7 +59,8 @@
 - predictive-value, discovery/omission, prevalence, and accuracy metrics;
 - dice, Jaccard, likelihood-ratio, and diagnostic-odds metrics;
 - CenteredRMSprop, ProximalAdagrad, Ftrl, AMSGrad, and Lion optimizer wrappers;
-- 235 graph-mode tests.
+- L1, L2, orthogonal, and total-variation regularizers;
+- 240 graph-mode tests.
 
 ## 0.17.0
 

@@ -10,6 +10,7 @@ local Addons = {
   callbacks = require("tensorflow_addons.callbacks"),
   optimizers = require("tensorflow_addons.optimizers"),
   image = require("tensorflow_addons.image"),
+  regularizers = require("tensorflow_addons.regularizers"),
 }
 
 return Addons
