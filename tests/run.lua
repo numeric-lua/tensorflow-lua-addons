@@ -4389,6 +4389,28 @@ test("diagnostic_odds_ratio divides likelihood ratios", function()
     tfa.metrics.diagnostic_odds_ratio)
 end)
 
+test("CenteredRMSprop wrapper updates variables", function()
+  near(run_optimizer_step("CenteredRMSprop"), 0.9666667, 1e-6,
+    "CenteredRMSprop step")
+end)
+
+test("ProximalAdagrad wrapper updates variables", function()
+  near(run_optimizer_step("ProximalAdagrad"), 0.99, 1e-6,
+    "ProximalAdagrad step")
+end)
+
+test("Ftrl wrapper updates variables", function()
+  near(run_optimizer_step("Ftrl"), 0.98999995, 1e-6, "Ftrl step")
+end)
+
+test("AMSGrad wrapper updates variables", function()
+  near(run_optimizer_step("AMSGrad"), 0.96837735, 1e-6, "AMSGrad step")
+end)
+
+test("Lion wrapper updates variables", function()
+  near(run_optimizer_step("Lion"), 0.99, 1e-6, "Lion step")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
