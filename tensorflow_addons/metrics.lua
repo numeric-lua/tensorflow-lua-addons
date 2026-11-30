@@ -1530,4 +1530,61 @@ end
 
 Metrics.MeanSquaredLogarithmicError = Metrics.mean_squared_logarithmic_error
 
+function Metrics.positive_predictive_value(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "positive_predictive_value"
+  local tp, fp = confusion_counts(graph, predictions, labels, options, name)
+  return protected_ratio(graph, tp, tf.add(graph, tp, fp,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.PositivePredictiveValue = Metrics.positive_predictive_value
+
+function Metrics.false_discovery_rate(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "false_discovery_rate"
+  local tp, fp = confusion_counts(graph, predictions, labels, options, name)
+  return protected_ratio(graph, fp, tf.add(graph, fp, tp,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.FalseDiscoveryRate = Metrics.false_discovery_rate
+
+function Metrics.false_omission_rate(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "false_omission_rate"
+  local _, _, fn, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  return protected_ratio(graph, fn, tf.add(graph, fn, tn,
+    name .. "/denominator", "float32"), name)
+end
+
+Metrics.FalseOmissionRate = Metrics.false_omission_rate
+
+function Metrics.prevalence(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "prevalence"
+  local tp, fp, fn, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local positive = tf.add(graph, tp, fn, name .. "/positive", "float32")
+  local total = tf.add(graph, positive, tf.add(graph, fp, tn,
+    name .. "/negative", "float32"), name .. "/total", "float32")
+  return protected_ratio(graph, positive, total, name)
+end
+
+Metrics.Prevalence = Metrics.prevalence
+
+function Metrics.accuracy(graph, predictions, labels, options)
+  options = options or {}
+  local name = options.name or "accuracy"
+  local tp, fp, fn, tn = confusion_counts(graph, predictions, labels, options,
+    name)
+  local correct = tf.add(graph, tp, tn, name .. "/correct", "float32")
+  local total = tf.add(graph, correct, tf.add(graph, fp, fn,
+    name .. "/incorrect", "float32"), name .. "/total", "float32")
+  return protected_ratio(graph, correct, total, name)
+end
+
+Metrics.Accuracy = Metrics.accuracy
+
 return Metrics

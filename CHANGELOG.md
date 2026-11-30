@@ -56,7 +56,8 @@
 - Adam, Nadam, Adagrad, Adadelta, and Momentum optimizer wrappers;
 - random flip, rotate, translate, and shear image augmentation helpers;
 - random gamma, invert, solarize, posterize, and equalize image helpers;
-- 220 graph-mode tests.
+- predictive-value, discovery/omission, prevalence, and accuracy metrics;
+- 225 graph-mode tests.
 
 ## 0.17.0
 

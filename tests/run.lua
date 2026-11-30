@@ -4253,6 +4253,74 @@ test("random_equalize can always equalize", function()
   assert_true(tfa.image.RandomEqualize == tfa.image.random_equalize)
 end)
 
+test("positive_predictive_value is precision", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "ppv_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "ppv_predictions")
+  local output = tfa.metrics.positive_predictive_value(graph, predictions,
+    labels, { name = "ppv" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 2 / 3, 1e-6, "positive predictive value")
+  assert_true(tfa.metrics.PositivePredictiveValue ==
+    tfa.metrics.positive_predictive_value)
+end)
+
+test("false_discovery_rate uses predicted positives", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "fdr_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "fdr_predictions")
+  local output = tfa.metrics.false_discovery_rate(graph, predictions, labels,
+    { name = "fdr" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 1 / 3, 1e-6, "false discovery rate")
+  assert_true(tfa.metrics.FalseDiscoveryRate ==
+    tfa.metrics.false_discovery_rate)
+end)
+
+test("false_omission_rate uses predicted negatives", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "for_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "for_predictions")
+  local output = tfa.metrics.false_omission_rate(graph, predictions, labels,
+    { name = "for" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 0, 1e-6, "false omission rate")
+  assert_true(tfa.metrics.FalseOmissionRate ==
+    tfa.metrics.false_omission_rate)
+end)
+
+test("prevalence reports the positive label fraction", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "prevalence_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "prevalence_predictions")
+  local output = tfa.metrics.prevalence(graph, predictions, labels,
+    { name = "prevalence" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 0.4, 1e-6, "prevalence")
+  assert_true(tfa.metrics.Prevalence == tfa.metrics.prevalence)
+end)
+
+test("accuracy reports correct decisions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 5 }, "accuracy_labels")
+  local predictions = tf.placeholder(graph, "float32", { 5 },
+    "accuracy_predictions")
+  local output = tfa.metrics.accuracy(graph, predictions, labels,
+    { name = "accuracy" })
+  local value = run(graph, { [labels] = { 1, 1, 0, 0, 0 },
+    [predictions] = { 0.9, 0.8, 0.7, 0.1, 0.2 } }, output)
+  near(value, 0.8, 1e-6, "accuracy")
+  assert_true(tfa.metrics.Accuracy == tfa.metrics.accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

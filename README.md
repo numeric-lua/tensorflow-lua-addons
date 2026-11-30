@@ -61,6 +61,7 @@ local true_positives = tfa.metrics.true_positives(graph, predictions, labels)
 local specificity = tfa.metrics.specificity(graph, predictions, labels)
 local balanced = tfa.metrics.balanced_accuracy(graph, predictions, labels)
 local rmse = tfa.metrics.root_mean_squared_error(graph, labels, predictions)
+local accuracy = tfa.metrics.accuracy(graph, predictions, labels)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
   one_hot_labels)
 local sparse_acc = tfa.metrics.sparse_categorical_accuracy(graph, predictions,
@@ -414,6 +415,11 @@ parity roadmap.
 - `false_negative_rate`
 - `negative_predictive_value`
 - `balanced_accuracy`
+- `positive_predictive_value`
+- `false_discovery_rate`
+- `false_omission_rate`
+- `prevalence`
+- `accuracy`
 - `mean_squared_error`
 - `mean_absolute_error`
 - `mean_absolute_percentage_error`
@@ -449,7 +455,9 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `specificity` returns the true-negative rate. `true_positive_rate`,
 `false_positive_rate`, `false_negative_rate`, `negative_predictive_value`, and
 `balanced_accuracy` expose the remaining confusion-rate metrics with the same
-`threshold`/`class_id` options. Their capitalized aliases are available.
+`threshold`/`class_id` options. `positive_predictive_value`,
+`false_discovery_rate`, `false_omission_rate`, `prevalence`, and `accuracy`
+complete the confusion-rate set. Their capitalized aliases are available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
@@ -1058,7 +1066,9 @@ return binary confusion counts using `options.threshold` or `options.class_id`;
 `specificity` returns the true-negative rate. `true_positive_rate`,
 `false_positive_rate`, `false_negative_rate`, `negative_predictive_value`, and
 `balanced_accuracy` expose the remaining confusion-rate metrics with the same
-`threshold`/`class_id` options. Their capitalized aliases are available.
+`threshold`/`class_id` options. `positive_predictive_value`,
+`false_discovery_rate`, `false_omission_rate`, `prevalence`, and `accuracy`
+complete the confusion-rate set. Their capitalized aliases are available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
