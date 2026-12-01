@@ -64,7 +64,8 @@
 - max-norm, unit-norm, non-negative, min-max, and radial weight constraints;
 - 2D max/average/global pooling and flatten layers;
 - zeros, ones, constant, random-normal, and truncated-normal initializers;
-- 260 graph-mode tests.
+- Glorot, He, and LeCun initializers;
+- 265 graph-mode tests.
 
 ## 0.17.0
 

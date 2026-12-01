@@ -4713,6 +4713,88 @@ test("truncated_normal initializer respects the limit", function()
   session:close()
 end)
 
+test("glorot_uniform initializer respects fan bounds", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.glorot_uniform({ 3, 4 },
+    { seed = 1 }), "glorot_uniform_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  local limit = math.sqrt(6 / 7) + 1e-6
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(math.abs(values[row][column]) <= limit,
+        "glorot uniform bound")
+    end
+  end
+  session:close()
+end)
+
+test("glorot_normal initializer creates finite values", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.glorot_normal({ 3, 4 },
+    { seed = 2 }), "glorot_normal_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(values[row][column] == values[row][column],
+        "glorot normal finite")
+    end
+  end
+  session:close()
+end)
+
+test("he_uniform initializer respects fan-in bounds", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.he_uniform({ 3, 4 },
+    { seed = 3 }), "he_uniform_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  local limit = math.sqrt(2) + 1e-6
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(math.abs(values[row][column]) <= limit,
+        "he uniform bound")
+    end
+  end
+  session:close()
+end)
+
+test("he_normal initializer creates finite values", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.he_normal({ 3, 4 },
+    { seed = 4 }), "he_normal_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(values[row][column] == values[row][column],
+        "he normal finite")
+    end
+  end
+  session:close()
+end)
+
+test("lecun_uniform initializer respects fan-in bounds", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.lecun_uniform({ 3, 4 },
+    { seed = 5 }), "lecun_uniform_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(math.abs(values[row][column]) <= 1 + 1e-6,
+        "lecun uniform bound")
+    end
+  end
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5132,6 +5214,9 @@ test("new parity options reject invalid values", function()
   local invalid_constant = pcall(tfa.initializers.constant, { 2 }, math.huge)
   assert_true(not invalid_constant,
     "constant initializer should reject non-finite values")
+  local invalid_glorot = pcall(tfa.initializers.glorot_uniform, { 3 })
+  assert_true(not invalid_glorot,
+    "glorot_uniform should require rank 2 or higher")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

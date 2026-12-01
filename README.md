@@ -37,6 +37,8 @@ local l2_penalty = tfa.regularizers.l2(graph, weight, { factor = 0.01 })
 local constrained = tfa.constraints.max_norm(graph, weight, 2, { axis = 0 })
 local initial = tfa.initializers.random_normal({ 8, 16 },
   { mean = 0, stddev = 0.05, seed = 1 })
+local xavier = tfa.initializers.glorot_uniform({ 8, 16 }, { seed = 2 })
+local he = tfa.initializers.he_normal({ 8, 16 }, { seed = 3 })
 local mse = tfa.losses.mean_squared_error(graph, labels, predictions)
 local bce = tfa.losses.binary_crossentropy(graph, labels, predictions,
   { from_logits = false })
@@ -302,10 +304,16 @@ neighbor differences for rank-1/rank-2 tensors. `orthogonal` and
 - `constant`
 - `random_normal`
 - `truncated_normal`
+- `glorot_uniform`
+- `glorot_normal`
+- `he_uniform`
+- `he_normal`
+- `lecun_uniform`
 
 `zeros`, `ones`, and `constant` build nested Lua tables for variable
 initialization. `random_normal` and `truncated_normal` accept `mean`, `stddev`,
-`seed`, and (for truncated) `limit`.
+`seed`, and (for truncated) `limit`. The Glorot, He, and LeCun initializers
+derive their bounds from fan-in/fan-out and accept `options.seed`.
 
 ### Constraints
 
@@ -1136,7 +1144,7 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 | --- | --- | --- |
 | Activations | `gelu`, `swish`, `mish`, `lisht`, `tanhshrink`, `snake`, `hard_sigmoid`, `softsign`, `softplus`, `elu`, `selu`, `relu6`, `leaky_relu`, `exponential`, `softmax`, `log_softmax` | additional activation wrappers |
 | Regularizers | `l1`, `l2`, `l1_l2`, `orthogonal`, `total_variation` | further weight penalties |
-| Initializers | `zeros`, `ones`, `constant`, `random_normal`, `truncated_normal` | further initializer distributions |
+| Initializers | `zeros`, `ones`, `constant`, `random_normal`, `truncated_normal`, `glorot_uniform`, `glorot_normal`, `he_uniform`, `he_normal`, `lecun_uniform` | further initializer distributions |
 | Constraints | `max_norm`, `unit_norm`, `non_neg`, `min_max_norm`, `radial` | further weight constraints |
 | Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy` | hard triplet and further specialized losses |
 | Metrics | `true_positives`, `true_negatives`, `false_positives`, and `false_negatives`

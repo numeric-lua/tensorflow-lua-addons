@@ -107,4 +107,60 @@ function Initializers.truncated_normal(shape, options)
   return build(1)
 end
 
+local function fans(shape, name)
+  validate_shape(shape, name)
+  if #shape < 2 then
+    error(name .. " requires a rank >= 2 shape", 3)
+  end
+  local receptive = 1
+  for index = 2, #shape - 1 do receptive = receptive * shape[index] end
+  return shape[#shape - 1] * receptive, shape[#shape] * receptive
+end
+
+local function uniform_table(shape, limit, random, depth)
+  depth = depth or 1
+  if depth > #shape then return (random() * 2 - 1) * limit end
+  local result = {}
+  for index = 1, shape[depth] do
+    result[index] = uniform_table(shape, limit, random, depth + 1)
+  end
+  return result
+end
+
+function Initializers.glorot_uniform(shape, options)
+  options = options or {}
+  local fan_in, fan_out = fans(shape, "glorot_uniform")
+  local limit = math.sqrt(6 / (fan_in + fan_out))
+  return uniform_table(shape, limit, generator(options.seed))
+end
+
+function Initializers.glorot_normal(shape, options)
+  options = options or {}
+  local fan_in, fan_out = fans(shape, "glorot_normal")
+  return Initializers.random_normal(shape,
+    { mean = 0, stddev = math.sqrt(2 / (fan_in + fan_out)),
+      seed = options.seed })
+end
+
+function Initializers.he_uniform(shape, options)
+  options = options or {}
+  local fan_in = fans(shape, "he_uniform")
+  local limit = math.sqrt(6 / fan_in)
+  return uniform_table(shape, limit, generator(options.seed))
+end
+
+function Initializers.he_normal(shape, options)
+  options = options or {}
+  local fan_in = fans(shape, "he_normal")
+  return Initializers.random_normal(shape,
+    { mean = 0, stddev = math.sqrt(2 / fan_in), seed = options.seed })
+end
+
+function Initializers.lecun_uniform(shape, options)
+  options = options or {}
+  local fan_in = fans(shape, "lecun_uniform")
+  local limit = math.sqrt(3 / fan_in)
+  return uniform_table(shape, limit, generator(options.seed))
+end
+
 return Initializers
