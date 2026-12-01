@@ -4533,6 +4533,57 @@ test("poisson metric measures count error", function()
   assert_true(tfa.metrics.Poisson == tfa.metrics.poisson)
 end)
 
+test("max_norm constrains row norms", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2, 2 }, "max_norm_input")
+  local output = tfa.constraints.max_norm(graph, input, 2,
+    { axis = 0, name = "max_norm" })
+  local values = run(graph, { [input] = { { 3, 0 }, { 0, 4 } } }, output)
+  near(values[1][1], 2, 1e-6, "max norm first")
+  near(values[2][2], 2, 1e-6, "max norm second")
+end)
+
+test("unit_norm normalizes rows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2, 2 }, "unit_norm_input")
+  local output = tfa.constraints.unit_norm(graph, input,
+    { axis = 1, name = "unit_norm" })
+  local values = run(graph, { [input] = { { 3, 4 }, { 0, 2 } } }, output)
+  near(values[1][1], 0.6, 1e-6, "unit norm first")
+  near(values[1][2], 0.8, 1e-6, "unit norm second")
+  near(values[2][2], 1, 1e-6, "unit norm third")
+end)
+
+test("non_neg clips negative weights", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "non_neg_input")
+  local output = tfa.constraints.non_neg(graph, input, { name = "non_neg" })
+  local values = run(graph, { [input] = { -1, 2 } }, output)
+  near(values[1], 0, 1e-6, "non negative low")
+  near(values[2], 2, 1e-6, "non negative high")
+end)
+
+test("min_max_norm clamps row norms", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2, 2 },
+    "min_max_norm_input")
+  local output = tfa.constraints.min_max_norm(graph, input, 1, 2,
+    { axis = 1, name = "min_max_norm" })
+  local values = run(graph, { [input] = { { 1, 0 }, { 5, 0 } } }, output)
+  near(values[1][1], 1, 1e-6, "min max low")
+  near(values[2][1], 2, 1e-6, "min max high")
+end)
+
+test("radial normalizes rank-2 rows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2, 2 }, "radial_input")
+  local output = tfa.constraints.radial(graph, input,
+    { input_shape = { 2, 2 }, name = "radial" })
+  local values = run(graph, { [input] = { { 3, 4 }, { 0, 2 } } }, output)
+  near(values[1][1], 0.6, 1e-6, "radial first")
+  near(values[2][2], 1, 1e-6, "radial second")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4925,6 +4976,17 @@ test("new parity options reject invalid values", function()
     { input_shape = { 3 } })
   assert_true(not invalid_orthogonal,
     "orthogonal regularizer should require rank 2")
+  local invalid_max_norm = pcall(tfa.constraints.max_norm, graph, input, -1)
+  assert_true(not invalid_max_norm,
+    "max_norm should reject negative bounds")
+  local invalid_min_max = pcall(tfa.constraints.min_max_norm, graph, input,
+    2, 1)
+  assert_true(not invalid_min_max,
+    "min_max_norm should reject inverted bounds")
+  local invalid_radial = pcall(tfa.constraints.radial, graph, input,
+    { input_shape = { 3 } })
+  assert_true(not invalid_radial,
+    "radial should require rank 2")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

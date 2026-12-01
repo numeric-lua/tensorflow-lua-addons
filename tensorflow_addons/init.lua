@@ -11,6 +11,7 @@ local Addons = {
   optimizers = require("tensorflow_addons.optimizers"),
   image = require("tensorflow_addons.image"),
   regularizers = require("tensorflow_addons.regularizers"),
+  constraints = require("tensorflow_addons.constraints"),
 }
 
 return Addons

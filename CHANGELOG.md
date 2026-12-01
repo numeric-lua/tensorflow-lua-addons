@@ -61,7 +61,8 @@
 - CenteredRMSprop, ProximalAdagrad, Ftrl, AMSGrad, and Lion optimizer wrappers;
 - L1, L2, orthogonal, and total-variation regularizers;
 - crossentropy, KL-divergence, and Poisson metrics;
-- 245 graph-mode tests.
+- max-norm, unit-norm, non-negative, min-max, and radial weight constraints;
+- 250 graph-mode tests.
 
 ## 0.17.0
 
