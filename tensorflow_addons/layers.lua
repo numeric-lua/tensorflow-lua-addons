@@ -2085,4 +2085,135 @@ end
 
 Layers.Flatten = Layers.flatten
 
+local function static_shape(input, options, name)
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape or a static input shape", 3)
+  end
+  for _, dimension in ipairs(shape) do
+    if type(dimension) ~= "number" or dimension < 1 then
+      error(name .. " requires static positive dimensions", 3)
+    end
+  end
+  return shape
+end
+
+function Layers.permute(graph, input, dimensions, options)
+  options = options or {}
+  local name = options.name or "permute"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if type(dimensions) ~= "table" or #dimensions ~= #shape - 1 then
+    error(name .. " requires one permutation entry per non-batch axis", 3)
+  end
+  local permutation = { 0 }
+  local seen = {}
+  for index, axis in ipairs(dimensions) do
+    if type(axis) ~= "number" or axis % 1 ~= 0 or axis < 1 or
+        axis > #shape - 1 or seen[axis] then
+      error(name .. " permutation entries must be unique axes in 1..rank-1",
+        3)
+    end
+    seen[axis] = true
+    permutation[index + 1] = axis
+  end
+  return tf.transpose(graph, input, permutation, name, dtype)
+end
+
+Layers.Permute = Layers.permute
+
+function Layers.repeat_vector(graph, input, repetitions, options)
+  options = options or {}
+  local name = options.name or "repeat_vector"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 2 then
+    error(name .. " requires a rank-2 input", 3)
+  end
+  if type(repetitions) ~= "number" or repetitions % 1 ~= 0 or
+      repetitions < 1 then
+    error(name .. " repetitions must be a positive integer", 3)
+  end
+  local expanded = tf.expand_dims(graph, input, 1, name .. "/expand", dtype)
+  return tf.tile(graph, expanded, { 1, repetitions, 1 }, name, dtype)
+end
+
+Layers.RepeatVector = Layers.repeat_vector
+
+function Layers.reshape(graph, input, target_shape, options)
+  options = options or {}
+  local name = options.name or "reshape_layer"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if type(target_shape) ~= "table" or #target_shape == 0 then
+    error(name .. " requires a non-empty target shape", 3)
+  end
+  local output_shape = { shape[1] }
+  for _, dimension in ipairs(target_shape) do
+    if type(dimension) ~= "number" or dimension % 1 ~= 0 or dimension < 0 then
+      error(name .. " target dimensions must be non-negative integers", 3)
+    end
+    output_shape[#output_shape + 1] = dimension
+  end
+  return tf.reshape(graph, input, output_shape, name, dtype)
+end
+
+Layers.Reshape = Layers.reshape
+
+function Layers.up_sampling2d(graph, input, size, options)
+  options = options or {}
+  local name = options.name or "up_sampling2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  local height, width = size, size
+  if type(size) == "table" then height, width = size[1], size[2] end
+  if type(height) ~= "number" or height % 1 ~= 0 or height < 1 or
+      type(width) ~= "number" or width % 1 ~= 0 or width < 1 then
+    error(name .. " size must be a positive integer or {height, width}", 3)
+  end
+  local desc = graph:new_operation("ResizeNearestNeighbor", name)
+  desc:add_input(input)
+  desc:add_input(tf.constant(graph, { shape[2] * height, shape[3] * width },
+    name .. "/size", "int32"))
+  desc:set_type("T", dtype)
+  desc:set_bool("align_corners", false)
+  desc:set_bool("half_pixel_centers", false)
+  return desc:finish()
+end
+
+Layers.UpSampling2D = Layers.up_sampling2d
+
+function Layers.zero_padding2d(graph, input, padding, options)
+  options = options or {}
+  local name = options.name or "zero_padding2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  local top, bottom, left, right
+  if type(padding) == "number" then
+    top, bottom, left, right = padding, padding, padding, padding
+  elseif type(padding) == "table" and #padding == 2 then
+    top, bottom, left, right = padding[1], padding[1], padding[2], padding[2]
+  elseif type(padding) == "table" and #padding == 4 then
+    top, bottom, left, right = padding[1], padding[2], padding[3], padding[4]
+  else
+    error(name .. " padding must be a number, {height, width}, or " ..
+      "{top, bottom, left, right}", 3)
+  end
+  for _, value in ipairs({ top, bottom, left, right }) do
+    if type(value) ~= "number" or value % 1 ~= 0 or value < 0 then
+      error(name .. " padding values must be non-negative integers", 3)
+    end
+  end
+  local paddings = { { 0, 0 }, { top, bottom }, { left, right }, { 0, 0 } }
+  return tf.pad(graph, input, paddings, "CONSTANT", name, dtype)
+end
+
+Layers.ZeroPadding2D = Layers.zero_padding2d
+
 return Layers

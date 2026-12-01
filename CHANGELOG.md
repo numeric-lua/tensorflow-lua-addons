@@ -66,7 +66,8 @@
 - zeros, ones, constant, random-normal, and truncated-normal initializers;
 - Glorot, He, and LeCun initializers;
 - uniform, identity, orthogonal, and variance-scaling initializers;
-- 270 graph-mode tests.
+- permute, repeat-vector, reshape, up-sampling, and zero-padding layers;
+- 275 graph-mode tests.
 
 ## 0.17.0
 

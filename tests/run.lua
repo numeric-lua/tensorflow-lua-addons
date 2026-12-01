@@ -4876,6 +4876,74 @@ test("lecun_normal initializer creates finite values", function()
   session:close()
 end)
 
+test("permute transposes non-batch axes", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 3 }, "permute_input")
+  local output = tfa.layers.permute(graph, input, { 2, 1 },
+    { input_shape = { 1, 2, 3 }, name = "permute" })
+  local values = run(graph, { [input] = { { { 1, 2, 3 }, { 4, 5, 6 } } } },
+    output)
+  assert_eq(table.concat({ #values, #values[1], #values[1][1] }, ","),
+    "1,3,2")
+  near(values[1][3][2], 6, 1e-6, "permute value")
+  assert_true(tfa.layers.Permute == tfa.layers.permute)
+end)
+
+test("repeat_vector repeats rank-2 features", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2 },
+    "repeat_input")
+  local output = tfa.layers.repeat_vector(graph, input, 3,
+    { input_shape = { 1, 2 }, name = "repeat" })
+  local values = run(graph, { [input] = { { 1, 2 } } }, output)
+  assert_eq(#values[1], 3)
+  near(values[1][2][1], 1, 1e-6, "repeat value")
+  assert_true(tfa.layers.RepeatVector == tfa.layers.repeat_vector)
+end)
+
+test("reshape layer changes non-batch dimensions", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 3 },
+    "reshape_layer_input")
+  local output = tfa.layers.reshape(graph, input, { 3, 2 },
+    { input_shape = { 1, 2, 3 }, name = "reshape_layer" })
+  local values = run(graph, { [input] = { { { 1, 2, 3 }, { 4, 5, 6 } } } },
+    output)
+  assert_eq(table.concat({ #values, #values[1], #values[1][1] }, ","),
+    "1,3,2")
+  near(values[1][3][2], 6, 1e-6, "reshape value")
+  assert_true(tfa.layers.Reshape == tfa.layers.reshape)
+end)
+
+test("up_sampling2d repeats spatial values", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "upsample_input")
+  local output = tfa.layers.up_sampling2d(graph, input, 2,
+    { input_shape = { 1, 2, 2, 1 }, name = "upsample" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  assert_eq(#values[1], 4)
+  assert_eq(#values[1][1], 4)
+  near(values[1][1][1][1], 1, 1e-6, "upsample corner")
+  assert_true(tfa.layers.UpSampling2D == tfa.layers.up_sampling2d)
+end)
+
+test("zero_padding2d pads spatial borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "padding_input")
+  local output = tfa.layers.zero_padding2d(graph, input, 1,
+    { input_shape = { 1, 2, 2, 1 }, name = "padding" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  assert_eq(#values[1], 4)
+  assert_eq(#values[1][1], 4)
+  near(values[1][1][1][1], 0, 1e-6, "padding border")
+  near(values[1][2][2][1], 1, 1e-6, "padding center")
+  assert_true(tfa.layers.ZeroPadding2D == tfa.layers.zero_padding2d)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5286,6 +5354,18 @@ test("new parity options reject invalid values", function()
     { padding = "WRAP" })
   assert_true(not invalid_pool_padding,
     "avg_pool2d should reject unsupported padding")
+  local invalid_permute = pcall(tfa.layers.permute, graph, input, { 1, 1 },
+    { input_shape = { 1, 3, 3, 1 } })
+  assert_true(not invalid_permute,
+    "permute should reject duplicate axes")
+  local invalid_repeat = pcall(tfa.layers.repeat_vector, graph, input, 0,
+    { input_shape = { 1, 3 } })
+  assert_true(not invalid_repeat,
+    "repeat_vector should reject non-positive repetitions")
+  local invalid_zero_padding = pcall(tfa.layers.zero_padding2d, graph, input,
+    -1, { input_shape = { 1, 3, 3, 1 } })
+  assert_true(not invalid_zero_padding,
+    "zero_padding2d should reject negative padding")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")

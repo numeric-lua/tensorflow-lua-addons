@@ -153,6 +153,10 @@ local normalized_image = tfa.layers.rescaling(graph, image,
 local pooled_image = tfa.layers.max_pool2d(graph, image, 2)
 local flat_features = tfa.layers.flatten(graph, features,
   { input_shape = { 8, 16, 4 } })
+local repeated = tfa.layers.repeat_vector(graph, features, 4,
+  { input_shape = { 8, 16 } })
+local upsampled = tfa.layers.up_sampling2d(graph, image, 2,
+  { input_shape = { 1, 8, 8, 3 } })
 local blurred = tfa.image.gaussian_filter2d(graph, image,
   { filter_shape = { 3, 3 }, sigma = 1 })
 local median = tfa.image.median_filter2d(graph, image,
@@ -793,7 +797,10 @@ identity. `activity_regularization` returns `output` and
 `max_pool2d` and `avg_pool2d` expose 2D pooling with configurable
 `pool_size`, `strides`, `padding`, and `data_format`.
 `global_avg_pool2d`/`global_max_pool2d` reduce spatial axes, and `flatten`
-requires `options.input_shape`. Their capitalized aliases are available.
+requires `options.input_shape`. `permute`, `repeat_vector`, `reshape`,
+`up_sampling2d`, and `zero_padding2d` provide shape-manipulation layers; all
+except `up_sampling2d`/`zero_padding2d` use one-based non-batch axes or target
+shapes. Their capitalized aliases are available.
 
 `noisy_dense(graph, input, units, options)` follows `tfa.layers.NoisyDense`:
 it learns mean and sigma kernel/bias variables and multiplies the sigma terms
@@ -1180,7 +1187,7 @@ capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |
-| Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth`, `gaussian_noise`, `gaussian_dropout`, `dropout`, `activity_regularization`, `rescaling`, `max_pool2d`, `avg_pool2d`, `global_avg_pool2d`, `global_max_pool2d`, `flatten` | further layers |
+| Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth`, `gaussian_noise`, `gaussian_dropout`, `dropout`, `activity_regularization`, `rescaling`, `max_pool2d`, `avg_pool2d`, `global_avg_pool2d`, `global_max_pool2d`, `flatten`, `permute`, `repeat_vector`, `reshape`, `up_sampling2d`, `zero_padding2d` | further layers |
 | Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adam`, `Nadam`, `Adagrad`, `Adadelta`, `Momentum`, `CenteredRMSprop`, `ProximalAdagrad`, `Ftrl`, `AMSGrad`, `Lion`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
 | Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq`, `random_flip_left_right`, `random_flip_up_down`, `random_rotate`, `random_translate`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `random_posterize`, `random_equalize` | further warps and color transforms |
 | Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar`, `EarlyStopping`, `History`, `ModelCheckpoint`, `LambdaCallback`, `ProgbarLogger` | further progress reporting |
