@@ -4643,6 +4643,76 @@ test("flatten preserves batch and flattens features", function()
   assert_true(tfa.layers.Flatten == tfa.layers.flatten)
 end)
 
+test("zeros initializer creates a zero tensor", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.zeros({ 2, 3 }),
+    "zeros_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]
+  assert_eq(table.concat(values:shape(), ","), "2,3")
+  near(values:totable()[1][1], 0, 0, "zeros value")
+  session:close()
+end)
+
+test("ones initializer creates a unit tensor", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.ones({ 2 }),
+    "ones_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  near(values[1], 1, 0, "ones first")
+  near(values[2], 1, 0, "ones second")
+  session:close()
+end)
+
+test("constant initializer fills a value", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.constant({ 2 }, 7),
+    "constant_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  near(values[1], 7, 1e-6, "constant first")
+  near(values[2], 7, 1e-6, "constant second")
+  session:close()
+end)
+
+test("random_normal initializer creates finite values", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.random_normal({ 3, 2 },
+    { mean = 1, stddev = 0.1, seed = 1 }), "random_normal_weight",
+    { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 3 do
+    for column = 1, 2 do
+      assert_true(values[row][column] == values[row][column],
+        "random normal should be finite")
+    end
+  end
+  session:close()
+end)
+
+test("truncated_normal initializer respects the limit", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.truncated_normal({ 4, 4 },
+    { mean = 0, stddev = 0.1, limit = 2, seed = 2 }),
+    "truncated_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 4 do
+    for column = 1, 4 do
+      assert_true(math.abs(values[row][column]) <= 0.2 + 1e-6,
+        "truncated normal should respect the limit")
+    end
+  end
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5056,6 +5126,12 @@ test("new parity options reject invalid values", function()
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")
+  local invalid_initializer_shape = pcall(tfa.initializers.zeros, { -1 })
+  assert_true(not invalid_initializer_shape,
+    "zeros initializer should reject negative dimensions")
+  local invalid_constant = pcall(tfa.initializers.constant, { 2 }, math.huge)
+  assert_true(not invalid_constant,
+    "constant initializer should reject non-finite values")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,
