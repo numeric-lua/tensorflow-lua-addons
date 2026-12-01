@@ -4584,6 +4584,65 @@ test("radial normalizes rank-2 rows", function()
   near(values[2][2], 1, 1e-6, "radial second")
 end)
 
+test("max_pool2d extracts window maxima", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "max_pool_input")
+  local output = tfa.layers.max_pool2d(graph, input, 2, { name = "max_pool" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 4, 1e-6, "max pool")
+  assert_true(tfa.layers.MaxPool2D == tfa.layers.max_pool2d)
+end)
+
+test("avg_pool2d averages windows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "avg_pool_input")
+  local output = tfa.layers.avg_pool2d(graph, input, 2, { name = "avg_pool" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 2.5, 1e-6, "avg pool")
+  assert_true(tfa.layers.AvgPool2D == tfa.layers.avg_pool2d)
+end)
+
+test("global_avg_pool2d averages spatial dimensions", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "global_avg_input")
+  local output = tfa.layers.global_avg_pool2d(graph, input,
+    { name = "global_avg" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1], 2.5, 1e-6, "global avg pool")
+  assert_true(tfa.layers.GlobalAvgPool2D == tfa.layers.global_avg_pool2d)
+end)
+
+test("global_max_pool2d maximizes spatial dimensions", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "global_max_input")
+  local output = tfa.layers.global_max_pool2d(graph, input,
+    { name = "global_max" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1], 4, 1e-6, "global max pool")
+  assert_true(tfa.layers.GlobalMaxPool2D == tfa.layers.global_max_pool2d)
+end)
+
+test("flatten preserves batch and flattens features", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "flatten_input")
+  local output = tfa.layers.flatten(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, name = "flatten" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  assert_eq(#values[1], 4)
+  near(values[1][4], 4, 1e-6, "flatten last")
+  assert_true(tfa.layers.Flatten == tfa.layers.flatten)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -4987,6 +5046,16 @@ test("new parity options reject invalid values", function()
     { input_shape = { 3 } })
   assert_true(not invalid_radial,
     "radial should require rank 2")
+  local invalid_pool = pcall(tfa.layers.max_pool2d, graph, input, 0)
+  assert_true(not invalid_pool,
+    "max_pool2d should reject non-positive windows")
+  local invalid_pool_padding = pcall(tfa.layers.avg_pool2d, graph, input, 2,
+    { padding = "WRAP" })
+  assert_true(not invalid_pool_padding,
+    "avg_pool2d should reject unsupported padding")
+  local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
+  assert_true(not invalid_flatten,
+    "flatten should require a static shape")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,

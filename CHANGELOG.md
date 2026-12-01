@@ -62,7 +62,8 @@
 - L1, L2, orthogonal, and total-variation regularizers;
 - crossentropy, KL-divergence, and Poisson metrics;
 - max-norm, unit-norm, non-negative, min-max, and radial weight constraints;
-- 250 graph-mode tests.
+- 2D max/average/global pooling and flatten layers;
+- 255 graph-mode tests.
 
 ## 0.17.0
 

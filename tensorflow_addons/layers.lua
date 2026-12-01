@@ -1978,4 +1978,111 @@ end
 
 Layers.Rescaling = Layers.rescaling
 
+local function pool_options(pool_size, options, name)
+  local size = pool_size
+  if type(size) == "number" then size = { size, size } end
+  if type(size) ~= "table" or #size ~= 2 then
+    error(name .. " requires pool_size = {height, width}", 3)
+  end
+  for _, value in ipairs(size) do
+    if type(value) ~= "number" or value % 1 ~= 0 or value < 1 then
+      error(name .. " pool dimensions must be positive integers", 3)
+    end
+  end
+  local strides = options.strides or size
+  if type(strides) == "number" then strides = { strides, strides } end
+  if type(strides) ~= "table" or #strides ~= 2 then
+    error(name .. " requires strides = {height, width}", 3)
+  end
+  local data_format = options.data_format or "channels_last"
+  if data_format ~= "channels_last" and data_format ~= "channels_first" then
+    error(name .. " data_format must be channels_last or channels_first", 3)
+  end
+  local op_format = data_format == "channels_first" and "NCHW" or "NHWC"
+  local padding = string.upper(options.padding or "VALID")
+  if padding ~= "VALID" and padding ~= "SAME" then
+    error(name .. " padding must be VALID or SAME", 3)
+  end
+  local ksize = { 1, size[1], size[2], 1 }
+  local stride_values = { 1, strides[1], strides[2], 1 }
+  if data_format == "channels_first" then
+    ksize = { 1, 1, size[1], size[2] }
+    stride_values = { 1, 1, strides[1], strides[2] }
+  end
+  return ksize, stride_values, padding, op_format, data_format
+end
+
+local function pool_op(graph, input, op_type, pool_size, options)
+  local name = options.name or (op_type == "MaxPool" and "max_pool2d" or
+    "avg_pool2d")
+  local dtype = options.dtype or input.dtype or "float32"
+  local ksize, strides, padding, op_format = pool_options(pool_size, options,
+    name)
+  local desc = graph:new_operation(op_type, name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  desc:set_int_list("ksize", ksize)
+  desc:set_int_list("strides", strides)
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", op_format)
+  return desc:finish()
+end
+
+function Layers.max_pool2d(graph, input, pool_size, options)
+  return pool_op(graph, input, "MaxPool", pool_size, options or {})
+end
+
+Layers.MaxPool2D = Layers.max_pool2d
+
+function Layers.avg_pool2d(graph, input, pool_size, options)
+  return pool_op(graph, input, "AvgPool", pool_size, options or {})
+end
+
+Layers.AvgPool2D = Layers.avg_pool2d
+
+local function global_pool(graph, input, reduction, options, name)
+  options = options or {}
+  local dtype = options.dtype or input.dtype or "float32"
+  local data_format = options.data_format or "channels_last"
+  if data_format ~= "channels_last" and data_format ~= "channels_first" then
+    error(name .. " data_format must be channels_last or channels_first", 3)
+  end
+  local axes = data_format == "channels_first" and { 2, 3 } or { 1, 2 }
+  if reduction == "mean" then
+    return tf.reduce_mean(graph, input, axes, name, dtype, false)
+  end
+  return tf.reduce_max(graph, input, axes, name, dtype, false)
+end
+
+function Layers.global_avg_pool2d(graph, input, options)
+  return global_pool(graph, input, "mean", options or {},
+    (options and options.name) or "global_avg_pool2d")
+end
+
+Layers.GlobalAvgPool2D = Layers.global_avg_pool2d
+
+function Layers.global_max_pool2d(graph, input, options)
+  return global_pool(graph, input, "max", options or {},
+    (options and options.name) or "global_max_pool2d")
+end
+
+Layers.GlobalMaxPool2D = Layers.global_max_pool2d
+
+function Layers.flatten(graph, input, options)
+  options = options or {}
+  local name = options.name or "flatten"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape < 1 then
+    error(name .. " requires a static input shape", 3)
+  end
+  local batch = shape[1]
+  local features = 1
+  for index = 2, #shape do features = features * shape[index] end
+  if #shape == 1 then features = 1 end
+  return tf.reshape(graph, input, { batch, features }, name, dtype)
+end
+
+Layers.Flatten = Layers.flatten
+
 return Layers
