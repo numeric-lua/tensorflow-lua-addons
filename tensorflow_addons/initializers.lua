@@ -34,6 +34,32 @@ local function generator(seed)
   end
 end
 
+local function standard_normal(random)
+  local u1 = math.max(random(), 1e-12)
+  local u2 = random()
+  return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
+end
+
+local function fans(shape, name)
+  validate_shape(shape, name)
+  if #shape < 2 then
+    error(name .. " requires a rank >= 2 shape", 3)
+  end
+  local receptive = 1
+  for index = 2, #shape - 1 do receptive = receptive * shape[index] end
+  return shape[#shape - 1] * receptive, shape[#shape] * receptive
+end
+
+local function uniform_table(shape, limit, random, depth)
+  depth = depth or 1
+  if depth > #shape then return (random() * 2 - 1) * limit end
+  local result = {}
+  for index = 1, shape[depth] do
+    result[index] = uniform_table(shape, limit, random, depth + 1)
+  end
+  return result
+end
+
 function Initializers.zeros(shape)
   validate_shape(shape, "zeros")
   return fill(shape, 0)
@@ -53,12 +79,6 @@ function Initializers.constant(shape, value)
   return fill(shape, value)
 end
 
-local function standard_normal(random)
-  local u1 = math.max(random(), 1e-12)
-  local u2 = random()
-  return math.sqrt(-2 * math.log(u1)) * math.cos(2 * math.pi * u2)
-end
-
 function Initializers.random_normal(shape, options)
   options = options or {}
   validate_shape(shape, "random_normal")
@@ -70,9 +90,7 @@ function Initializers.random_normal(shape, options)
   end
   local random = generator(options.seed)
   local function build(depth)
-    if depth > #shape then
-      return mean + stddev * standard_normal(random)
-    end
+    if depth > #shape then return mean + stddev * standard_normal(random) end
     local result = {}
     for index = 1, shape[depth] do result[index] = build(depth + 1) end
     return result
@@ -107,31 +125,30 @@ function Initializers.truncated_normal(shape, options)
   return build(1)
 end
 
-local function fans(shape, name)
-  validate_shape(shape, name)
-  if #shape < 2 then
-    error(name .. " requires a rank >= 2 shape", 3)
+function Initializers.random_uniform(shape, options)
+  options = options or {}
+  validate_shape(shape, "random_uniform")
+  local minimum = options.minval or -0.05
+  local maximum = options.maxval or 0.05
+  if type(minimum) ~= "number" or type(maximum) ~= "number" or
+      maximum < minimum then
+    error("random_uniform requires finite bounds with minval <= maxval", 3)
   end
-  local receptive = 1
-  for index = 2, #shape - 1 do receptive = receptive * shape[index] end
-  return shape[#shape - 1] * receptive, shape[#shape] * receptive
-end
-
-local function uniform_table(shape, limit, random, depth)
-  depth = depth or 1
-  if depth > #shape then return (random() * 2 - 1) * limit end
-  local result = {}
-  for index = 1, shape[depth] do
-    result[index] = uniform_table(shape, limit, random, depth + 1)
+  local random = generator(options.seed)
+  local function build(depth)
+    if depth > #shape then return minimum + (maximum - minimum) * random() end
+    local result = {}
+    for index = 1, shape[depth] do result[index] = build(depth + 1) end
+    return result
   end
-  return result
+  return build(1)
 end
 
 function Initializers.glorot_uniform(shape, options)
   options = options or {}
   local fan_in, fan_out = fans(shape, "glorot_uniform")
-  local limit = math.sqrt(6 / (fan_in + fan_out))
-  return uniform_table(shape, limit, generator(options.seed))
+  return uniform_table(shape, math.sqrt(6 / (fan_in + fan_out)),
+    generator(options.seed))
 end
 
 function Initializers.glorot_normal(shape, options)
@@ -145,8 +162,7 @@ end
 function Initializers.he_uniform(shape, options)
   options = options or {}
   local fan_in = fans(shape, "he_uniform")
-  local limit = math.sqrt(6 / fan_in)
-  return uniform_table(shape, limit, generator(options.seed))
+  return uniform_table(shape, math.sqrt(6 / fan_in), generator(options.seed))
 end
 
 function Initializers.he_normal(shape, options)
@@ -159,8 +175,102 @@ end
 function Initializers.lecun_uniform(shape, options)
   options = options or {}
   local fan_in = fans(shape, "lecun_uniform")
-  local limit = math.sqrt(3 / fan_in)
-  return uniform_table(shape, limit, generator(options.seed))
+  return uniform_table(shape, math.sqrt(3 / fan_in), generator(options.seed))
+end
+
+function Initializers.lecun_normal(shape, options)
+  options = options or {}
+  local fan_in = fans(shape, "lecun_normal")
+  return Initializers.random_normal(shape,
+    { mean = 0, stddev = math.sqrt(1 / fan_in), seed = options.seed })
+end
+
+function Initializers.identity(shape)
+  validate_shape(shape, "identity")
+  if #shape ~= 2 or shape[1] ~= shape[2] then
+    error("identity initializer requires a square rank-2 shape", 3)
+  end
+  local result = {}
+  for row = 1, shape[1] do
+    result[row] = {}
+    for column = 1, shape[2] do
+      result[row][column] = row == column and 1 or 0
+    end
+  end
+  return result
+end
+
+local function gram_schmidt(shape, random)
+  local rows, columns = shape[1], shape[2]
+  local matrix = {}
+  for row = 1, rows do
+    matrix[row] = {}
+    for column = 1, columns do matrix[row][column] = standard_normal(random) end
+  end
+  if columns <= rows then
+    for column = 1, columns do
+      for previous = 1, column - 1 do
+        local dot = 0
+        for row = 1, rows do
+          dot = dot + matrix[row][column] * matrix[row][previous]
+        end
+        for row = 1, rows do
+          matrix[row][column] = matrix[row][column] -
+            dot * matrix[row][previous]
+        end
+      end
+      local norm = 0
+      for row = 1, rows do
+        norm = norm + matrix[row][column] * matrix[row][column]
+      end
+      norm = math.sqrt(norm)
+      if norm < 1e-12 then norm = 1 end
+      for row = 1, rows do matrix[row][column] = matrix[row][column] / norm end
+    end
+    return matrix
+  end
+  local orthonormal = gram_schmidt({ columns, rows }, random)
+  local result = {}
+  for row = 1, rows do
+    result[row] = {}
+    for column = 1, columns do
+      result[row][column] = orthonormal[column][row]
+    end
+  end
+  return result
+end
+
+function Initializers.orthogonal(shape, options)
+  options = options or {}
+  validate_shape(shape, "orthogonal")
+  if #shape ~= 2 then
+    error("orthogonal initializer requires a rank-2 shape", 3)
+  end
+  return gram_schmidt(shape, generator(options.seed))
+end
+
+function Initializers.variance_scaling(shape, options)
+  options = options or {}
+  local fan_in, fan_out = fans(shape, "variance_scaling")
+  local scale = options.scale or 1
+  local mode = options.mode or "fan_in"
+  local distribution = options.distribution or "uniform"
+  if type(scale) ~= "number" or scale <= 0 or scale == math.huge then
+    error("variance_scaling scale must be finite and positive", 3)
+  end
+  local fan
+  if mode == "fan_in" then fan = fan_in
+  elseif mode == "fan_out" then fan = fan_out
+  elseif mode == "fan_avg" then fan = (fan_in + fan_out) / 2
+  else error("variance_scaling mode must be fan_in, fan_out, or fan_avg", 3) end
+  if distribution == "uniform" then
+    return uniform_table(shape, math.sqrt(3 * scale / fan),
+      generator(options.seed))
+  elseif distribution == "normal" then
+    return Initializers.random_normal(shape,
+      { mean = 0, stddev = math.sqrt(scale / fan), seed = options.seed })
+  end
+  error("variance_scaling distribution must be uniform or normal", 3)
 end
 
 return Initializers

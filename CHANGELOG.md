@@ -65,7 +65,8 @@
 - 2D max/average/global pooling and flatten layers;
 - zeros, ones, constant, random-normal, and truncated-normal initializers;
 - Glorot, He, and LeCun initializers;
-- 265 graph-mode tests.
+- uniform, identity, orthogonal, and variance-scaling initializers;
+- 270 graph-mode tests.
 
 ## 0.17.0
 

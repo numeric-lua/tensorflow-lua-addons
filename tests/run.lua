@@ -4795,6 +4795,87 @@ test("lecun_uniform initializer respects fan-in bounds", function()
   session:close()
 end)
 
+test("orthogonal initializer creates orthonormal columns", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.orthogonal({ 3, 3 },
+    { seed = 1 }), "orthogonal_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  local norm = 0
+  for row = 1, 3 do norm = norm + values[row][1] * values[row][1] end
+  near(norm, 1, 1e-5, "orthogonal column norm")
+  local dot = 0
+  for row = 1, 3 do dot = dot + values[row][1] * values[row][2] end
+  near(dot, 0, 1e-5, "orthogonal column dot")
+  session:close()
+end)
+
+test("identity initializer creates an identity matrix", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.identity({ 3, 3 }),
+    "identity_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  near(values[1][1], 1, 0, "identity diagonal")
+  near(values[1][2], 0, 0, "identity off-diagonal")
+  near(values[3][3], 1, 0, "identity last")
+  session:close()
+end)
+
+test("random_uniform initializer respects bounds", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.random_uniform({ 3, 4 },
+    { minval = 0.1, maxval = 0.2, seed = 2 }), "random_uniform_weight",
+    { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(values[row][column] >= 0.1 - 1e-6 and
+        values[row][column] <= 0.2 + 1e-6, "random uniform bounds")
+    end
+  end
+  session:close()
+end)
+
+test("variance_scaling initializer uses the requested fan", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph,
+    tfa.initializers.variance_scaling({ 3, 4 },
+      { scale = 2, mode = "fan_in", distribution = "uniform", seed = 3 }),
+    "variance_scaling_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  local limit = math.sqrt(2) + 1e-6
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(math.abs(values[row][column]) <= limit,
+        "variance scaling bound")
+    end
+  end
+  session:close()
+end)
+
+test("lecun_normal initializer creates finite values", function()
+  local graph = tf.Graph.new()
+  local weight = tf.variable(graph, tfa.initializers.lecun_normal({ 3, 4 },
+    { seed = 4 }), "lecun_normal_weight", { dtype = "float32" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { weight.initializer })
+  local values = session:run({}, { weight.read })[1]:totable()
+  for row = 1, 3 do
+    for column = 1, 4 do
+      assert_true(values[row][column] == values[row][column],
+        "lecun normal finite")
+    end
+  end
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5217,6 +5298,16 @@ test("new parity options reject invalid values", function()
   local invalid_glorot = pcall(tfa.initializers.glorot_uniform, { 3 })
   assert_true(not invalid_glorot,
     "glorot_uniform should require rank 2 or higher")
+  local invalid_identity = pcall(tfa.initializers.identity, { 2, 3 })
+  assert_true(not invalid_identity,
+    "identity initializer should require a square shape")
+  local invalid_orthogonal_init = pcall(tfa.initializers.orthogonal, { 3 })
+  assert_true(not invalid_orthogonal_init,
+    "orthogonal initializer should require rank 2")
+  local invalid_variance = pcall(tfa.initializers.variance_scaling, { 3, 4 },
+    { distribution = "beta" })
+  assert_true(not invalid_variance,
+    "variance_scaling should reject unsupported distributions")
   local invalid_leaky = pcall(tfa.activations.leaky_relu, graph, input,
     math.huge)
   assert_true(not invalid_leaky,
