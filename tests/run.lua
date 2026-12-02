@@ -5121,6 +5121,68 @@ test("smoothness penalizes neighboring differences", function()
   near(value, 49, 1e-6, "smoothness")
 end)
 
+test("transpose_image swaps spatial axes", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "transpose_image_input")
+  local output = tfa.image.transpose_image(graph, input,
+    { name = "transpose_image" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 1, 1e-6, "transpose first")
+  near(values[1][1][2][1], 3, 1e-6, "transpose second")
+  assert_true(tfa.image.TransposeImage == tfa.image.transpose_image)
+end)
+
+test("rotate90 rotates counterclockwise", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "rotate90_input")
+  local output = tfa.image.rotate90(graph, input, { name = "rotate90" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 2, 1e-6, "rotate90 first")
+  near(values[1][2][2][1], 3, 1e-6, "rotate90 last")
+  assert_true(tfa.image.Rotate90 == tfa.image.rotate90)
+end)
+
+test("rotate180 flips both axes", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "rotate180_input")
+  local output = tfa.image.rotate180(graph, input, { name = "rotate180" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 4, 1e-6, "rotate180 first")
+  near(values[1][2][2][1], 1, 1e-6, "rotate180 last")
+  assert_true(tfa.image.Rotate180 == tfa.image.rotate180)
+end)
+
+test("rotate270 rotates clockwise", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "rotate270_input")
+  local output = tfa.image.rotate270(graph, input, { name = "rotate270" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 3, 1e-6, "rotate270 first")
+  near(values[1][2][2][1], 2, 1e-6, "rotate270 last")
+  assert_true(tfa.image.Rotate270 == tfa.image.rotate270)
+end)
+
+test("random_rotate90 supports a fixed quarter turn", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "random_rotate90_input")
+  local output = tfa.image.random_rotate90(graph, input,
+    { k = 1, name = "random_rotate90" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 2, 1e-6, "random rotate90 first")
+  near(values[1][2][2][1], 3, 1e-6, "random rotate90 last")
+  assert_true(tfa.image.RandomRotate90 == tfa.image.random_rotate90)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5562,6 +5624,14 @@ test("new parity options reject invalid values", function()
     { threshold = math.huge })
   assert_true(not invalid_threshold,
     "threshold should reject non-finite thresholds")
+  local invalid_transpose = pcall(tfa.image.transpose_image, graph, input,
+    { input_shape = { 2, 2 } })
+  assert_true(not invalid_transpose,
+    "transpose_image should require rank 3 or 4")
+  local invalid_rotate90 = pcall(tfa.image.random_rotate90, graph, input,
+    { k = 4 })
+  assert_true(not invalid_rotate90,
+    "random_rotate90 should reject turns outside 0..3")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")

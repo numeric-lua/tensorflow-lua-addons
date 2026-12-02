@@ -2646,4 +2646,102 @@ end
 
 Image.Invert = Image.invert
 
+local function spatial_rank(input, options, name)
+  local rank = options.rank or
+    (type(options.input_shape) == "table" and #options.input_shape) or
+    (type(input.shape) == "table" and #input.shape) or 4
+  if rank ~= 3 and rank ~= 4 then
+    error(name .. " supports rank-3 or rank-4 images", 3)
+  end
+  return rank
+end
+
+function Image.transpose_image(graph, input, options)
+  options = options or {}
+  local name = options.name or "transpose_image"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rank = spatial_rank(input, options, name)
+  local permutation = rank == 4 and { 0, 2, 1, 3 } or { 1, 0, 2 }
+  return tf.transpose(graph, input, permutation, name, dtype)
+end
+
+Image.TransposeImage = Image.transpose_image
+
+function Image.rotate90(graph, input, options)
+  options = options or {}
+  local name = options.name or "rotate90"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rank = spatial_rank(input, options, name)
+  local height_axis = rank == 4 and 1 or 0
+  local transposed = Image.transpose_image(graph, input, { rank = rank,
+    name = name .. "/transpose", dtype = dtype })
+  return tf.reverse(graph, transposed, { height_axis }, name, dtype)
+end
+
+Image.Rotate90 = Image.rotate90
+
+function Image.rotate180(graph, input, options)
+  options = options or {}
+  local name = options.name or "rotate180"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rank = spatial_rank(input, options, name)
+  local axes = rank == 4 and { 1, 2 } or { 0, 1 }
+  return tf.reverse(graph, input, axes, name, dtype)
+end
+
+Image.Rotate180 = Image.rotate180
+
+function Image.rotate270(graph, input, options)
+  options = options or {}
+  local name = options.name or "rotate270"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rank = spatial_rank(input, options, name)
+  local width_axis = rank == 4 and 2 or 1
+  local transposed = Image.transpose_image(graph, input, { rank = rank,
+    name = name .. "/transpose", dtype = dtype })
+  return tf.reverse(graph, transposed, { width_axis }, name, dtype)
+end
+
+Image.Rotate270 = Image.rotate270
+
+function Image.random_rotate90(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_rotate90"
+  local dtype = options.dtype or input.dtype or "float32"
+  if options.training == false then return input end
+  local turns = options.k
+  if turns ~= nil then
+    if type(turns) ~= "number" or turns % 1 ~= 0 or turns < 0 or turns > 3 then
+      error(name .. " k must be an integer in [0, 3]", 3)
+    end
+    if turns == 0 then return input end
+    if turns == 1 then return Image.rotate90(graph, input, { name = name,
+      dtype = dtype }) end
+    if turns == 2 then return Image.rotate180(graph, input, { name = name,
+      dtype = dtype }) end
+    return Image.rotate270(graph, input, { name = name, dtype = dtype })
+  end
+  local quarter = Image.rotate90(graph, input, { name = name .. "/k1",
+    dtype = dtype })
+  local half = Image.rotate180(graph, input, { name = name .. "/k2",
+    dtype = dtype })
+  local three_quarters = Image.rotate270(graph, input, { name = name .. "/k3",
+    dtype = dtype })
+  local coin = random_uniform_scalar(graph, 0, 1, name .. "/coin", dtype,
+    options.seed, options.seed2)
+  local output = input
+  output = tf.where(graph, tf.less(graph, coin, tf.constant(graph, 0.75,
+    name .. "/three_quarters", dtype), name .. "/pick3", dtype),
+    three_quarters, output, name .. "/select3", dtype)
+  output = tf.where(graph, tf.less(graph, coin, tf.constant(graph, 0.5,
+    name .. "/half", dtype), name .. "/pick2", dtype), half, output,
+    name .. "/select2", dtype)
+  output = tf.where(graph, tf.less(graph, coin, tf.constant(graph, 0.25,
+    name .. "/quarter", dtype), name .. "/pick1", dtype), quarter, output,
+    name .. "/select1", dtype)
+  return output
+end
+
+Image.RandomRotate90 = Image.random_rotate90
+
 return Image
