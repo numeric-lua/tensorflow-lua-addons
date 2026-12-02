@@ -36,5 +36,8 @@ build = {
     ["tensorflow_addons.optimizers"] = "tensorflow_addons/optimizers.lua",
     ["tensorflow_addons.image"] = "tensorflow_addons/image.lua",
     ["tensorflow_addons.ops"] = "tensorflow_addons/ops.lua",
+    ["tensorflow_addons.initializers"] = "tensorflow_addons/initializers.lua",
+    ["tensorflow_addons.regularizers"] = "tensorflow_addons/regularizers.lua",
+    ["tensorflow_addons.constraints"] = "tensorflow_addons/constraints.lua",
   },
 }
