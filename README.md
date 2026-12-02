@@ -34,6 +34,8 @@ local probabilities = tfa.activations.softmax(graph, input)
 local periodic = tfa.activations.snake(graph, input, 1)
 local loss = tfa.losses.focal(graph, labels, predictions, { gamma = 2 })
 local l2_penalty = tfa.regularizers.l2(graph, weight, { factor = 0.01 })
+local group_penalty = tfa.regularizers.group_lasso(graph, weight,
+  { groups = 4, factor = 0.01, input_shape = { 8, 16 } })
 local constrained = tfa.constraints.max_norm(graph, weight, 2, { axis = 0 })
 local initial = tfa.initializers.random_normal({ 8, 16 },
   { mean = 0, stddev = 0.05, seed = 1 })
@@ -301,12 +303,20 @@ remaining common Keras activation wrappers. `leaky_relu` accepts an optional
 - `l1_l2`
 - `orthogonal`
 - `total_variation`
+- `elastic_net`
+- `group_lasso`
+- `unit_norm_penalty`
+- `max_norm_penalty`
+- `smoothness`
 
 `l1`, `l2`, and `l1_l2` return scalar weight penalties with `options.factor`
 (or `options.l1`/`options.l2`). `orthogonal` penalizes deviations from an
 identity Gram matrix for rank-2 weights, and `total_variation` sums absolute
 neighbor differences for rank-1/rank-2 tensors. `orthogonal` and
-`total_variation` require `options.input_shape`.
+`total_variation` require `options.input_shape`. `elastic_net` blends L1/L2
+with `l1_ratio`; `group_lasso` sums group norms; `unit_norm_penalty` and
+`max_norm_penalty` penalize norm deviations; `smoothness` penalizes neighboring
+differences.
 
 ### Initializers
 
@@ -1181,7 +1191,7 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 | Area | Implemented | Remaining TensorFlow Addons work |
 | --- | --- | --- |
 | Activations | `gelu`, `swish`, `mish`, `lisht`, `tanhshrink`, `snake`, `hard_sigmoid`, `softsign`, `softplus`, `elu`, `selu`, `relu6`, `leaky_relu`, `exponential`, `softmax`, `log_softmax` | additional activation wrappers |
-| Regularizers | `l1`, `l2`, `l1_l2`, `orthogonal`, `total_variation` | further weight penalties |
+| Regularizers | `l1`, `l2`, `l1_l2`, `orthogonal`, `total_variation`, `elastic_net`, `group_lasso`, `unit_norm_penalty`, `max_norm_penalty`, `smoothness` | further weight penalties |
 | Initializers | `zeros`, `ones`, `constant`, `random_normal`, `truncated_normal`, `glorot_uniform`, `glorot_normal`, `he_uniform`, `he_normal`, `lecun_uniform`, `lecun_normal`, `random_uniform`, `identity`, `orthogonal`, `variance_scaling` | further initializer distributions |
 | Constraints | `max_norm`, `unit_norm`, `non_neg`, `min_max_norm`, `radial` | further weight constraints |
 | Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy` | hard triplet and further specialized losses |

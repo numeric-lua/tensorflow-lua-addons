@@ -5076,6 +5076,51 @@ test("invert subtracts values from one", function()
   assert_true(tfa.image.Invert == tfa.image.invert)
 end)
 
+test("group_lasso sums group norms", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 4 }, "group_lasso_input")
+  local output = tfa.regularizers.group_lasso(graph, input,
+    { groups = 2, input_shape = { 4 }, factor = 1, name = "group_lasso" })
+  local value = run(graph, { [input] = { 1, 3, 6, 0 } }, output)
+  near(value, math.sqrt(10) + 6, 1e-6, "group lasso")
+end)
+
+test("elastic_net blends L1 and L2", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 4 }, "elastic_input")
+  local output = tfa.regularizers.elastic_net(graph, input,
+    { factor = 0.1, l1_ratio = 0.5, name = "elastic_net" })
+  local value = run(graph, { [input] = { 1, 3, 6, 0 } }, output)
+  near(value, 2.8, 1e-6, "elastic net")
+end)
+
+test("unit_norm_penalty penalizes norm deviation", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 4 }, "unit_penalty_input")
+  local output = tfa.regularizers.unit_norm_penalty(graph, input,
+    { factor = 1, name = "unit_penalty" })
+  local value = run(graph, { [input] = { 1, 3, 6, 0 } }, output)
+  near(value, (math.sqrt(46) - 1) ^ 2, 1e-6, "unit norm penalty")
+end)
+
+test("max_norm_penalty penalizes excess norm", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 4 }, "max_penalty_input")
+  local output = tfa.regularizers.max_norm_penalty(graph, input,
+    { factor = 1, max_value = 2, name = "max_penalty" })
+  local value = run(graph, { [input] = { 1, 3, 6, 0 } }, output)
+  near(value, (math.sqrt(46) - 2) ^ 2, 1e-6, "max norm penalty")
+end)
+
+test("smoothness penalizes neighboring differences", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 4 }, "smoothness_input")
+  local output = tfa.regularizers.smoothness(graph, input,
+    { factor = 1, input_shape = { 4 }, name = "smoothness" })
+  local value = run(graph, { [input] = { 1, 3, 6, 0 } }, output)
+  near(value, 49, 1e-6, "smoothness")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5468,6 +5513,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 3 } })
   assert_true(not invalid_orthogonal,
     "orthogonal regularizer should require rank 2")
+  local invalid_group_lasso = pcall(tfa.regularizers.group_lasso, graph,
+    input, { groups = 3, input_shape = { 4 } })
+  assert_true(not invalid_group_lasso,
+    "group_lasso should require groups dividing the last dimension")
+  local invalid_elastic = pcall(tfa.regularizers.elastic_net, graph, input,
+    { l1_ratio = 2 })
+  assert_true(not invalid_elastic,
+    "elastic_net should reject l1_ratio outside [0, 1]")
   local invalid_max_norm = pcall(tfa.constraints.max_norm, graph, input, -1)
   assert_true(not invalid_max_norm,
     "max_norm should reject negative bounds")

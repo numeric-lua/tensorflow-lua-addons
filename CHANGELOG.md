@@ -69,7 +69,8 @@
 - permute, repeat-vector, reshape, up-sampling, and zero-padding layers;
 - box-blur, sharpen, emboss, edge-detect, and motion-blur image filters;
 - dilation, erosion, morphological-gradient, threshold, and invert image helpers;
-- 285 graph-mode tests.
+- elastic-net, group-lasso, unit/max-norm, and smoothness regularizers;
+- 290 graph-mode tests.
 
 ## 0.17.0
 
