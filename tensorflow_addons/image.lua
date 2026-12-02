@@ -2744,4 +2744,64 @@ end
 
 Image.RandomRotate90 = Image.random_rotate90
 
+function Image.rgb_to_ycbcr(graph, input, name)
+  name = name or "rgb_to_ycbcr"
+  local dtype = input.dtype or "float32"
+  return color_matrix(graph, input, {
+    { 0.299, -0.168736, 0.5 },
+    { 0.587, -0.331264, -0.418688 },
+    { 0.114, 0.5, -0.081312 },
+  }, name, dtype)
+end
+
+Image.RGBToYCbCr = Image.rgb_to_ycbcr
+
+function Image.ycbcr_to_rgb(graph, input, name)
+  name = name or "ycbcr_to_rgb"
+  local dtype = input.dtype or "float32"
+  return color_matrix(graph, input, {
+    { 1, 1, 1 },
+    { 0, -0.344136, 1.772 },
+    { 1.402, -0.714136, 0 },
+  }, name, dtype)
+end
+
+Image.YCbCrToRGB = Image.ycbcr_to_rgb
+
+function Image.rgb_to_ypbpr(graph, input, name)
+  name = name or "rgb_to_ypbpr"
+  local dtype = input.dtype or "float32"
+  return color_matrix(graph, input, {
+    { 0.299, -0.168736, 0.5 },
+    { 0.587, -0.331264, -0.418688 },
+    { 0.114, 0.5, -0.081312 },
+  }, name, dtype)
+end
+
+Image.RGBToYPbPr = Image.rgb_to_ypbpr
+
+function Image.rgb_to_xyz(graph, input, name)
+  name = name or "rgb_to_xyz"
+  local dtype = input.dtype or "float32"
+  return color_matrix(graph, input, {
+    { 0.4124564, 0.2126729, 0.0193339 },
+    { 0.3575761, 0.7151522, 0.1191920 },
+    { 0.1804375, 0.0721750, 0.9503041 },
+  }, name, dtype)
+end
+
+Image.RGBToXYZ = Image.rgb_to_xyz
+
+function Image.xyz_to_rgb(graph, input, name)
+  name = name or "xyz_to_rgb"
+  local dtype = input.dtype or "float32"
+  return color_matrix(graph, input, {
+    { 3.2404542, -0.9692660, 0.0556434 },
+    { -1.5371385, 1.8760108, -0.2040259 },
+    { -0.4985314, 0.0415560, 1.0572252 },
+  }, name, dtype)
+end
+
+Image.XYZToRGB = Image.xyz_to_rgb
+
 return Image

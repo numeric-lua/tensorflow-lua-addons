@@ -72,7 +72,8 @@
 - elastic-net, group-lasso, unit/max-norm, and smoothness regularizers;
 - exact transpose/quarter-turn and random 90-degree image rotations;
 - add, subtract, multiply, average, and concatenate merge layers;
-- 300 graph-mode tests.
+- YCbCr, YPbPr, and XYZ color-space conversions;
+- 305 graph-mode tests.
 
 ## 0.17.0
 

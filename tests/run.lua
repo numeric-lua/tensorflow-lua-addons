@@ -5242,6 +5242,72 @@ test("concatenate merge layer joins inputs", function()
   assert_true(tfa.layers.Concatenate == tfa.layers.concatenate)
 end)
 
+test("rgb_to_ycbcr converts primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 1, 1, 3 },
+    "ycbcr_input")
+  local output = tfa.image.rgb_to_ycbcr(graph, input, "ycbcr")
+  local values = run(graph, { [input] = { { { { 1, 0, 0 } } } } }, output)[1]
+    [1][1]
+  near(values[1], 0.299, 1e-6, "YCbCr Y")
+  near(values[2], -0.168736, 1e-6, "YCbCr Cb")
+  near(values[3], 0.5, 1e-6, "YCbCr Cr")
+  assert_true(tfa.image.RGBToYCbCr == tfa.image.rgb_to_ycbcr)
+end)
+
+test("ycbcr_to_rgb reconstructs primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 1, 1, 3 },
+    "ycbcr_rgb_input")
+  local output = tfa.image.ycbcr_to_rgb(graph, input, "ycbcr_rgb")
+  local values = run(graph, { [input] = { { { { 0.299, -0.168736, 0.5 } } } } },
+    output)[1][1][1]
+  near(values[1], 1, 1e-5, "YCbCr red")
+  near(values[2], 0, 1e-5, "YCbCr green")
+  near(values[3], 0, 1e-5, "YCbCr blue")
+  assert_true(tfa.image.YCbCrToRGB == tfa.image.ycbcr_to_rgb)
+end)
+
+test("rgb_to_ypbpr converts primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 1, 1, 3 },
+    "ypbpr_input")
+  local output = tfa.image.rgb_to_ypbpr(graph, input, "ypbpr")
+  local values = run(graph, { [input] = { { { { 1, 0, 0 } } } } }, output)[1]
+    [1][1]
+  near(values[1], 0.299, 1e-6, "YPbPr Y")
+  near(values[2], -0.168736, 1e-6, "YPbPr Pb")
+  near(values[3], 0.5, 1e-6, "YPbPr Pr")
+  assert_true(tfa.image.RGBToYPbPr == tfa.image.rgb_to_ypbpr)
+end)
+
+test("rgb_to_xyz converts primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 1, 1, 3 },
+    "xyz_input")
+  local output = tfa.image.rgb_to_xyz(graph, input, "xyz")
+  local values = run(graph, { [input] = { { { { 1, 0, 0 } } } } }, output)[1]
+    [1][1]
+  near(values[1], 0.4124564, 1e-6, "XYZ X")
+  near(values[2], 0.2126729, 1e-6, "XYZ Y")
+  near(values[3], 0.0193339, 1e-6, "XYZ Z")
+  assert_true(tfa.image.RGBToXYZ == tfa.image.rgb_to_xyz)
+end)
+
+test("xyz_to_rgb reconstructs primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 1, 1, 3 },
+    "xyz_rgb_input")
+  local output = tfa.image.xyz_to_rgb(graph, input, "xyz_rgb")
+  local values = run(graph, {
+    [input] = { { { { 0.4124564, 0.2126729, 0.0193339 } } } },
+  }, output)[1][1][1]
+  near(values[1], 1, 1e-5, "XYZ red")
+  near(values[2], 0, 1e-5, "XYZ green")
+  near(values[3], 0, 1e-5, "XYZ blue")
+  assert_true(tfa.image.XYZToRGB == tfa.image.xyz_to_rgb)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
