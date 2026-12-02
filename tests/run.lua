@@ -5183,6 +5183,65 @@ test("random_rotate90 supports a fixed quarter turn", function()
   assert_true(tfa.image.RandomRotate90 == tfa.image.random_rotate90)
 end)
 
+test("add merge layer sums inputs", function()
+  local graph = tf.Graph.new()
+  local left = tf.constant(graph, { 1, 2 }, "add_left", "float32")
+  local right = tf.constant(graph, { 3, 4 }, "add_right", "float32")
+  local output = tfa.layers.add(graph, { left, right }, { name = "add_layer" })
+  local values = run(graph, {}, output)
+  near(values[1], 4, 1e-6, "add first")
+  near(values[2], 6, 1e-6, "add second")
+  assert_true(tfa.layers.Add == tfa.layers.add)
+end)
+
+test("subtract merge layer differences inputs", function()
+  local graph = tf.Graph.new()
+  local left = tf.constant(graph, { 5, 7 }, "subtract_left", "float32")
+  local right = tf.constant(graph, { 3, 4 }, "subtract_right", "float32")
+  local output = tfa.layers.subtract(graph, { left, right },
+    { name = "subtract_layer" })
+  local values = run(graph, {}, output)
+  near(values[1], 2, 1e-6, "subtract first")
+  near(values[2], 3, 1e-6, "subtract second")
+  assert_true(tfa.layers.Subtract == tfa.layers.subtract)
+end)
+
+test("multiply merge layer multiplies inputs", function()
+  local graph = tf.Graph.new()
+  local left = tf.constant(graph, { 2, 3 }, "multiply_left", "float32")
+  local right = tf.constant(graph, { 4, 5 }, "multiply_right", "float32")
+  local output = tfa.layers.multiply(graph, { left, right },
+    { name = "multiply_layer" })
+  local values = run(graph, {}, output)
+  near(values[1], 8, 1e-6, "multiply first")
+  near(values[2], 15, 1e-6, "multiply second")
+  assert_true(tfa.layers.Multiply == tfa.layers.multiply)
+end)
+
+test("average merge layer computes the mean", function()
+  local graph = tf.Graph.new()
+  local left = tf.constant(graph, { 2, 4 }, "average_left", "float32")
+  local right = tf.constant(graph, { 4, 8 }, "average_right", "float32")
+  local output = tfa.layers.average(graph, { left, right },
+    { name = "average_layer" })
+  local values = run(graph, {}, output)
+  near(values[1], 3, 1e-6, "average first")
+  near(values[2], 6, 1e-6, "average second")
+  assert_true(tfa.layers.Average == tfa.layers.average)
+end)
+
+test("concatenate merge layer joins inputs", function()
+  local graph = tf.Graph.new()
+  local left = tf.constant(graph, { 1, 2 }, "concat_left", "float32")
+  local right = tf.constant(graph, { 3, 4 }, "concat_right", "float32")
+  local output = tfa.layers.concatenate(graph, { left, right },
+    { name = "concat_layer" })
+  local values = run(graph, {}, output)
+  near(values[1], 1, 1e-6, "concat first")
+  near(values[4], 4, 1e-6, "concat last")
+  assert_true(tfa.layers.Concatenate == tfa.layers.concatenate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5632,6 +5691,17 @@ test("new parity options reject invalid values", function()
     { k = 4 })
   assert_true(not invalid_rotate90,
     "random_rotate90 should reject turns outside 0..3")
+  local invalid_merge = pcall(tfa.layers.add, graph, {})
+  assert_true(not invalid_merge,
+    "add merge layer should reject empty inputs")
+  local invalid_subtract = pcall(tfa.layers.subtract, graph,
+    { input, input, input })
+  assert_true(not invalid_subtract,
+    "subtract merge layer should require two inputs")
+  local invalid_concat = pcall(tfa.layers.concatenate, graph, { input, input },
+    { axis = "x" })
+  assert_true(not invalid_concat,
+    "concatenate should reject non-integer axes")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")

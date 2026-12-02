@@ -71,7 +71,8 @@
 - dilation, erosion, morphological-gradient, threshold, and invert image helpers;
 - elastic-net, group-lasso, unit/max-norm, and smoothness regularizers;
 - exact transpose/quarter-turn and random 90-degree image rotations;
-- 295 graph-mode tests.
+- add, subtract, multiply, average, and concatenate merge layers;
+- 300 graph-mode tests.
 
 ## 0.17.0
 

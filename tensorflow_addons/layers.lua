@@ -2216,4 +2216,91 @@ end
 
 Layers.ZeroPadding2D = Layers.zero_padding2d
 
+local function merge_inputs(inputs, name)
+  if type(inputs) ~= "table" or #inputs == 0 then
+    error(name .. " requires a non-empty input list", 3)
+  end
+  for _, input in ipairs(inputs) do
+    if type(input) ~= "table" then
+      error(name .. " inputs must be tensors", 3)
+    end
+  end
+  return inputs
+end
+
+local function merge_dtype(inputs, options)
+  return options.dtype or inputs[1].dtype or "float32"
+end
+
+function Layers.add(graph, inputs, options)
+  options = options or {}
+  local name = options.name or "add"
+  local dtype = merge_dtype(inputs, options)
+  merge_inputs(inputs, name)
+  local output = inputs[1]
+  for index = 2, #inputs do
+    output = tf.add(graph, output, inputs[index], name .. "/" .. index, dtype)
+  end
+  return output
+end
+
+Layers.Add = Layers.add
+
+function Layers.subtract(graph, inputs, options)
+  options = options or {}
+  local name = options.name or "subtract"
+  local dtype = merge_dtype(inputs, options)
+  merge_inputs(inputs, name)
+  if #inputs ~= 2 then
+    error(name .. " requires exactly two inputs", 3)
+  end
+  return tf.sub(graph, inputs[1], inputs[2], name, dtype)
+end
+
+Layers.Subtract = Layers.subtract
+
+function Layers.multiply(graph, inputs, options)
+  options = options or {}
+  local name = options.name or "multiply"
+  local dtype = merge_dtype(inputs, options)
+  merge_inputs(inputs, name)
+  local output = inputs[1]
+  for index = 2, #inputs do
+    output = tf.mul(graph, output, inputs[index], name .. "/" .. index, dtype)
+  end
+  return output
+end
+
+Layers.Multiply = Layers.multiply
+
+function Layers.average(graph, inputs, options)
+  options = options or {}
+  local name = options.name or "average"
+  local dtype = merge_dtype(inputs, options)
+  merge_inputs(inputs, name)
+  local output = inputs[1]
+  for index = 2, #inputs do
+    output = tf.add(graph, output, inputs[index], name .. "/sum_" .. index,
+      dtype)
+  end
+  return tf.div(graph, output, tf.constant(graph, #inputs, name .. "/count",
+    dtype), name, dtype)
+end
+
+Layers.Average = Layers.average
+
+function Layers.concatenate(graph, inputs, options)
+  options = options or {}
+  local name = options.name or "concatenate"
+  local dtype = merge_dtype(inputs, options)
+  merge_inputs(inputs, name)
+  local axis = options.axis or -1
+  if type(axis) ~= "number" or axis % 1 ~= 0 then
+    error(name .. " axis must be an integer", 3)
+  end
+  return tf.concat(graph, inputs, axis, name, dtype)
+end
+
+Layers.Concatenate = Layers.concatenate
+
 return Layers
