@@ -2480,4 +2480,94 @@ end
 
 Image.RandomEqualize = Image.random_equalize
 
+local function convolution_filter(graph, input, kernel, name, options)
+  options = options or {}
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a static rank-4 NHWC input shape", 3)
+  end
+  local channels = shape[4]
+  local filter_values = {}
+  for row = 1, #kernel do
+    filter_values[row] = {}
+    for column = 1, #kernel[row] do
+      filter_values[row][column] = {}
+      for channel = 1, channels do
+        filter_values[row][column][channel] = { kernel[row][column] }
+      end
+    end
+  end
+  local desc = graph:new_operation("DepthwiseConv2dNative", name)
+  desc:add_input(input)
+  desc:add_input(tf.constant(graph, filter_values, name .. "/kernel", dtype))
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, 1, 1, 1 })
+  desc:set_string("padding", "VALID")
+  desc:set_string("data_format", "NHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1 })
+  return desc:finish()
+end
+
+function Image.box_blur(graph, input, options)
+  options = options or {}
+  local name = options.name or "box_blur"
+  local kernel = {
+    { 1 / 9, 1 / 9, 1 / 9 },
+    { 1 / 9, 1 / 9, 1 / 9 },
+    { 1 / 9, 1 / 9, 1 / 9 },
+  }
+  return convolution_filter(graph, input, kernel, name, options)
+end
+
+Image.BoxBlur = Image.box_blur
+
+function Image.sharpen(graph, input, options)
+  options = options or {}
+  local name = options.name or "sharpen"
+  local kernel = {
+    { 0, -1, 0 },
+    { -1, 5, -1 },
+    { 0, -1, 0 },
+  }
+  return convolution_filter(graph, input, kernel, name, options)
+end
+
+Image.Sharpen = Image.sharpen
+
+function Image.emboss(graph, input, options)
+  options = options or {}
+  local name = options.name or "emboss"
+  local kernel = {
+    { -2, -1, 0 },
+    { -1, 1, 1 },
+    { 0, 1, 2 },
+  }
+  return convolution_filter(graph, input, kernel, name, options)
+end
+
+Image.Emboss = Image.emboss
+
+function Image.edge_detect(graph, input, options)
+  options = options or {}
+  local name = options.name or "edge_detect"
+  local kernel = {
+    { 0, 1, 0 },
+    { 1, -4, 1 },
+    { 0, 1, 0 },
+  }
+  return convolution_filter(graph, input, kernel, name, options)
+end
+
+Image.EdgeDetect = Image.edge_detect
+
+function Image.motion_blur(graph, input, options)
+  options = options or {}
+  local name = options.name or "motion_blur"
+  local kernel = { { 0.2, 0.2, 0.2, 0.2, 0.2 } }
+  return convolution_filter(graph, input, kernel, name, options)
+end
+
+Image.MotionBlur = Image.motion_blur
+
 return Image

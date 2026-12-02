@@ -4944,6 +4944,73 @@ test("zero_padding2d pads spatial borders", function()
   assert_true(tfa.layers.ZeroPadding2D == tfa.layers.zero_padding2d)
 end)
 
+local function constant_image_5x5()
+  local batch = {}
+  for row = 1, 5 do
+    batch[row] = {}
+    for column = 1, 5 do batch[row][column] = { 1 } end
+  end
+  return { batch }
+end
+
+test("box_blur averages constant images", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 5, 1 },
+    "box_blur_input")
+  local output = tfa.image.box_blur(graph, input,
+    { input_shape = { 1, 5, 5, 1 }, name = "box_blur" })
+  local values = run(graph, { [input] = constant_image_5x5() }, output)
+  assert_eq(#values[1], 3)
+  near(values[1][2][2][1], 1, 1e-6, "box blur value")
+  assert_true(tfa.image.BoxBlur == tfa.image.box_blur)
+end)
+
+test("sharpen preserves constant images", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 5, 1 },
+    "sharpen_input")
+  local output = tfa.image.sharpen(graph, input,
+    { input_shape = { 1, 5, 5, 1 }, name = "sharpen" })
+  local values = run(graph, { [input] = constant_image_5x5() }, output)
+  near(values[1][2][2][1], 1, 1e-6, "sharpen value")
+  assert_true(tfa.image.Sharpen == tfa.image.sharpen)
+end)
+
+test("emboss preserves constant images", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 5, 1 },
+    "emboss_input")
+  local output = tfa.image.emboss(graph, input,
+    { input_shape = { 1, 5, 5, 1 }, name = "emboss" })
+  local values = run(graph, { [input] = constant_image_5x5() }, output)
+  near(values[1][2][2][1], 1, 1e-6, "emboss value")
+  assert_true(tfa.image.Emboss == tfa.image.emboss)
+end)
+
+test("edge_detect cancels constant images", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 5, 1 },
+    "edge_detect_input")
+  local output = tfa.image.edge_detect(graph, input,
+    { input_shape = { 1, 5, 5, 1 }, name = "edge_detect" })
+  local values = run(graph, { [input] = constant_image_5x5() }, output)
+  near(values[1][2][2][1], 0, 1e-6, "edge detect value")
+  assert_true(tfa.image.EdgeDetect == tfa.image.edge_detect)
+end)
+
+test("motion_blur averages a horizontal window", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 5, 1 },
+    "motion_blur_input")
+  local output = tfa.image.motion_blur(graph, input,
+    { input_shape = { 1, 5, 5, 1 }, name = "motion_blur" })
+  local values = run(graph, { [input] = constant_image_5x5() }, output)
+  assert_eq(#values[1], 5)
+  assert_eq(#values[1][1], 1)
+  near(values[1][3][1][1], 1, 1e-6, "motion blur value")
+  assert_true(tfa.image.MotionBlur == tfa.image.motion_blur)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5366,6 +5433,10 @@ test("new parity options reject invalid values", function()
     -1, { input_shape = { 1, 3, 3, 1 } })
   assert_true(not invalid_zero_padding,
     "zero_padding2d should reject negative padding")
+  local invalid_box_blur = pcall(tfa.image.box_blur, graph, input,
+    { input_shape = { 5, 5, 1 } })
+  assert_true(not invalid_box_blur,
+    "box_blur should require rank 4")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")

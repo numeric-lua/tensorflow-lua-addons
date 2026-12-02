@@ -67,7 +67,8 @@
 - Glorot, He, and LeCun initializers;
 - uniform, identity, orthogonal, and variance-scaling initializers;
 - permute, repeat-vector, reshape, up-sampling, and zero-padding layers;
-- 275 graph-mode tests.
+- box-blur, sharpen, emboss, edge-detect, and motion-blur image filters;
+- 280 graph-mode tests.
 
 ## 0.17.0
 
