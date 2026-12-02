@@ -3,7 +3,8 @@ name: Release
 # Coordinator-only: this workflow never tags and never bumps a version.
 # Push an annotated vX.Y.Z tag on a commit that is already on main. The
 # checks and the publish steps live in numeric-lua/.github; a manual dispatch
-# with dry_run: true prints the notes without creating anything.
+# with dry_run: true prints the notes without creating anything, and
+# publish_only: true re-uploads an existing release to LuaRocks.
 
 "on":
   push:
@@ -17,6 +18,10 @@ name: Release
         description: Run the checks without creating the release
         type: boolean
         default: true
+      publish_only:
+        description: Only upload the rockspec to LuaRocks
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,7 +33,8 @@ jobs:
       package: tensorflow-lua-addons
       rockspec: "tensorflow-lua-addons-*.rockspec"
       version_file: "tensorflow_addons/init.lua"
-      publish_luarocks: false
+      publish_luarocks: true
+      publish_only: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_only || false }}
       version: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
     secrets: inherit
