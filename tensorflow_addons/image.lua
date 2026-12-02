@@ -2570,4 +2570,80 @@ end
 
 Image.MotionBlur = Image.motion_blur
 
+local function morphology_pool(graph, input, size, name, dtype)
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    error(name .. " size must be a positive integer", 3)
+  end
+  local desc = graph:new_operation("MaxPool", name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  desc:set_int_list("ksize", { 1, size, size, 1 })
+  desc:set_int_list("strides", { 1, 1, 1, 1 })
+  desc:set_string("padding", "SAME")
+  desc:set_string("data_format", "NHWC")
+  return desc:finish()
+end
+
+function Image.dilate2d(graph, input, size, options)
+  options = options or {}
+  local name = options.name or "dilate2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  return morphology_pool(graph, input, size, name, dtype)
+end
+
+Image.Dilate2D = Image.dilate2d
+
+function Image.erode2d(graph, input, size, options)
+  options = options or {}
+  local name = options.name or "erode2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local negative = tf.mul(graph, input, tf.constant(graph, -1,
+    name .. "/negative_one", dtype), name .. "/negative", dtype)
+  local pooled = morphology_pool(graph, negative, size, name .. "/pool",
+    dtype)
+  return tf.mul(graph, pooled, tf.constant(graph, -1, name .. "/negative_one_y",
+    dtype), name .. "/output", dtype)
+end
+
+Image.Erode2D = Image.erode2d
+
+function Image.morphological_gradient(graph, input, size, options)
+  options = options or {}
+  local name = options.name or "morphological_gradient"
+  local dtype = options.dtype or input.dtype or "float32"
+  local dilated = Image.dilate2d(graph, input, size, { name = name .. "/dilate",
+    dtype = dtype })
+  local eroded = Image.erode2d(graph, input, size, { name = name .. "/erode",
+    dtype = dtype })
+  return tf.sub(graph, dilated, eroded, name .. "/output", dtype)
+end
+
+Image.MorphologicalGradient = Image.morphological_gradient
+
+function Image.threshold(graph, input, options)
+  options = options or {}
+  local name = options.name or "threshold"
+  local dtype = options.dtype or input.dtype or "float32"
+  local value = options.threshold or 0.5
+  if type(value) ~= "number" or value ~= value or value == math.huge or
+      value == -math.huge then
+    error(name .. " threshold must be finite", 3)
+  end
+  local mask = tf.greater(graph, input, tf.constant(graph, value,
+    name .. "/threshold", dtype), name .. "/mask", dtype)
+  return tf.cast(graph, mask, "bool", dtype, name .. "/output")
+end
+
+Image.Threshold = Image.threshold
+
+function Image.invert(graph, input, options)
+  options = options or {}
+  local name = options.name or "invert"
+  local dtype = options.dtype or input.dtype or "float32"
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype), input,
+    name .. "/output", dtype)
+end
+
+Image.Invert = Image.invert
+
 return Image

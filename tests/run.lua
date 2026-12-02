@@ -5011,6 +5011,71 @@ test("motion_blur averages a horizontal window", function()
   assert_true(tfa.image.MotionBlur == tfa.image.motion_blur)
 end)
 
+local function hollow_image_3x3()
+  return { {
+    { { 1 }, { 1 }, { 1 } },
+    { { 1 }, { 0 }, { 1 } },
+    { { 1 }, { 1 }, { 1 } },
+  } }
+end
+
+test("dilate2d takes local maxima", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 1 },
+    "dilate_input")
+  local output = tfa.image.dilate2d(graph, input, 3, { name = "dilate" })
+  local values = run(graph, { [input] = hollow_image_3x3() }, output)
+  near(values[1][2][2][1], 1, 1e-6, "dilate center")
+  assert_true(tfa.image.Dilate2D == tfa.image.dilate2d)
+end)
+
+test("erode2d takes local minima", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 1 },
+    "erode_input")
+  local output = tfa.image.erode2d(graph, input, 3, { name = "erode" })
+  local values = run(graph, { [input] = hollow_image_3x3() }, output)
+  near(values[1][1][1][1], 0, 1e-6, "erode corner")
+  near(values[1][2][2][1], 0, 1e-6, "erode center")
+  assert_true(tfa.image.Erode2D == tfa.image.erode2d)
+end)
+
+test("morphological_gradient subtracts erosion from dilation", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 1 },
+    "gradient_input")
+  local output = tfa.image.morphological_gradient(graph, input, 3,
+    { name = "gradient" })
+  local values = run(graph, { [input] = hollow_image_3x3() }, output)
+  near(values[1][1][1][1], 1, 1e-6, "gradient corner")
+  near(values[1][2][2][1], 1, 1e-6, "gradient center")
+  assert_true(tfa.image.MorphologicalGradient ==
+    tfa.image.morphological_gradient)
+end)
+
+test("threshold binarizes values", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 1 },
+    "threshold_input")
+  local output = tfa.image.threshold(graph, input,
+    { threshold = 0.5, name = "threshold" })
+  local values = run(graph, { [input] = hollow_image_3x3() }, output)
+  near(values[1][1][1][1], 1, 1e-6, "threshold one")
+  near(values[1][2][2][1], 0, 1e-6, "threshold zero")
+  assert_true(tfa.image.Threshold == tfa.image.threshold)
+end)
+
+test("invert subtracts values from one", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 1 },
+    "invert_input")
+  local output = tfa.image.invert(graph, input, { name = "invert" })
+  local values = run(graph, { [input] = hollow_image_3x3() }, output)
+  near(values[1][1][1][1], 0, 1e-6, "invert one")
+  near(values[1][2][2][1], 1, 1e-6, "invert zero")
+  assert_true(tfa.image.Invert == tfa.image.invert)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5437,6 +5502,13 @@ test("new parity options reject invalid values", function()
     { input_shape = { 5, 5, 1 } })
   assert_true(not invalid_box_blur,
     "box_blur should require rank 4")
+  local invalid_morphology = pcall(tfa.image.dilate2d, graph, input, 0)
+  assert_true(not invalid_morphology,
+    "dilate2d should reject non-positive sizes")
+  local invalid_threshold = pcall(tfa.image.threshold, graph, input,
+    { threshold = math.huge })
+  assert_true(not invalid_threshold,
+    "threshold should reject non-finite thresholds")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")

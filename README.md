@@ -226,6 +226,8 @@ local random_gamma = tfa.image.random_gamma(graph, image,
 local posterized = tfa.image.random_posterize(graph, image, { bits = 4 })
 local blurred_image = tfa.image.box_blur(graph, image,
   { input_shape = { 1, 8, 8, 3 } })
+local dilated = tfa.image.dilate2d(graph, image, 3)
+local binary = tfa.image.threshold(graph, image, { threshold = 0.5 })
 local sharpened = tfa.image.sharpness(graph, image, 0.5)
 local mixed = tfa.image.blend(graph, image, other_image, 0.5)
 local conditional = tfa.optimizers.ConditionalGradient(graph, loss, { weight },
@@ -976,6 +978,11 @@ the resolved `sync_period`/`slow_step_size`.
 - `emboss`
 - `edge_detect`
 - `motion_blur`
+- `dilate2d`
+- `erode2d`
+- `morphological_gradient`
+- `threshold`
+- `invert`
 
 `adjust_saturation(graph, image, saturation, name)` scales HSV saturation,
 following `tf.image.adjust_saturation`: `0` produces grayscale and `1`
@@ -1017,7 +1024,9 @@ Their capitalized aliases are available.
 capitalized aliases are available.
 
 `box_blur`, `sharpen`, `emboss`, `edge_detect`, and `motion_blur` apply
-per-channel 2D convolution kernels to static rank-4 NHWC images. Their
+per-channel 2D convolution kernels to static rank-4 NHWC images.
+`dilate2d`, `erode2d`, and `morphological_gradient` expose square morphology;
+`threshold` binarizes values and `invert` mirrors normalized images. Their
 capitalized aliases are available.
 
 `equalize(graph, image, options)` performs per-channel histogram equalization
@@ -1200,7 +1209,7 @@ capitalized aliases are available.
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |
 | Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth`, `gaussian_noise`, `gaussian_dropout`, `dropout`, `activity_regularization`, `rescaling`, `max_pool2d`, `avg_pool2d`, `global_avg_pool2d`, `global_max_pool2d`, `flatten`, `permute`, `repeat_vector`, `reshape`, `up_sampling2d`, `zero_padding2d` | further layers |
 | Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adam`, `Nadam`, `Adagrad`, `Adadelta`, `Momentum`, `CenteredRMSprop`, `ProximalAdagrad`, `Ftrl`, `AMSGrad`, `Lion`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
-| Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq`, `random_flip_left_right`, `random_flip_up_down`, `random_rotate`, `random_translate`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `random_posterize`, `random_equalize`, `box_blur`, `sharpen`, `emboss`, `edge_detect`, `motion_blur` | further warps and color transforms |
+| Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq`, `random_flip_left_right`, `random_flip_up_down`, `random_rotate`, `random_translate`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `random_posterize`, `random_equalize`, `box_blur`, `sharpen`, `emboss`, `edge_detect`, `motion_blur`, `dilate2d`, `erode2d`, `morphological_gradient`, `threshold`, `invert` | further warps and color transforms |
 | Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar`, `EarlyStopping`, `History`, `ModelCheckpoint`, `LambdaCallback`, `ProgbarLogger` | further progress reporting |
 | RNN/text/seq2seq | none yet | attention, text, and sequence-to-sequence addons |
 
