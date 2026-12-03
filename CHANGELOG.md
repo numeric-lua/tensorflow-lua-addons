@@ -79,7 +79,8 @@
 - minimum-norm, max-abs, non-positive, interval-clip, and L2-ball constraints;
 - CRF log-norm/constrained decoding and sequence mask/reverse/padding utilities;
 - image preprocessing layers for cropping, flipping, resizing, and rotation;
-- 335 graph-mode tests.
+- trainable CRF layer and random color-adjustment layers;
+- 340 graph-mode tests.
 
 ## 0.17.0
 

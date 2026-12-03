@@ -5701,6 +5701,77 @@ test("random_rotation layer supports a fixed angle", function()
   assert_true(tfa.layers.RandomRotation == tfa.layers.random_rotation)
 end)
 
+test("CRF layer returns decoded paths and potentials", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0 }, { 0, 1 } } },
+    "crf_layer_input", "float32")
+  local layer = tfa.layers.crf(graph, input, 2,
+    { input_shape = { 1, 2, 2 }, name = "crf_layer" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.decoded, layer.potentials,
+    layer.sequence_lengths, layer.chain_kernel.read })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,2")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,2,2")
+  near(values[3]:totable()[1], 2, 0, "CRF layer length")
+  assert_eq(table.concat(values[4]:shape(), ","), "2,2")
+  assert_true(values[1]:totable()[1][1] >= 0 and
+    values[1]:totable()[1][1] < 2, "CRF layer tag")
+  assert_true(tfa.layers.CRF == tfa.layers.crf)
+  session:close()
+end)
+
+test("random_brightness layer is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "brightness_layer_input", "float32")
+  local output = tfa.layers.random_brightness(graph, input, 0.1,
+    { input_shape = { 1, 2, 2, 1 }, training = false,
+      name = "brightness_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "brightness layer first")
+  near(values[1][2][2][1], 4, 1e-6, "brightness layer last")
+  assert_true(tfa.layers.RandomBrightness == tfa.layers.random_brightness)
+end)
+
+test("random_contrast layer is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "contrast_layer_input", "float32")
+  local output = tfa.layers.random_contrast(graph, input, 0.8, 1.2,
+    { input_shape = { 1, 2, 2, 1 }, training = false,
+      name = "contrast_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "contrast layer first")
+  near(values[1][2][2][1], 4, 1e-6, "contrast layer last")
+  assert_true(tfa.layers.RandomContrast == tfa.layers.random_contrast)
+end)
+
+test("random_saturation layer is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 0, 0 } } } },
+    "saturation_layer_input", "float32")
+  local output = tfa.layers.random_saturation(graph, input, 0.8, 1.2,
+    { input_shape = { 1, 1, 1, 3 }, training = false,
+      name = "saturation_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "saturation layer red")
+  near(values[1][1][1][2], 0, 1e-6, "saturation layer green")
+  assert_true(tfa.layers.RandomSaturation == tfa.layers.random_saturation)
+end)
+
+test("random_hue layer is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 0, 0 } } } },
+    "hue_layer_input", "float32")
+  local output = tfa.layers.random_hue(graph, input, 0.1,
+    { input_shape = { 1, 1, 1, 3 }, training = false, name = "hue_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "hue layer red")
+  near(values[1][1][1][2], 0, 1e-6, "hue layer green")
+  assert_true(tfa.layers.RandomHue == tfa.layers.random_hue)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6199,6 +6270,10 @@ test("new parity options reject invalid values", function()
     { mode = "diagonal" })
   assert_true(not invalid_random_flip,
     "random_flip should reject unsupported modes")
+  local invalid_crf_layer = pcall(tfa.layers.crf, graph, input, 0,
+    { input_shape = { 1, 3, 3, 1 } })
+  assert_true(not invalid_crf_layer,
+    "CRF layer should reject non-positive units")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

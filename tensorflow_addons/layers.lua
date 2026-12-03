@@ -1,6 +1,7 @@
 local tf = require("tensorflow")
 local Ops = require("tensorflow_addons.ops")
 local Image = require("tensorflow_addons.image")
+local Text = require("tensorflow_addons.text")
 
 local Layers = {}
 
@@ -2477,5 +2478,129 @@ function Layers.random_rotation(graph, input, options)
 end
 
 Layers.RandomRotation = Layers.random_rotation
+
+function Layers.random_brightness(graph, input, max_delta, options)
+  options = options or {}
+  if options.training == false then return input end
+  return Image.random_brightness(graph, input, max_delta, options)
+end
+
+Layers.RandomBrightness = Layers.random_brightness
+
+function Layers.random_contrast(graph, input, lower, upper, options)
+  options = options or {}
+  if options.training == false then return input end
+  return Image.random_contrast(graph, input, lower, upper, options)
+end
+
+Layers.RandomContrast = Layers.random_contrast
+
+function Layers.random_saturation(graph, input, lower, upper, options)
+  options = options or {}
+  if options.training == false then return input end
+  return Image.random_saturation(graph, input, lower, upper, options)
+end
+
+Layers.RandomSaturation = Layers.random_saturation
+
+function Layers.random_hue(graph, input, max_delta, options)
+  options = options or {}
+  if options.training == false then return input end
+  return Image.random_hue(graph, input, max_delta, options)
+end
+
+Layers.RandomHue = Layers.random_hue
+
+function Layers.crf(graph, input, units, options)
+  options = options or {}
+  if type(units) ~= "number" or units % 1 ~= 0 or units < 1 then
+    error("crf requires a positive integer unit count", 3)
+  end
+  local shape = static_shape(input, options, options.name or "crf")
+  if #shape ~= 3 then
+    error("crf requires a rank-3 input shape", 3)
+  end
+  local batch, steps, features = shape[1], shape[2], shape[3]
+  local name = options.name or "crf"
+  local dtype = options.dtype or input.dtype or "float32"
+  local bound = 1 / math.sqrt(features)
+  local kernel = tf.variable(graph, random_array({ features, units }, bound),
+    name .. "/kernel", { dtype = dtype })
+  local chain = tf.variable(graph, random_array({ units, units },
+    1 / math.sqrt(units)), name .. "/chain_kernel", { dtype = dtype })
+  local variables = { kernel, chain }
+  local initializers = { kernel.initializer, chain.initializer }
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ units }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+  end
+  local left, right
+  if options.use_boundary ~= false then
+    left = tf.variable(graph, filled({ units }, 0), name .. "/left_boundary",
+      { dtype = dtype })
+    right = tf.variable(graph, filled({ units }, 0),
+      name .. "/right_boundary", { dtype = dtype })
+    variables[#variables + 1] = left
+    variables[#variables + 1] = right
+    initializers[#initializers + 1] = left.initializer
+    initializers[#initializers + 1] = right.initializer
+  end
+  local flat = tf.reshape(graph, input, { batch * steps, features },
+    name .. "/flat", dtype)
+  local projected = tf.matmul(graph, flat, kernel.read,
+    name .. "/projected", dtype)
+  if bias ~= nil then
+    projected = tf.add(graph, projected, bias.read, name .. "/biased", dtype)
+  end
+  local potentials = tf.reshape(graph, projected, { batch, steps, units },
+    name .. "/potentials", dtype)
+  if left ~= nil then
+    local left_values, right_values = {}, {}
+    for step = 1, steps do
+      left_values[step] = step == 1 and 1 or 0
+      right_values[step] = step == steps and 1 or 0
+    end
+    local left_mask = tf.constant(graph, { left_values }, name .. "/left_mask",
+      dtype)
+    local right_mask = tf.constant(graph, { right_values },
+      name .. "/right_mask", dtype)
+    potentials = tf.add(graph, potentials, tf.mul(graph,
+      tf.reshape(graph, left_mask, { 1, steps, 1 }, name .. "/left_reshaped",
+        dtype), left.read, name .. "/left_energy", dtype),
+      name .. "/left_potentials", dtype)
+    potentials = tf.add(graph, potentials, tf.mul(graph,
+      tf.reshape(graph, right_mask, { 1, steps, 1 },
+        name .. "/right_reshaped", dtype), right.read,
+      name .. "/right_energy", dtype), name .. "/right_potentials", dtype)
+  end
+  local lengths
+  if options.mask ~= nil then
+    lengths = tf.reduce_sum(graph, tf.cast(graph, options.mask,
+      options.mask.dtype or "bool", "int32", name .. "/mask_int"), { 1 },
+      name .. "/sequence_lengths", "int32", false)
+  else
+    local values = {}
+    for index = 1, batch do values[index] = steps end
+    lengths = tf.constant(graph, values, name .. "/sequence_lengths",
+      "int32")
+  end
+  local decoded, score = Text.crf_decode(graph, potentials, chain.read,
+    lengths, { name = name .. "/decode", input_shape = { batch, steps,
+      units } })
+  return {
+    decoded = decoded,
+    potentials = potentials,
+    sequence_lengths = lengths,
+    chain_kernel = chain,
+    best_score = score,
+    variables = variables,
+    initializers = initializers,
+  }
+end
+
+Layers.CRF = Layers.crf
 
 return Layers
