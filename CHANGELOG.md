@@ -74,7 +74,8 @@
 - add, subtract, multiply, average, and concatenate merge layers;
 - YCbCr, YPbPr, and XYZ color-space conversions;
 - Gaussian, salt-and-pepper, speckle, and Poisson noise augmentation plus contrast stretching;
-- 310 graph-mode tests.
+- CRF scoring, log-likelihood, and Viterbi decoding helpers;
+- 315 graph-mode tests.
 
 ## 0.17.0
 

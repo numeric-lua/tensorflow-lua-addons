@@ -13,6 +13,7 @@ local Addons = {
   regularizers = require("tensorflow_addons.regularizers"),
   constraints = require("tensorflow_addons.constraints"),
   initializers = require("tensorflow_addons.initializers"),
+  text = require("tensorflow_addons.text"),
 }
 
 return Addons

@@ -5373,6 +5373,77 @@ test("contrast_stretch scales values to the unit range", function()
   assert_true(tfa.image.ContrastStretch == tfa.image.contrast_stretch)
 end)
 
+test("crf_unary_score gathers tag scores", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 1, 0 }, { 0, 2 } } }, "unary_inputs",
+    "float32")
+  local tags = tf.constant(graph, { { 0, 1 } }, "unary_tags", "int32")
+  local lengths = tf.constant(graph, { 2 }, "unary_lengths", "int32")
+  local output = tfa.text.crf_unary_score(graph, tags, lengths, inputs,
+    { input_shape = { 1, 2, 2 }, name = "unary" })
+  local value = run(graph, {}, output)
+  near(value[1], 3, 1e-6, "CRF unary score")
+end)
+
+test("crf_binary_score sums transitions", function()
+  local graph = tf.Graph.new()
+  local tags = tf.constant(graph, { { 0, 1 } }, "binary_tags", "int32")
+  local lengths = tf.constant(graph, { 2 }, "binary_lengths", "int32")
+  local transition = tf.constant(graph, { { 0, 1 }, { 2, 3 } },
+    "binary_transition", "float32")
+  local output = tfa.text.crf_binary_score(graph, tags, lengths, transition,
+    { input_shape = { 1, 2 }, name = "binary" })
+  local value = run(graph, {}, output)
+  near(value[1], 1, 1e-6, "CRF binary score")
+end)
+
+test("crf_sequence_score combines unary and binary scores", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 1, 0 }, { 0, 2 } } },
+    "sequence_inputs", "float32")
+  local tags = tf.constant(graph, { { 0, 1 } }, "sequence_tags", "int32")
+  local lengths = tf.constant(graph, { 2 }, "sequence_lengths", "int32")
+  local transition = tf.constant(graph, { { 0, 1 }, { 2, 3 } },
+    "sequence_transition", "float32")
+  local output = tfa.text.crf_sequence_score(graph, inputs, tags, lengths,
+    transition, { input_shape = { 1, 2, 2 }, name = "sequence" })
+  local value = run(graph, {}, output)
+  near(value[1], 4, 1e-6, "CRF sequence score")
+end)
+
+test("crf_log_likelihood subtracts the log partition", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 1, 0 }, { 0, 2 } } },
+    "likelihood_inputs", "float32")
+  local tags = tf.constant(graph, { { 0, 1 } }, "likelihood_tags", "int32")
+  local lengths = tf.constant(graph, { 2 }, "likelihood_lengths", "int32")
+  local transition = tf.constant(graph, { { 0, 0 }, { 0, 0 } },
+    "likelihood_transition", "float32")
+  local output = tfa.text.crf_log_likelihood(graph, inputs, tags, lengths,
+    transition, { input_shape = { 1, 2, 2 }, name = "likelihood" })
+  local value = run(graph, {}, output)
+  local log_z = math.log(math.exp(1) + 1) + math.log(1 + math.exp(2))
+  near(value[1], 3 - log_z, 1e-5, "CRF log likelihood")
+end)
+
+test("crf_decode returns the best tag path", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 1, 0 }, { 0, 2 } } },
+    "decode_inputs", "float32")
+  local lengths = tf.constant(graph, { 2 }, "decode_lengths", "int32")
+  local transition = tf.constant(graph, { { 0, 0 }, { 0, 0 } },
+    "decode_transition", "float32")
+  local decoded, score = tfa.text.crf_decode(graph, inputs, transition,
+    lengths, { input_shape = { 1, 2, 2 }, name = "decode" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { decoded, score })
+  local tags = values[1]:totable()
+  near(tags[1][1], 0, 0, "CRF decode first")
+  near(tags[1][2], 1, 0, "CRF decode second")
+  near(values[2]:totable()[1], 3, 1e-6, "CRF decode score")
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5841,6 +5912,10 @@ test("new parity options reject invalid values", function()
     input, 2)
   assert_true(not invalid_salt_pepper,
     "salt_and_pepper_noise should reject amount outside [0, 1]")
+  local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
+    input)
+  assert_true(not invalid_crf,
+    "crf_unary_score should require a static input shape")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")
