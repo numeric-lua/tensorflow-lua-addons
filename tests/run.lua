@@ -5626,6 +5626,81 @@ test("crf_constrained_decode enforces allowed transitions", function()
   session:close()
 end)
 
+test("center_crop extracts the centered window", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 4, 4, 1 },
+    "center_crop_input")
+  local output = tfa.layers.center_crop(graph, input, 2, 2,
+    { input_shape = { 1, 4, 4, 1 }, name = "center_crop" })
+  local values = run(graph, { [input] = { {
+    { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } },
+    { { 9 }, { 10 }, { 11 }, { 12 } },
+    { { 13 }, { 14 }, { 15 }, { 16 } },
+  } } }, output)
+  near(values[1][1][1][1], 6, 1e-6, "center crop first")
+  near(values[1][2][2][1], 11, 1e-6, "center crop last")
+  assert_true(tfa.layers.CenterCrop == tfa.layers.center_crop)
+end)
+
+test("random_crop layer can return the full image", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "random_crop_layer_input")
+  local output = tfa.layers.random_crop(graph, input, 2, 2,
+    { input_shape = { 1, 2, 2, 1 }, seed = 1, name = "random_crop_layer" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 1, 1e-6, "random crop first")
+  near(values[1][2][2][1], 4, 1e-6, "random crop last")
+  assert_true(tfa.layers.RandomCrop == tfa.layers.random_crop)
+end)
+
+test("random_flip layer is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "random_flip_layer_input", "float32")
+  local output = tfa.layers.random_flip(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, training = false,
+      name = "random_flip_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "random flip first")
+  near(values[1][2][2][1], 4, 1e-6, "random flip last")
+  assert_true(tfa.layers.RandomFlip == tfa.layers.random_flip)
+end)
+
+test("resizing layer performs bilinear resize", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 4, 4, 1 },
+    "resizing_input")
+  local output = tfa.layers.resizing(graph, input, 2, 2,
+    { input_shape = { 1, 4, 4, 1 }, half_pixel_centers = false,
+      name = "resizing" })
+  local values = run(graph, { [input] = { {
+    { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } },
+    { { 9 }, { 10 }, { 11 }, { 12 } },
+    { { 13 }, { 14 }, { 15 }, { 16 } },
+  } } }, output)
+  assert_eq(#values[1], 2)
+  near(values[1][1][1][1], 1, 1e-6, "resizing first")
+  assert_true(tfa.layers.Resizing == tfa.layers.resizing)
+end)
+
+test("random_rotation layer supports a fixed angle", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "random_rotation_layer_input")
+  local output = tfa.layers.random_rotation(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, min_angle = 0, max_angle = 0,
+      name = "random_rotation_layer" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 1, 1e-6, "random rotation first")
+  near(values[1][2][2][1], 4, 1e-6, "random rotation last")
+  assert_true(tfa.layers.RandomRotation == tfa.layers.random_rotation)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6116,6 +6191,14 @@ test("new parity options reject invalid values", function()
     { padding = "middle" })
   assert_true(not invalid_pad,
     "pad_sequences should reject unsupported padding")
+  local invalid_center_crop = pcall(tfa.layers.center_crop, graph, input,
+    5, 5, { input_shape = { 1, 3, 3, 1 } })
+  assert_true(not invalid_center_crop,
+    "center_crop should reject oversized windows")
+  local invalid_random_flip = pcall(tfa.layers.random_flip, graph, input,
+    { mode = "diagonal" })
+  assert_true(not invalid_random_flip,
+    "random_flip should reject unsupported modes")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

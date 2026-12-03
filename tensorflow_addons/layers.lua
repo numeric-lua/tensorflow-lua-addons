@@ -1,5 +1,6 @@
 local tf = require("tensorflow")
 local Ops = require("tensorflow_addons.ops")
+local Image = require("tensorflow_addons.image")
 
 local Layers = {}
 
@@ -2399,5 +2400,82 @@ function Layers.alpha_dropout(graph, input, options)
 end
 
 Layers.AlphaDropout = Layers.alpha_dropout
+
+function Layers.center_crop(graph, input, height, width, options)
+  options = options or {}
+  local name = options.name or "center_crop"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  if type(height) ~= "number" or type(width) ~= "number" or
+      height < 1 or width < 1 or height > shape[2] or width > shape[3] then
+    error(name .. " crop size must fit inside the input", 3)
+  end
+  local offset_height = math.floor((shape[2] - height) / 2)
+  local offset_width = math.floor((shape[3] - width) / 2)
+  return Image.crop_to_bounding_box(graph, input, offset_height, offset_width,
+    height, width, { name = name, input_shape = shape,
+      dtype = options.dtype })
+end
+
+Layers.CenterCrop = Layers.center_crop
+
+function Layers.random_crop(graph, input, height, width, options)
+  options = options or {}
+  local name = options.name or "random_crop"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  return Image.random_crop(graph, input, { height, width },
+    { name = name, input_shape = shape, seed = options.seed,
+      seed2 = options.seed2, dtype = options.dtype })
+end
+
+Layers.RandomCrop = Layers.random_crop
+
+function Layers.random_flip(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_flip"
+  local mode = options.mode or "horizontal"
+  if options.training == false then return input end
+  if mode == "horizontal" then
+    return Image.random_flip_left_right(graph, input, { name = name,
+      seed = options.seed, seed2 = options.seed2, training = true,
+      dtype = options.dtype })
+  elseif mode == "vertical" then
+    return Image.random_flip_up_down(graph, input, { name = name,
+      seed = options.seed, seed2 = options.seed2, training = true,
+      dtype = options.dtype })
+  end
+  error(name .. " mode must be horizontal or vertical", 3)
+end
+
+Layers.RandomFlip = Layers.random_flip
+
+function Layers.resizing(graph, input, height, width, options)
+  options = options or {}
+  local name = options.name or "resizing"
+  static_shape(input, options, name)
+  return Image.bilinear_resize(graph, input, height, width, name,
+    { align_corners = options.align_corners,
+      half_pixel_centers = options.half_pixel_centers,
+      dtype = options.dtype })
+end
+
+Layers.Resizing = Layers.resizing
+
+function Layers.random_rotation(graph, input, options)
+  options = options or {}
+  local name = options.name or "random_rotation"
+  return Image.random_rotate(graph, input, { input_shape = options.input_shape,
+    min_angle = options.min_angle, max_angle = options.max_angle,
+    interpolation = options.interpolation, fill_mode = options.fill_mode,
+    fill_value = options.fill_value, seed = options.seed,
+    seed2 = options.seed2, dtype = options.dtype, name = name })
+end
+
+Layers.RandomRotation = Layers.random_rotation
 
 return Layers

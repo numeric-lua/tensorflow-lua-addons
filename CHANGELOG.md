@@ -78,7 +78,8 @@
 - spatial 1D/2D/3D and alpha dropout layers;
 - minimum-norm, max-abs, non-positive, interval-clip, and L2-ball constraints;
 - CRF log-norm/constrained decoding and sequence mask/reverse/padding utilities;
-- 330 graph-mode tests.
+- image preprocessing layers for cropping, flipping, resizing, and rotation;
+- 335 graph-mode tests.
 
 ## 0.17.0
 
