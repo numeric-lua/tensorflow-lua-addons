@@ -5444,6 +5444,70 @@ test("crf_decode returns the best tag path", function()
   session:close()
 end)
 
+test("spatial_dropout1d is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2 }, { 3, 4 } } },
+    "spatial1d_input", "float32")
+  local output = tfa.layers.spatial_dropout1d(graph, input,
+    { input_shape = { 1, 2, 2 }, training = false, name = "spatial1d" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1], 1, 1e-6, "spatial1d first")
+  near(values[1][2][2], 4, 1e-6, "spatial1d last")
+  assert_true(tfa.layers.SpatialDropout1D == tfa.layers.spatial_dropout1d)
+end)
+
+test("spatial_dropout2d masks feature maps", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 1 }, { 2, 2 } },
+    { { 3, 3 }, { 4, 4 } } } }, "spatial2d_input", "float32")
+  local output = tfa.layers.spatial_dropout2d(graph, input,
+    { input_shape = { 1, 2, 2, 2 }, rate = 0.5, seed = 1,
+      name = "spatial2d" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 2)
+  assert_eq(#values[1][1], 2)
+  assert_eq(#values[1][1][1], 2)
+  assert_true(values[1][1][1][1] == 0 or
+    math.abs(values[1][1][1][1] - 2) < 1e-6, "spatial2d scale")
+  assert_true(tfa.layers.SpatialDropout2D == tfa.layers.spatial_dropout2d)
+end)
+
+test("spatial_dropout3d is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, "spatial3d_input", "float32")
+  local output = tfa.layers.spatial_dropout3d(graph, input,
+    { input_shape = { 1, 1, 2, 2, 1 }, training = false, name = "spatial3d" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1][1], 1, 1e-6, "spatial3d first")
+  near(values[1][1][2][2][1], 4, 1e-6, "spatial3d last")
+  assert_true(tfa.layers.SpatialDropout3D == tfa.layers.spatial_dropout3d)
+end)
+
+test("spatial_dropout generic supports explicit rank", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "spatial_input", "float32")
+  local output = tfa.layers.spatial_dropout(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, rank = 2, training = false,
+      name = "spatial" })
+  local values = run(graph, {}, output)
+  near(values[1][2][2][1], 4, 1e-6, "spatial generic")
+  assert_true(tfa.layers.SpatialDropout == tfa.layers.spatial_dropout)
+end)
+
+test("alpha_dropout is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "alpha_input", "float32")
+  local output = tfa.layers.alpha_dropout(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, training = false, name = "alpha" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "alpha first")
+  near(values[1][2][2][1], 4, 1e-6, "alpha last")
+  assert_true(tfa.layers.AlphaDropout == tfa.layers.alpha_dropout)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5912,6 +5976,14 @@ test("new parity options reject invalid values", function()
     input, 2)
   assert_true(not invalid_salt_pepper,
     "salt_and_pepper_noise should reject amount outside [0, 1]")
+  local invalid_spatial_rank = pcall(tfa.layers.spatial_dropout, graph,
+    input, { rank = 4, input_shape = { 1, 2, 2, 2, 1 } })
+  assert_true(not invalid_spatial_rank,
+    "spatial_dropout should reject unsupported ranks")
+  local invalid_alpha_rate = pcall(tfa.layers.alpha_dropout, graph, input,
+    { rate = 1 })
+  assert_true(not invalid_alpha_rate,
+    "alpha_dropout should reject rate one")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

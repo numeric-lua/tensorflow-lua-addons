@@ -75,7 +75,8 @@
 - YCbCr, YPbPr, and XYZ color-space conversions;
 - Gaussian, salt-and-pepper, speckle, and Poisson noise augmentation plus contrast stretching;
 - CRF scoring, log-likelihood, and Viterbi decoding helpers;
-- 315 graph-mode tests.
+- spatial 1D/2D/3D and alpha dropout layers;
+- 320 graph-mode tests.
 
 ## 0.17.0
 

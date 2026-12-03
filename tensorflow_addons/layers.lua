@@ -2303,4 +2303,101 @@ end
 
 Layers.Concatenate = Layers.concatenate
 
+local function spatial_mask_shape(shape, rank, name)
+  if type(shape) ~= "table" or #shape ~= rank + 2 then
+    error(name .. " requires a rank-" .. (rank + 2) .. " input", 3)
+  end
+  local mask = { shape[1] }
+  for _ = 1, rank do mask[#mask + 1] = 1 end
+  mask[#mask + 1] = shape[#shape]
+  return mask
+end
+
+function Layers.spatial_dropout(graph, input, options)
+  options = options or {}
+  local name = options.name or "spatial_dropout"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rate = options.rate or 0.5
+  local rank = options.rank or
+    ((type(options.input_shape) == "table" and #options.input_shape - 2) or
+      (type(input.shape) == "table" and #input.shape - 2) or 2)
+  if rank ~= 1 and rank ~= 2 and rank ~= 3 then
+    error(name .. " rank must be 1, 2, or 3", 3)
+  end
+  if type(rate) ~= "number" or rate < 0 or rate >= 1 then
+    error(name .. " rate must be in [0, 1)", 3)
+  end
+  if options.training == false or rate == 0 then return input end
+  local shape = stochastic_shape(input, options, name)
+  local mask_shape = spatial_mask_shape(shape, rank, name)
+  local noise = tf.random_uniform(graph, mask_shape, name .. "/noise", dtype,
+    options.seed)
+  local keep = tf.greater_equal(graph, noise, tf.constant(graph, rate,
+    name .. "/rate", dtype), name .. "/keep", dtype)
+  local mask = tf.cast(graph, keep, "bool", dtype, name .. "/mask")
+  mask = tf.mul(graph, mask, tf.constant(graph, 1 / (1 - rate),
+    name .. "/scale", dtype), name .. "/scaled_mask", dtype)
+  return tf.mul(graph, input, mask, name .. "/output", dtype)
+end
+
+Layers.SpatialDropout = Layers.spatial_dropout
+
+function Layers.spatial_dropout1d(graph, input, options)
+  options = options or {}
+  options.rank = 1
+  options.name = options.name or "spatial_dropout1d"
+  return Layers.spatial_dropout(graph, input, options)
+end
+
+Layers.SpatialDropout1D = Layers.spatial_dropout1d
+
+function Layers.spatial_dropout2d(graph, input, options)
+  options = options or {}
+  options.rank = 2
+  options.name = options.name or "spatial_dropout2d"
+  return Layers.spatial_dropout(graph, input, options)
+end
+
+Layers.SpatialDropout2D = Layers.spatial_dropout2d
+
+function Layers.spatial_dropout3d(graph, input, options)
+  options = options or {}
+  options.rank = 3
+  options.name = options.name or "spatial_dropout3d"
+  return Layers.spatial_dropout(graph, input, options)
+end
+
+Layers.SpatialDropout3D = Layers.spatial_dropout3d
+
+function Layers.alpha_dropout(graph, input, options)
+  options = options or {}
+  local name = options.name or "alpha_dropout"
+  local dtype = options.dtype or input.dtype or "float32"
+  local rate = options.rate or 0.5
+  if type(rate) ~= "number" or rate < 0 or rate >= 1 then
+    error(name .. " rate must be in [0, 1)", 3)
+  end
+  if options.training == false or rate == 0 then return input end
+  local shape = stochastic_shape(input, options, name)
+  local alpha = 1.6732632423543772
+  local scale = 1.0507009873554805
+  local alpha_prime = -alpha * scale
+  local keep_probability = 1 - rate
+  local a = 1 / math.sqrt(keep_probability + alpha_prime * alpha_prime *
+    keep_probability * (1 - keep_probability))
+  local b = -a * alpha_prime * keep_probability
+  local noise = tf.random_uniform(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  local keep = tf.greater_equal(graph, noise, tf.constant(graph, rate,
+    name .. "/rate", dtype), name .. "/keep", dtype)
+  local selected = tf.where(graph, keep, input, tf.constant(graph, alpha_prime,
+    name .. "/alpha_prime", dtype), name .. "/selected", dtype)
+  selected = tf.add(graph, selected, tf.constant(graph, b, name .. "/b",
+    dtype), name .. "/shifted", dtype)
+  return tf.mul(graph, selected, tf.constant(graph, a, name .. "/a", dtype),
+    name .. "/output", dtype)
+end
+
+Layers.AlphaDropout = Layers.alpha_dropout
+
 return Layers
