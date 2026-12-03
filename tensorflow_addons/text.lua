@@ -131,16 +131,9 @@ local function time_slice(graph, inputs, index, batch, channels, name, dtype)
     name .. "/step", dtype)
 end
 
-function Text.crf_log_likelihood(graph, inputs, tag_indices, sequence_lengths,
-    transition_params, options)
-  options = options or {}
-  local name = options.name or "crf_log_likelihood"
-  local dtype = options.dtype or inputs.dtype or "float32"
-  local shape = input_shape(inputs, options, name)
+local function forward_log_partition(graph, inputs, sequence_lengths,
+    transition_params, shape, name, dtype)
   local batch, steps, channels = shape[1], shape[2], shape[3]
-  local score = Text.crf_sequence_score(graph, inputs, tag_indices,
-    sequence_lengths, transition_params, { name = name .. "/score",
-      dtype = dtype, input_shape = shape, tag_shape = { batch, steps } })
   local alpha = time_slice(graph, inputs, 0, batch, channels,
     name .. "/initial", dtype)
   for step = 1, steps - 1 do
@@ -163,8 +156,32 @@ function Text.crf_log_likelihood(graph, inputs, tag_indices, sequence_lengths,
     alpha = tf.where(graph, active, next_alpha, alpha,
       name .. "/alpha_" .. step, dtype)
   end
-  local log_z = tf.reduce_logsumexp(graph, alpha, { 1 },
-    name .. "/log_partition", dtype, false)
+  return tf.reduce_logsumexp(graph, alpha, { 1 }, name .. "/log_partition",
+    dtype, false)
+end
+
+function Text.crf_log_norm(graph, inputs, sequence_lengths, transition_params,
+    options)
+  options = options or {}
+  local name = options.name or "crf_log_norm"
+  local dtype = options.dtype or inputs.dtype or "float32"
+  local shape = input_shape(inputs, options, name)
+  return forward_log_partition(graph, inputs, sequence_lengths,
+    transition_params, shape, name, dtype)
+end
+
+function Text.crf_log_likelihood(graph, inputs, tag_indices, sequence_lengths,
+    transition_params, options)
+  options = options or {}
+  local name = options.name or "crf_log_likelihood"
+  local dtype = options.dtype or inputs.dtype or "float32"
+  local shape = input_shape(inputs, options, name)
+  local batch, steps = shape[1], shape[2]
+  local score = Text.crf_sequence_score(graph, inputs, tag_indices,
+    sequence_lengths, transition_params, { name = name .. "/score",
+      dtype = dtype, input_shape = shape, tag_shape = { batch, steps } })
+  local log_z = forward_log_partition(graph, inputs, sequence_lengths,
+    transition_params, shape, name .. "/norm", dtype)
   return tf.sub(graph, score, log_z, name .. "/log_likelihood", dtype)
 end
 
@@ -225,6 +242,106 @@ function Text.crf_decode(graph, inputs, transition_params, sequence_lengths,
   decoded = tf.where(graph, mask, decoded, tf.constant(graph, 0,
     name .. "/zero", "int32"), name .. "/masked_decoded", "int32")
   return decoded, best_score
+end
+
+function Text.sequence_mask(graph, lengths, maxlen, options)
+  options = options or {}
+  local name = options.name or "sequence_mask"
+  if type(maxlen) ~= "number" or maxlen % 1 ~= 0 or maxlen < 1 then
+    error(name .. " maxlen must be a positive integer", 3)
+  end
+  local times = tf.range(graph, 0, maxlen, 1, name .. "/range", "int32")
+  times = tf.reshape(graph, times, { 1, maxlen }, name .. "/times", "int32")
+  local lengths_op = tf.reshape(graph, tf.cast(graph, lengths,
+    lengths.dtype or "int32", "int32", name .. "/lengths_cast"), { -1, 1 },
+    name .. "/lengths", "int32")
+  return tf.less(graph, times, lengths_op, name .. "/mask", "int32")
+end
+
+function Text.reverse_sequence(graph, input, lengths, options)
+  options = options or {}
+  local name = options.name or "reverse_sequence"
+  local dtype = options.dtype or input.dtype or "float32"
+  local seq_dim = options.seq_dim or 1
+  local batch_dim = options.batch_dim or 0
+  return tf.reverse_sequence(graph, input, lengths, seq_dim, batch_dim, name,
+    dtype, lengths.dtype or "int32")
+end
+
+function Text.pad_sequences(sequences, maxlen, options)
+  options = options or {}
+  local padding = options.padding or "post"
+  local truncating = options.truncating or "post"
+  local value = options.value or 0
+  if type(sequences) ~= "table" or #sequences == 0 then
+    error("pad_sequences requires a non-empty sequence list", 3)
+  end
+  if type(maxlen) ~= "number" or maxlen % 1 ~= 0 or maxlen < 1 then
+    error("pad_sequences maxlen must be a positive integer", 3)
+  end
+  if padding ~= "post" and padding ~= "pre" then
+    error("pad_sequences padding must be post or pre", 3)
+  end
+  if truncating ~= "post" and truncating ~= "pre" then
+    error("pad_sequences truncating must be post or pre", 3)
+  end
+  local result = {}
+  for index, sequence in ipairs(sequences) do
+    if type(sequence) ~= "table" then
+      error("pad_sequences entries must be tables", 3)
+    end
+    local values = {}
+    if #sequence > maxlen and truncating == "post" then
+      for position = 1, maxlen do values[position] = sequence[position] end
+    elseif #sequence > maxlen then
+      for position = #sequence - maxlen + 1, #sequence do
+        values[#values + 1] = sequence[position]
+      end
+    else
+      if padding == "pre" then
+        for _ = 1, maxlen - #sequence do values[#values + 1] = value end
+      end
+      for position = 1, #sequence do values[#values + 1] = sequence[position] end
+      if padding == "post" then
+        for _ = 1, maxlen - #sequence do values[#values + 1] = value end
+      end
+    end
+    result[index] = values
+  end
+  return result
+end
+
+function Text.crf_constrained_decode(graph, inputs, transition_params,
+    allowed_transitions, sequence_lengths, options)
+  options = options or {}
+  local name = options.name or "crf_constrained_decode"
+  local dtype = options.dtype or inputs.dtype or "float32"
+  if type(allowed_transitions) ~= "table" or #allowed_transitions == 0 then
+    error(name .. " requires a transition table", 3)
+  end
+  local allowed_values = {}
+  for row_index, row in ipairs(allowed_transitions) do
+    if type(row) ~= "table" or #row ~= #allowed_transitions then
+      error(name .. " allowed transitions must be a square table", 3)
+    end
+    allowed_values[row_index] = {}
+    for column_index, value in ipairs(row) do
+      if value ~= true and value ~= false and value ~= 1 and value ~= 0 then
+        error(name .. " allowed transitions must be boolean", 3)
+      end
+      allowed_values[row_index][column_index] = value and 1 or 0
+    end
+  end
+  local allowed = tf.constant(graph, allowed_values, name .. "/allowed",
+    dtype)
+  local penalty = tf.mul(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), allowed, name .. "/disallowed", dtype),
+    tf.constant(graph, -1e9, name .. "/penalty", dtype),
+    name .. "/penalty_values", dtype)
+  local masked = tf.add(graph, transition_params, penalty,
+    name .. "/masked_transition", dtype)
+  return Text.crf_decode(graph, inputs, masked, sequence_lengths,
+    { name = name, dtype = dtype, input_shape = options.input_shape })
 end
 
 return Text

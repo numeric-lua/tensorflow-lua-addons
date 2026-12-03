@@ -5557,6 +5557,75 @@ test("project_l2_ball projects norms onto a radius", function()
   near(values[1][2], 1.6, 1e-6, "ball second")
 end)
 
+test("crf_log_norm returns the log partition", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 1, 0 }, { 0, 2 } } },
+    "log_norm_inputs", "float32")
+  local lengths = tf.constant(graph, { 2 }, "log_norm_lengths", "int32")
+  local transition = tf.constant(graph, { { 0, 0 }, { 0, 0 } },
+    "log_norm_transition", "float32")
+  local output = tfa.text.crf_log_norm(graph, inputs, lengths, transition,
+    { input_shape = { 1, 2, 2 }, name = "log_norm" })
+  local value = run(graph, {}, output)
+  local expected = math.log(math.exp(1) + 1) + math.log(1 + math.exp(2))
+  near(value[1], expected, 1e-5, "CRF log norm")
+end)
+
+test("sequence_mask masks positions beyond lengths", function()
+  local graph = tf.Graph.new()
+  local lengths = tf.constant(graph, { 2, 1 }, "mask_lengths", "int32")
+  local output = tfa.text.sequence_mask(graph, lengths, 3, { name = "mask" })
+  local values = run(graph, {}, output)
+  assert_true(values[1][1] and values[1][2] and not values[1][3],
+    "sequence mask first row")
+  assert_true(values[2][1] and not values[2][2] and not values[2][3],
+    "sequence mask second row")
+end)
+
+test("reverse_sequence reverses variable lengths", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 2, 3 }, { 4, 5, 6 } },
+    "reverse_input", "float32")
+  local lengths = tf.constant(graph, { 2, 3 }, "reverse_lengths", "int32")
+  local output = tfa.text.reverse_sequence(graph, input, lengths,
+    { name = "reverse_sequence" })
+  local values = run(graph, {}, output)
+  near(values[1][1], 2, 1e-6, "reverse first")
+  near(values[1][3], 3, 1e-6, "reverse first tail")
+  near(values[2][1], 6, 1e-6, "reverse second")
+  near(values[2][3], 4, 1e-6, "reverse second tail")
+end)
+
+test("pad_sequences pads short sequences", function()
+  local padded = tfa.text.pad_sequences({ { 1, 2 }, { 3 } }, 3)
+  local graph = tf.Graph.new()
+  local output = tf.constant(graph, padded, "padded_sequences", "float32")
+  local values = run(graph, {}, output)
+  near(values[1][1], 1, 1e-6, "pad first")
+  near(values[1][3], 0, 1e-6, "pad first tail")
+  near(values[2][1], 3, 1e-6, "pad second")
+  near(values[2][2], 0, 1e-6, "pad second padding")
+end)
+
+test("crf_constrained_decode enforces allowed transitions", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 1, 0 }, { 0, 2 } } },
+    "constrained_inputs", "float32")
+  local lengths = tf.constant(graph, { 2 }, "constrained_lengths", "int32")
+  local transition = tf.constant(graph, { { 0, 0 }, { 0, 0 } },
+    "constrained_transition", "float32")
+  local decoded, score = tfa.text.crf_constrained_decode(graph, inputs,
+    transition, { { true, false }, { true, true } }, lengths,
+    { input_shape = { 1, 2, 2 }, name = "constrained" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { decoded, score })
+  local tags = values[1]:totable()
+  near(tags[1][1], 1, 0, "constrained first")
+  near(tags[1][2], 1, 0, "constrained second")
+  near(values[2]:totable()[1], 2, 1e-6, "constrained score")
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6040,6 +6109,13 @@ test("new parity options reject invalid values", function()
     -1)
   assert_true(not invalid_ball,
     "project_l2_ball should reject negative radii")
+  local invalid_mask = pcall(tfa.text.sequence_mask, graph, input, 0)
+  assert_true(not invalid_mask,
+    "sequence_mask should reject non-positive maxlen")
+  local invalid_pad = pcall(tfa.text.pad_sequences, { { 1 } }, 2,
+    { padding = "middle" })
+  assert_true(not invalid_pad,
+    "pad_sequences should reject unsupported padding")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

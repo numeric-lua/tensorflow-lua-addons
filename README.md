@@ -244,6 +244,7 @@ local xyz = tfa.image.rgb_to_xyz(graph, image)
 local noisy_image = tfa.image.add_gaussian_noise(graph, image, 0.05)
 local tags, best = tfa.text.crf_decode(graph, emissions, transition,
   lengths, { input_shape = { 2, 8, 5 } })
+local mask = tfa.text.sequence_mask(graph, lengths, 8)
 local stretched = tfa.image.contrast_stretch(graph, image)
 local sharpened = tfa.image.sharpness(graph, image, 0.5)
 local mixed = tfa.image.blend(graph, image, other_image, 0.5)
@@ -1233,11 +1234,18 @@ It never imports Python or an external tqdm package.
 - `crf_sequence_score`
 - `crf_log_likelihood`
 - `crf_decode`
+- `crf_log_norm`
+- `crf_constrained_decode`
+- `sequence_mask`
+- `reverse_sequence`
+- `pad_sequences`
 
 The CRF helpers operate on static `[batch, time, tags]` inputs, integer tag
 paths, sequence lengths, and a `[tags, tags]` transition matrix.
-`crf_decode` returns the best path and its score; the other helpers return
-per-sequence scores or log-likelihoods.
+`crf_decode` returns the best path and its score; `crf_constrained_decode`
+applies an allowed-transition mask, and `crf_log_norm` returns the log
+partition. `sequence_mask`, `reverse_sequence`, and `pad_sequences` provide
+sequence utilities.
 
 `EarlyStopping(options)` monitors `options.monitor` (default `"loss"`) with
 `patience` and `min_delta`. `History` records epoch metric series,
@@ -1280,7 +1288,7 @@ capitalized aliases are available.
 | Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adam`, `Nadam`, `Adagrad`, `Adadelta`, `Momentum`, `CenteredRMSprop`, `ProximalAdagrad`, `Ftrl`, `AMSGrad`, `Lion`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay` | further optimizer wrappers |
 | Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq`, `random_flip_left_right`, `random_flip_up_down`, `random_rotate`, `random_translate`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `random_posterize`, `random_equalize`, `box_blur`, `sharpen`, `emboss`, `edge_detect`, `motion_blur`, `dilate2d`, `erode2d`, `morphological_gradient`, `threshold`, `invert`, `transpose_image`, `rotate90`, `rotate180`, `rotate270`, `random_rotate90`, `rgb_to_ycbcr`, `ycbcr_to_rgb`, `rgb_to_ypbpr`, `rgb_to_xyz`, `xyz_to_rgb`, `add_gaussian_noise`, `salt_and_pepper_noise`, `speckle_noise`, `poisson_noise`, `contrast_stretch` | further warps and color transforms |
 | Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar`, `EarlyStopping`, `History`, `ModelCheckpoint`, `LambdaCallback`, `ProgbarLogger` | further progress reporting |
-| RNN/text/seq2seq | CRF unary/binary/sequence scores, log-likelihood, and Viterbi decode | further text and sequence-to-sequence addons |
+| RNN/text/seq2seq | CRF scores, log-likelihood/log-norm, Viterbi/constrained decode, sequence mask/reverse, and padding | further text and sequence-to-sequence addons |
 
 ## Tests
 

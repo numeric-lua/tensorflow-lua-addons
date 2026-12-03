@@ -77,7 +77,8 @@
 - CRF scoring, log-likelihood, and Viterbi decoding helpers;
 - spatial 1D/2D/3D and alpha dropout layers;
 - minimum-norm, max-abs, non-positive, interval-clip, and L2-ball constraints;
-- 325 graph-mode tests.
+- CRF log-norm/constrained decoding and sequence mask/reverse/padding utilities;
+- 330 graph-mode tests.
 
 ## 0.17.0
 
