@@ -2804,4 +2804,123 @@ end
 
 Image.XYZToRGB = Image.xyz_to_rgb
 
+local function noise_shape(input, options, name)
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires a static input shape", 3)
+  end
+  for _, dimension in ipairs(shape) do
+    if type(dimension) ~= "number" or dimension < 1 then
+      error(name .. " requires static positive dimensions", 3)
+    end
+  end
+  return shape
+end
+
+function Image.add_gaussian_noise(graph, input, stddev, options)
+  options = options or {}
+  local name = options.name or "add_gaussian_noise"
+  local dtype = options.dtype or input.dtype or "float32"
+  stddev = stddev or 0.1
+  if type(stddev) ~= "number" or stddev < 0 or stddev == math.huge then
+    error(name .. " stddev must be finite and non-negative", 3)
+  end
+  if options.training == false or stddev == 0 then return input end
+  local shape = noise_shape(input, options, name)
+  local noise = tf.random_normal(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  noise = tf.mul(graph, noise, tf.constant(graph, stddev, name .. "/stddev",
+    dtype), name .. "/scaled_noise", dtype)
+  return tf.add(graph, input, noise, name .. "/output", dtype)
+end
+
+Image.AddGaussianNoise = Image.add_gaussian_noise
+
+function Image.salt_and_pepper_noise(graph, input, amount, options)
+  options = options or {}
+  local name = options.name or "salt_and_pepper_noise"
+  local dtype = options.dtype or input.dtype or "float32"
+  amount = amount or 0.05
+  if type(amount) ~= "number" or amount < 0 or amount > 1 then
+    error(name .. " amount must be in [0, 1]", 3)
+  end
+  if options.training == false or amount == 0 then return input end
+  local shape = noise_shape(input, options, name)
+  local noise = tf.random_uniform(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  local salt_threshold = 1 - amount / 2
+  local pepper_threshold = amount / 2
+  local salt = tf.greater(graph, noise, tf.constant(graph, salt_threshold,
+    name .. "/salt_threshold", dtype), name .. "/salt", dtype)
+  local pepper = tf.less(graph, noise, tf.constant(graph, pepper_threshold,
+    name .. "/pepper_threshold", dtype), name .. "/pepper", dtype)
+  local output = tf.where(graph, salt, tf.constant(graph, 1, name .. "/one",
+    dtype), input, name .. "/salted", dtype)
+  return tf.where(graph, pepper, tf.constant(graph, 0, name .. "/zero", dtype),
+    output, name .. "/output", dtype)
+end
+
+Image.SaltAndPepperNoise = Image.salt_and_pepper_noise
+
+function Image.speckle_noise(graph, input, stddev, options)
+  options = options or {}
+  local name = options.name or "speckle_noise"
+  local dtype = options.dtype or input.dtype or "float32"
+  stddev = stddev or 0.1
+  if type(stddev) ~= "number" or stddev < 0 or stddev == math.huge then
+    error(name .. " stddev must be finite and non-negative", 3)
+  end
+  if options.training == false or stddev == 0 then return input end
+  local shape = noise_shape(input, options, name)
+  local noise = tf.random_normal(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  local factor = tf.add(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    tf.mul(graph, noise, tf.constant(graph, stddev, name .. "/stddev", dtype),
+    name .. "/scaled_noise", dtype), name .. "/factor", dtype)
+  return tf.mul(graph, input, factor, name .. "/output", dtype)
+end
+
+Image.SpeckleNoise = Image.speckle_noise
+
+function Image.poisson_noise(graph, input, options)
+  options = options or {}
+  local name = options.name or "poisson_noise"
+  local dtype = options.dtype or input.dtype or "float32"
+  if options.training == false then return input end
+  local shape = noise_shape(input, options, name)
+  local positive = tf.maximum(graph, input, tf.constant(graph, 0,
+    name .. "/zero", dtype), name .. "/positive", dtype)
+  local standard_deviation = tf.sqrt(graph, positive,
+    name .. "/standard_deviation", dtype)
+  local noise = tf.random_normal(graph, shape, name .. "/noise", dtype,
+    options.seed)
+  noise = tf.mul(graph, noise, standard_deviation, name .. "/scaled_noise",
+    dtype)
+  return tf.add(graph, input, noise, name .. "/output", dtype)
+end
+
+Image.PoissonNoise = Image.poisson_noise
+
+function Image.contrast_stretch(graph, input, options)
+  options = options or {}
+  local name = options.name or "contrast_stretch"
+  local dtype = options.dtype or input.dtype or "float32"
+  local epsilon = options.epsilon or 1e-7
+  local rank = (type(options.input_shape) == "table" and
+    #options.input_shape) or (type(input.shape) == "table" and #input.shape) or
+    4
+  local axes = rank == 4 and { 1, 2 } or { 0, 1 }
+  local minimum = tf.reduce_min(graph, input, axes, name .. "/minimum", dtype,
+    true)
+  local maximum = tf.reduce_max(graph, input, axes, name .. "/maximum", dtype,
+    true)
+  local range = tf.add(graph, tf.sub(graph, maximum, minimum,
+    name .. "/range", dtype), tf.constant(graph, epsilon,
+    name .. "/epsilon", dtype), name .. "/safe_range", dtype)
+  local shifted = tf.sub(graph, input, minimum, name .. "/shifted", dtype)
+  return tf.div(graph, shifted, range, name .. "/output", dtype)
+end
+
+Image.ContrastStretch = Image.contrast_stretch
+
 return Image

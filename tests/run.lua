@@ -5308,6 +5308,71 @@ test("xyz_to_rgb reconstructs primary colors", function()
   assert_true(tfa.image.XYZToRGB == tfa.image.xyz_to_rgb)
 end)
 
+test("add_gaussian_noise is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "gaussian_noise_input", "float32")
+  local output = tfa.image.add_gaussian_noise(graph, input, 0.1,
+    { input_shape = { 1, 2, 2, 1 }, training = false,
+      name = "gaussian_noise" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "gaussian noise first")
+  near(values[1][2][2][1], 4, 1e-6, "gaussian noise last")
+  assert_true(tfa.image.AddGaussianNoise == tfa.image.add_gaussian_noise)
+end)
+
+test("salt_and_pepper_noise is identity for zero amount", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "salt_pepper_input", "float32")
+  local output = tfa.image.salt_and_pepper_noise(graph, input, 0,
+    { input_shape = { 1, 2, 2, 1 }, name = "salt_pepper" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "salt pepper first")
+  near(values[1][2][2][1], 4, 1e-6, "salt pepper last")
+  assert_true(tfa.image.SaltAndPepperNoise ==
+    tfa.image.salt_and_pepper_noise)
+end)
+
+test("speckle_noise is identity for zero stddev", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "speckle_input", "float32")
+  local output = tfa.image.speckle_noise(graph, input, 0,
+    { input_shape = { 1, 2, 2, 1 }, name = "speckle" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "speckle first")
+  near(values[1][2][2][1], 4, 1e-6, "speckle last")
+  assert_true(tfa.image.SpeckleNoise == tfa.image.speckle_noise)
+end)
+
+test("poisson_noise is identity in inference mode", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "poisson_noise_input", "float32")
+  local output = tfa.image.poisson_noise(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, training = false,
+      name = "poisson_noise" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "poisson noise first")
+  near(values[1][2][2][1], 4, 1e-6, "poisson noise last")
+  assert_true(tfa.image.PoissonNoise == tfa.image.poisson_noise)
+end)
+
+test("contrast_stretch scales values to the unit range", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "stretch_input")
+  local output = tfa.image.contrast_stretch(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, name = "stretch" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1][1][1], 0, 1e-6, "stretch minimum")
+  near(values[1][2][2][1], 1, 1e-6, "stretch maximum")
+  near(values[1][1][2][1], 1 / 3, 1e-6, "stretch middle")
+  assert_true(tfa.image.ContrastStretch == tfa.image.contrast_stretch)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5768,6 +5833,14 @@ test("new parity options reject invalid values", function()
     { axis = "x" })
   assert_true(not invalid_concat,
     "concatenate should reject non-integer axes")
+  local invalid_noise_stddev = pcall(tfa.image.add_gaussian_noise, graph,
+    input, -1)
+  assert_true(not invalid_noise_stddev,
+    "add_gaussian_noise should reject negative stddev")
+  local invalid_salt_pepper = pcall(tfa.image.salt_and_pepper_noise, graph,
+    input, 2)
+  assert_true(not invalid_salt_pepper,
+    "salt_and_pepper_noise should reject amount outside [0, 1]")
   local invalid_flatten = pcall(tfa.layers.flatten, graph, input)
   assert_true(not invalid_flatten,
     "flatten should require a static shape")

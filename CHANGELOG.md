@@ -73,7 +73,8 @@
 - exact transpose/quarter-turn and random 90-degree image rotations;
 - add, subtract, multiply, average, and concatenate merge layers;
 - YCbCr, YPbPr, and XYZ color-space conversions;
-- 305 graph-mode tests.
+- Gaussian, salt-and-pepper, speckle, and Poisson noise augmentation plus contrast stretching;
+- 310 graph-mode tests.
 
 ## 0.17.0
 
