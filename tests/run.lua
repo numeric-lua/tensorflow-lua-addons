@@ -5508,6 +5508,55 @@ test("alpha_dropout is identity in inference mode", function()
   assert_true(tfa.layers.AlphaDropout == tfa.layers.alpha_dropout)
 end)
 
+test("min_norm scales rows up to the minimum", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2 }, "min_norm_input")
+  local output = tfa.constraints.min_norm(graph, input, 1,
+    { axis = 1, name = "min_norm" })
+  local values = run(graph, { [input] = { { 0.3, 0.4 } } }, output)
+  near(values[1][1], 0.6, 1e-6, "min norm first")
+  near(values[1][2], 0.8, 1e-6, "min norm second")
+end)
+
+test("max_abs clips absolute values", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2 }, "max_abs_input")
+  local output = tfa.constraints.max_abs(graph, input, 2, { name = "max_abs" })
+  local values = run(graph, { [input] = { { 3, -4 } } }, output)
+  near(values[1][1], 2, 1e-6, "max abs positive")
+  near(values[1][2], -2, 1e-6, "max abs negative")
+end)
+
+test("non_pos clips positive values", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "non_pos_input")
+  local output = tfa.constraints.non_pos(graph, input, { name = "non_pos" })
+  local values = run(graph, { [input] = { -2, 3 } }, output)
+  near(values[1], -2, 1e-6, "non pos negative")
+  near(values[2], 0, 1e-6, "non pos positive")
+end)
+
+test("clip bounds weights to an interval", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "clip_input")
+  local output = tfa.constraints.clip(graph, input, -1, 1,
+    { name = "clip" })
+  local values = run(graph, { [input] = { -3, 2 } }, output)
+  near(values[1], -1, 1e-6, "clip low")
+  near(values[2], 1, 1e-6, "clip high")
+end)
+
+test("project_l2_ball projects norms onto a radius", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2 },
+    "project_ball_input")
+  local output = tfa.constraints.project_l2_ball(graph, input, 2,
+    { axis = 1, name = "project_ball" })
+  local values = run(graph, { [input] = { { 3, 4 } } }, output)
+  near(values[1][1], 1.2, 1e-6, "ball first")
+  near(values[1][2], 1.6, 1e-6, "ball second")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -5984,6 +6033,13 @@ test("new parity options reject invalid values", function()
     { rate = 1 })
   assert_true(not invalid_alpha_rate,
     "alpha_dropout should reject rate one")
+  local invalid_clip = pcall(tfa.constraints.clip, graph, input, 2, 1)
+  assert_true(not invalid_clip,
+    "clip should reject inverted bounds")
+  local invalid_ball = pcall(tfa.constraints.project_l2_ball, graph, input,
+    -1)
+  assert_true(not invalid_ball,
+    "project_l2_ball should reject negative radii")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

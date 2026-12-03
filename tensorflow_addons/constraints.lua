@@ -92,4 +92,65 @@ function Constraints.radial(graph, input, options)
   return tf.div(graph, input, norm, name .. "/output", dtype)
 end
 
+function Constraints.min_norm(graph, input, min_value, options)
+  options = options or {}
+  local name = options.name or "min_norm"
+  local dtype = options.dtype or input.dtype or "float32"
+  min_value = validate_bound(min_value or 1, name .. " min_value")
+  local norm = row_norm(graph, input, axes(options.axis), name, dtype)
+  norm = tf.maximum(graph, norm, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_norm", dtype)
+  local factor = tf.maximum(graph, tf.constant(graph, 1, name .. "/one",
+    dtype), tf.div(graph, tf.constant(graph, min_value, name .. "/minimum",
+    dtype), norm, name .. "/ratio", dtype), name .. "/factor", dtype)
+  return tf.mul(graph, input, factor, name .. "/output", dtype)
+end
+
+function Constraints.max_abs(graph, input, max_value, options)
+  options = options or {}
+  local name = options.name or "max_abs"
+  local dtype = options.dtype or input.dtype or "float32"
+  max_value = validate_bound(max_value or 1, name .. " max_value")
+  local bound = tf.constant(graph, max_value, name .. "/maximum", dtype)
+  local negative = tf.mul(graph, bound, tf.constant(graph, -1,
+    name .. "/negative_one", dtype), name .. "/negative_bound", dtype)
+  local clipped = tf.maximum(graph, input, negative, name .. "/clipped_low",
+    dtype)
+  return tf.minimum(graph, clipped, bound, name .. "/output", dtype)
+end
+
+function Constraints.non_pos(graph, input, options)
+  options = options or {}
+  local name = options.name or "non_pos"
+  local dtype = options.dtype or input.dtype or "float32"
+  return tf.minimum(graph, input, tf.constant(graph, 0, name .. "/zero",
+    dtype), name .. "/output", dtype)
+end
+
+function Constraints.clip(graph, input, minimum, maximum, options)
+  options = options or {}
+  local name = options.name or "clip"
+  local dtype = options.dtype or input.dtype or "float32"
+  if type(minimum) ~= "number" or type(maximum) ~= "number" or
+      minimum > maximum then
+    error(name .. " requires numeric bounds with minimum <= maximum", 3)
+  end
+  return tf.clip_by_value(graph, input, minimum, maximum, name .. "/output",
+    dtype)
+end
+
+function Constraints.project_l2_ball(graph, input, radius, options)
+  options = options or {}
+  local name = options.name or "project_l2_ball"
+  local dtype = options.dtype or input.dtype or "float32"
+  radius = validate_bound(radius or 1, name .. " radius")
+  local norm = row_norm(graph, input, axes(options.axis), name, dtype)
+  norm = tf.maximum(graph, norm, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_norm", dtype)
+  local factor = tf.minimum(graph, tf.constant(graph, 1, name .. "/one",
+    dtype), tf.div(graph, tf.constant(graph, radius, name .. "/radius", dtype),
+    norm, name .. "/ratio", dtype), name .. "/factor", dtype)
+  return tf.mul(graph, input, factor, name .. "/output", dtype)
+end
+
 return Constraints
