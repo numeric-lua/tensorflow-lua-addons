@@ -6247,6 +6247,66 @@ test("mean_gamma_deviance measures relative error", function()
     tfa.metrics.mean_gamma_deviance)
 end)
 
+test("mse metric measures image error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "image_mse_labels", "float32")
+  local predictions = tf.constant(graph, { 0.5, 0.5 },
+    "image_mse_predictions", "float32")
+  local output = tfa.metrics.mse(graph, labels, predictions,
+    { name = "image_mse_metric" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "image MSE metric")
+  assert_true(tfa.metrics.MSE == tfa.metrics.mse)
+end)
+
+test("psnr metric measures peak signal-to-noise ratio", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "image_psnr_labels", "float32")
+  local predictions = tf.constant(graph, { 0.5, 0.5 },
+    "image_psnr_predictions", "float32")
+  local output = tfa.metrics.psnr(graph, labels, predictions,
+    { name = "image_psnr_metric" })
+  local value = run(graph, {}, output)
+  near(value, 20 * math.log(2) / math.log(10), 1e-6, "image PSNR metric")
+  assert_true(tfa.metrics.PSNR == tfa.metrics.psnr)
+end)
+
+test("ssim metric measures structural similarity", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "image_ssim_labels", "float32")
+  local predictions = tf.constant(graph, { 0, 1 },
+    "image_ssim_predictions", "float32")
+  local output = tfa.metrics.ssim(graph, labels, predictions,
+    { name = "image_ssim_metric" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "image SSIM metric")
+  assert_true(tfa.metrics.SSIM == tfa.metrics.ssim)
+end)
+
+test("uqi metric measures universal quality", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "image_uqi_labels", "float32")
+  local predictions = tf.constant(graph, { 0, 1 },
+    "image_uqi_predictions", "float32")
+  local output = tfa.metrics.uqi(graph, labels, predictions,
+    { name = "image_uqi_metric" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "image UQI metric")
+  assert_true(tfa.metrics.UQI == tfa.metrics.uqi)
+end)
+
+test("ncc metric measures normalized correlation", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "image_ncc_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 0 },
+    "image_ncc_predictions", "float32")
+  local output = tfa.metrics.ncc(graph, labels, predictions,
+    { name = "image_ncc_metric" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "image NCC metric")
+  assert_true(tfa.metrics.NCC == tfa.metrics.ncc)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

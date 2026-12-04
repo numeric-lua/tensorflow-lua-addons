@@ -87,7 +87,8 @@
 - global average/max pooling for 1D and 3D tensors plus rank-generic variants;
 - image quality metrics for MSE, PSNR, SSIM, UQI, and NCC;
 - max/median error, explained variance, and Poisson/gamma deviance metrics;
-- 375 graph-mode tests.
+- image-quality MSE/PSNR/SSIM/UQI/NCC metrics;
+- 380 graph-mode tests.
 
 ## 0.17.0
 

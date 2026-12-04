@@ -1,6 +1,7 @@
 local tf = require("tensorflow")
 local Ops = require("tensorflow_addons.ops")
 local Losses = require("tensorflow_addons.losses")
+local Image = require("tensorflow_addons.image")
 
 local Metrics = {}
 
@@ -1818,5 +1819,35 @@ function Metrics.mean_gamma_deviance(graph, labels, predictions, options)
 end
 
 Metrics.MeanGammaDeviance = Metrics.mean_gamma_deviance
+
+function Metrics.mse(graph, labels, predictions, options)
+  return Image.mse(graph, labels, predictions, options)
+end
+
+Metrics.MSE = Metrics.mse
+
+function Metrics.psnr(graph, labels, predictions, options)
+  return Image.psnr(graph, labels, predictions, options)
+end
+
+Metrics.PSNR = Metrics.psnr
+
+function Metrics.ssim(graph, labels, predictions, options)
+  return Image.ssim(graph, labels, predictions, options)
+end
+
+Metrics.SSIM = Metrics.ssim
+
+function Metrics.uqi(graph, labels, predictions, options)
+  return Image.uqi(graph, labels, predictions, options)
+end
+
+Metrics.UQI = Metrics.uqi
+
+function Metrics.ncc(graph, labels, predictions, options)
+  return Image.ncc(graph, labels, predictions, options)
+end
+
+Metrics.NCC = Metrics.ncc
 
 return Metrics
