@@ -263,6 +263,8 @@ local tags, best = tfa.text.crf_decode(graph, emissions, transition,
   lengths, { input_shape = { 2, 8, 5 } })
 local mask = tfa.text.sequence_mask(graph, lengths, 8)
 local stretched = tfa.image.contrast_stretch(graph, image)
+local quality = tfa.image.ssim(graph, image, reference,
+  { max_value = 1.0 })
 local sharpened = tfa.image.sharpness(graph, image, 0.5)
 local mixed = tfa.image.blend(graph, image, other_image, 0.5)
 local conditional = tfa.optimizers.ConditionalGradient(graph, loss, { weight },
@@ -1072,6 +1074,11 @@ the resolved `sync_period`/`slow_step_size`.
 - `speckle_noise`
 - `poisson_noise`
 - `contrast_stretch`
+- `mse`
+- `psnr`
+- `ssim`
+- `uqi`
+- `ncc`
 
 `adjust_saturation(graph, image, saturation, name)` scales HSV saturation,
 following `tf.image.adjust_saturation`: `0` produces grayscale and `1`
@@ -1122,7 +1129,8 @@ turns. `rgb_to_ycbcr`/`ycbcr_to_rgb`, `rgb_to_ypbpr`, and
 `rgb_to_xyz`/`xyz_to_rgb` provide additional color-space conversions.
 `add_gaussian_noise`, `salt_and_pepper_noise`, `speckle_noise`, and
 `poisson_noise` provide noise augmentation; `contrast_stretch` rescales each
-image to `[0, 1]`. Their capitalized aliases are available.
+image to `[0, 1]`. `mse`, `psnr`, `ssim`, `uqi`, and `ncc` expose image
+quality metrics. Their capitalized aliases are available.
 
 `equalize(graph, image, options)` performs per-channel histogram equalization
 for static rank-3 HWC or rank-4 NHWC images, following `tfa.image.equalize`.
@@ -1324,7 +1332,7 @@ capitalized aliases are available.
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |
 | Other layers | `poisson`, `quantization`, `maxout`, `tlu`, `polynomial_crossing`, `sparsemax`, `adaptive_average_pooling_1d`, `adaptive_max_pooling_1d`, `adaptive_average_pooling_2d`, `adaptive_max_pooling_2d`, `adaptive_average_pooling_3d`, `adaptive_max_pooling_3d`, `netvlad`, `max_unpooling_2d`, `snake`, `gelu`, `spatial_pyramid_pooling_2d`, `esn`, `multi_head_attention`, `noisy_dense`, `stochastic_depth`, `gaussian_noise`, `gaussian_dropout`, `dropout`, `activity_regularization`, `rescaling`, `max_pool2d`, `avg_pool2d`, `global_avg_pool2d`, `global_max_pool2d`, `flatten`, `permute`, `repeat_vector`, `reshape`, `up_sampling2d`, `zero_padding2d`, `add`, `subtract`, `multiply`, `average`, `concatenate`, `spatial_dropout`, `spatial_dropout1d`, `spatial_dropout2d`, `spatial_dropout3d`, `alpha_dropout`, `center_crop`, `random_crop`, `random_flip`, `resizing`, `random_rotation`, `random_brightness`, `random_contrast`, `random_saturation`, `random_hue`, `random_translation`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `crf`, `max_pool1d`, `avg_pool1d`, `max_pool3d`, `avg_pool3d`, `global_avg_pool3d`, `cropping1d`, `cropping2d`, `cropping3d`, `zero_padding1d`, `zero_padding3d`, `global_avg_pool1d`, `global_max_pool1d`, `global_max_pool3d`, `global_avg_pool`, `global_max_pool` | further layers |
 | Optimizers | `LAMB`, `NovoGrad`, `LazyAdam`, `Yogi`, `AdamW`, `SGDW` (with momentum), `RectifiedAdam`, `Adam`, `Nadam`, `Adagrad`, `Adadelta`, `Momentum`, `CenteredRMSprop`, `ProximalAdagrad`, `Ftrl`, `AMSGrad`, `Lion`, `Adamax`, `RMSprop`, `ConditionalGradient` (Frobenius/nuclear), `MovingAverage`, `Lookahead`, `WeightDecay`, `clip_by_norm`, `clip_by_global_norm`, `exponential_moving_average`, `gradient_accumulation`, `apply_gradients` | further optimizer wrappers |
-| Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq`, `random_flip_left_right`, `random_flip_up_down`, `random_rotate`, `random_translate`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `random_posterize`, `random_equalize`, `box_blur`, `sharpen`, `emboss`, `edge_detect`, `motion_blur`, `dilate2d`, `erode2d`, `morphological_gradient`, `threshold`, `invert`, `transpose_image`, `rotate90`, `rotate180`, `rotate270`, `random_rotate90`, `rgb_to_ycbcr`, `ycbcr_to_rgb`, `rgb_to_ypbpr`, `rgb_to_xyz`, `xyz_to_rgb`, `add_gaussian_noise`, `salt_and_pepper_noise`, `speckle_noise`, `poisson_noise`, `contrast_stretch` | further warps and color transforms |
+| Image | horizontal/vertical flips, brightness, contrast, saturation/hue, random color/crop augmentation, HSV-in-YIQ, gamma, RGB/HSV/YUV/YIQ/grayscale conversion, histogram equalization, nearest/bilinear/bicubic/area resize, `crop_and_resize`, bounding-box pad/crop/resize, `central_crop`, `sharpness`, `blend`, `dense_image_warp`, `gaussian_filter2d`, `median_filter2d`, `mean_filter2d`, `sobel_edges`, `transform`, `compose_transforms`, `angles_to_projective_transforms`, `translations_to_projective_transforms`, `flat_transforms_to_matrices`, `matrices_to_flat_transforms`, `shear_x`, `shear_y`, `translate`, `rotate`, `cutout`, `random_cutout`, `random_hsv_in_yiq`, `random_flip_left_right`, `random_flip_up_down`, `random_rotate`, `random_translate`, `random_shear`, `random_gamma`, `random_invert`, `random_solarize`, `random_posterize`, `random_equalize`, `box_blur`, `sharpen`, `emboss`, `edge_detect`, `motion_blur`, `dilate2d`, `erode2d`, `morphological_gradient`, `threshold`, `invert`, `transpose_image`, `rotate90`, `rotate180`, `rotate270`, `random_rotate90`, `rgb_to_ycbcr`, `ycbcr_to_rgb`, `rgb_to_ypbpr`, `rgb_to_xyz`, `xyz_to_rgb`, `add_gaussian_noise`, `salt_and_pepper_noise`, `speckle_noise`, `poisson_noise`, `contrast_stretch`, `mse`, `psnr`, `ssim`, `uqi`, `ncc` | further warps and color transforms |
 | Callbacks | `TimeStopping`, `TerminateOnNaN`, `BackupAndRestore`, `CSVLogger`, `TQDMProgressBar`, `EarlyStopping`, `History`, `ModelCheckpoint`, `LambdaCallback`, `ProgbarLogger` | further progress reporting |
 | RNN/text/seq2seq | CRF scores, log-likelihood/log-norm, Viterbi/constrained decode, sequence mask/reverse, and padding | further text and sequence-to-sequence addons |
 

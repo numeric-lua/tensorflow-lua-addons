@@ -2923,4 +2923,157 @@ end
 
 Image.ContrastStretch = Image.contrast_stretch
 
+local function quality_values(graph, first, second, name, dtype)
+  first = tf.cast(graph, first, first.dtype or dtype, dtype,
+    name .. "/first")
+  second = tf.cast(graph, second, second.dtype or dtype, dtype,
+    name .. "/second")
+  return first, second
+end
+
+local function flatten_quality(graph, input, name, dtype)
+  return tf.reshape(graph, input, { -1 }, name, dtype)
+end
+
+function Image.mse(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "mse"
+  local dtype = options.dtype or "float32"
+  first, second = quality_values(graph, first, second, name, dtype)
+  local difference = tf.sub(graph, first, second, name .. "/difference",
+    dtype)
+  local squared = tf.square(graph, difference, name .. "/squared", dtype)
+  local flat = flatten_quality(graph, squared, name .. "/flat", dtype)
+  return tf.reduce_mean(graph, flat, { 0 }, name .. "/mse", dtype, false)
+end
+
+Image.MSE = Image.mse
+
+function Image.psnr(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "psnr"
+  local dtype = options.dtype or "float32"
+  local max_value = options.max_value or 1
+  if type(max_value) ~= "number" or max_value <= 0 or max_value == math.huge then
+    error(name .. " max_value must be finite and positive", 3)
+  end
+  local error_value = Image.mse(graph, first, second, { name = name .. "/mse",
+    dtype = dtype })
+  local safe = tf.maximum(graph, error_value, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_error", dtype)
+  local ratio = tf.div(graph, tf.constant(graph, max_value, name .. "/maximum",
+    dtype), tf.sqrt(graph, safe, name .. "/rmse", dtype), name .. "/ratio",
+    dtype)
+  local logarithm = tf.log(graph, ratio, name .. "/log", dtype)
+  return tf.mul(graph, logarithm, tf.constant(graph,
+    20 / math.log(10), name .. "/scale", dtype), name .. "/psnr", dtype)
+end
+
+Image.PSNR = Image.psnr
+
+local function ssim_values(graph, first, second, name, dtype, max_value)
+  local flat_first = flatten_quality(graph, first, name .. "/first_flat", dtype)
+  local flat_second = flatten_quality(graph, second, name .. "/second_flat",
+    dtype)
+  local mean_first = tf.reduce_mean(graph, flat_first, { 0 },
+    name .. "/mean_first", dtype, false)
+  local mean_second = tf.reduce_mean(graph, flat_second, { 0 },
+    name .. "/mean_second", dtype, false)
+  local centered_first = tf.sub(graph, flat_first, mean_first,
+    name .. "/centered_first", dtype)
+  local centered_second = tf.sub(graph, flat_second, mean_second,
+    name .. "/centered_second", dtype)
+  local variance_first = tf.reduce_mean(graph, tf.square(graph,
+    centered_first, name .. "/variance_first_squared", dtype), { 0 },
+    name .. "/variance_first", dtype, false)
+  local variance_second = tf.reduce_mean(graph, tf.square(graph,
+    centered_second, name .. "/variance_second_squared", dtype), { 0 },
+    name .. "/variance_second", dtype, false)
+  local covariance = tf.reduce_mean(graph, tf.mul(graph, centered_first,
+    centered_second, name .. "/covariance_product", dtype), { 0 },
+    name .. "/covariance", dtype, false)
+  local c1 = tf.constant(graph, (0.01 * max_value) ^ 2, name .. "/c1", dtype)
+  local c2 = tf.constant(graph, (0.03 * max_value) ^ 2, name .. "/c2", dtype)
+  local numerator = tf.mul(graph, tf.add(graph, tf.mul(graph,
+    tf.constant(graph, 2, name .. "/two", dtype), tf.mul(graph, mean_first,
+      mean_second, name .. "/means_product", dtype), name .. "/two_means",
+    dtype), c1, name .. "/numerator_first", dtype), tf.add(graph,
+    tf.mul(graph, tf.constant(graph, 2, name .. "/two_covariance", dtype),
+      covariance, name .. "/two_covariance_value", dtype), c2,
+    name .. "/numerator_second", dtype), name .. "/numerator", dtype)
+  local denominator = tf.mul(graph, tf.add(graph, tf.add(graph,
+    tf.square(graph, mean_first, name .. "/mean_first_squared", dtype),
+    tf.square(graph, mean_second, name .. "/mean_second_squared", dtype),
+    name .. "/means_squared_sum", dtype), c1, name .. "/denominator_first",
+    dtype), tf.add(graph, tf.add(graph, variance_first, variance_second,
+    name .. "/variances_sum", dtype), c2, name .. "/denominator_second", dtype),
+    name .. "/denominator", dtype)
+  return tf.div(graph, numerator, denominator, name .. "/ssim", dtype),
+    mean_first, mean_second, variance_first, variance_second, covariance
+end
+
+function Image.ssim(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "ssim"
+  local dtype = options.dtype or "float32"
+  local max_value = options.max_value or 1
+  if type(max_value) ~= "number" or max_value <= 0 or max_value == math.huge then
+    error(name .. " max_value must be finite and positive", 3)
+  end
+  first, second = quality_values(graph, first, second, name, dtype)
+  return (ssim_values(graph, first, second, name, dtype, max_value))
+end
+
+Image.SSIM = Image.ssim
+
+function Image.uqi(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "uqi"
+  local dtype = options.dtype or "float32"
+  local max_value = options.max_value or 1
+  first, second = quality_values(graph, first, second, name, dtype)
+  local _, mean_first, mean_second, variance_first, variance_second,
+    covariance = ssim_values(graph, first, second, name .. "/components", dtype,
+      max_value)
+  local numerator = tf.mul(graph, tf.constant(graph, 4, name .. "/four",
+    dtype), tf.mul(graph, covariance, tf.mul(graph, mean_first, mean_second,
+      name .. "/means", dtype), name .. "/covariance_means", dtype),
+    name .. "/numerator", dtype)
+  local denominator = tf.mul(graph, tf.add(graph, variance_first,
+    variance_second, name .. "/variances", dtype), tf.add(graph,
+    tf.square(graph, mean_first, name .. "/first_squared", dtype),
+    tf.square(graph, mean_second, name .. "/second_squared", dtype),
+    name .. "/means_squared", dtype), name .. "/denominator", dtype)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_denominator", dtype)
+  return tf.div(graph, numerator, denominator, name .. "/uqi", dtype)
+end
+
+Image.UQI = Image.uqi
+
+function Image.ncc(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "ncc"
+  local dtype = options.dtype or "float32"
+  first, second = quality_values(graph, first, second, name, dtype)
+  local flat_first = flatten_quality(graph, first, name .. "/first_flat", dtype)
+  local flat_second = flatten_quality(graph, second, name .. "/second_flat",
+    dtype)
+  local product = tf.reduce_sum(graph, tf.mul(graph, flat_first, flat_second,
+    name .. "/product", dtype), { 0 }, name .. "/dot", dtype, false)
+  local first_energy = tf.reduce_sum(graph, tf.square(graph, flat_first,
+    name .. "/first_squared", dtype), { 0 }, name .. "/first_energy", dtype,
+    false)
+  local second_energy = tf.reduce_sum(graph, tf.square(graph, flat_second,
+    name .. "/second_squared", dtype), { 0 }, name .. "/second_energy", dtype,
+    false)
+  local denominator = tf.sqrt(graph, tf.mul(graph, first_energy, second_energy,
+    name .. "/energy_product", dtype), name .. "/denominator", dtype)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_denominator", dtype)
+  return tf.div(graph, product, denominator, name .. "/ncc", dtype)
+end
+
+Image.NCC = Image.ncc
+
 return Image

@@ -85,7 +85,8 @@
 - 1D/2D/3D cropping and 1D/3D zero-padding layers;
 - gradient clipping, EMA, accumulation, and apply-gradients utilities;
 - global average/max pooling for 1D and 3D tensors plus rank-generic variants;
-- 365 graph-mode tests.
+- image quality metrics for MSE, PSNR, SSIM, UQI, and NCC;
+- 370 graph-mode tests.
 
 ## 0.17.0
 
