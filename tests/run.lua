@@ -5905,6 +5905,92 @@ test("global_avg_pool3d averages the volume", function()
   assert_true(tfa.layers.GlobalAvgPool3D == tfa.layers.global_avg_pool3d)
 end)
 
+local function volume_3x3x3()
+  local volume, value = {}, 1
+  for depth = 1, 3 do
+    volume[depth] = {}
+    for row = 1, 3 do
+      volume[depth][row] = {}
+      for column = 1, 3 do
+        volume[depth][row][column] = { value }
+        value = value + 1
+      end
+    end
+  end
+  return volume
+end
+
+test("cropping1d trims sequence borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 1 },
+    "cropping1d_input")
+  local output = tfa.layers.cropping1d(graph, input, 1,
+    { input_shape = { 1, 5, 1 }, name = "cropping1d" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 }, { 4 },
+    { 5 } } } }, output)
+  assert_eq(#values[1], 3)
+  near(values[1][1][1], 2, 1e-6, "cropping1d first")
+  near(values[1][3][1], 4, 1e-6, "cropping1d last")
+  assert_true(tfa.layers.Cropping1D == tfa.layers.cropping1d)
+end)
+
+test("cropping2d trims image borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 1 },
+    "cropping2d_input")
+  local output = tfa.layers.cropping2d(graph, input, 1,
+    { input_shape = { 1, 3, 3, 1 }, name = "cropping2d" })
+  local values = run(graph, { [input] = { {
+    { { 1 }, { 2 }, { 3 } },
+    { { 4 }, { 5 }, { 6 } },
+    { { 7 }, { 8 }, { 9 } },
+  } } }, output)
+  assert_eq(#values[1], 1)
+  near(values[1][1][1][1], 5, 1e-6, "cropping2d center")
+  assert_true(tfa.layers.Cropping2D == tfa.layers.cropping2d)
+end)
+
+test("cropping3d trims volumetric borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 3, 3, 1 },
+    "cropping3d_input")
+  local output = tfa.layers.cropping3d(graph, input, 1,
+    { input_shape = { 1, 3, 3, 3, 1 }, name = "cropping3d" })
+  local values = run(graph, { [input] = { volume_3x3x3() } }, output)
+  assert_eq(#values[1], 1)
+  near(values[1][1][1][1][1], 14, 1e-6, "cropping3d center")
+  assert_true(tfa.layers.Cropping3D == tfa.layers.cropping3d)
+end)
+
+test("zero_padding1d pads sequence borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 5, 1 },
+    "zero_padding1d_input")
+  local output = tfa.layers.zero_padding1d(graph, input, 1,
+    { input_shape = { 1, 5, 1 }, name = "zero_padding1d" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 }, { 4 },
+    { 5 } } } }, output)
+  assert_eq(#values[1], 7)
+  near(values[1][1][1], 0, 1e-6, "zero padding1d border")
+  near(values[1][2][1], 1, 1e-6, "zero padding1d first")
+  assert_true(tfa.layers.ZeroPadding1D == tfa.layers.zero_padding1d)
+end)
+
+test("zero_padding3d pads volumetric borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 1, 1, 1, 1 },
+    "zero_padding3d_input")
+  local output = tfa.layers.zero_padding3d(graph, input, 1,
+    { input_shape = { 1, 1, 1, 1, 1 }, name = "zero_padding3d" })
+  local values = run(graph, { [input] = { { { { { 1 } } } } } }, output)
+  assert_eq(#values[1], 3)
+  assert_eq(#values[1][1], 3)
+  assert_eq(#values[1][1][1], 3)
+  near(values[1][1][1][1][1], 0, 1e-6, "zero padding3d border")
+  near(values[1][2][2][2][1], 1, 1e-6, "zero padding3d center")
+  assert_true(tfa.layers.ZeroPadding3D == tfa.layers.zero_padding3d)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6419,6 +6505,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 2, 2, 2, 1 } })
   assert_true(not invalid_pool3d,
     "avg_pool3d should require three pool dimensions")
+  local invalid_cropping = pcall(tfa.layers.cropping1d, graph, input, 5,
+    { input_shape = { 1, 3, 1 } })
+  assert_true(not invalid_cropping,
+    "cropping1d should reject crops larger than the axis")
+  local invalid_padding1d = pcall(tfa.layers.zero_padding1d, graph, input, -1,
+    { input_shape = { 1, 3, 1 } })
+  assert_true(not invalid_padding1d,
+    "zero_padding1d should reject negative padding")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

@@ -2747,4 +2747,134 @@ end
 
 Layers.GlobalAvgPool3D = Layers.global_avg_pool3d
 
+local function crop_pairs(value, rank, name)
+  local pairs = {}
+  if type(value) == "number" then
+    for index = 1, rank do pairs[index] = { value, value } end
+    return pairs
+  end
+  if type(value) ~= "table" or #value ~= rank then
+    error(name .. " cropping must be a number or one entry per spatial axis", 3)
+  end
+  for index = 1, rank do
+    local entry = value[index]
+    if type(entry) == "number" then
+      pairs[index] = { entry, entry }
+    elseif type(entry) == "table" and #entry == 2 then
+      pairs[index] = { entry[1], entry[2] }
+    else
+      error(name .. " cropping entries must be numbers or pairs", 3)
+    end
+    for _, amount in ipairs(pairs[index]) do
+      if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 0 then
+        error(name .. " cropping amounts must be non-negative integers", 3)
+      end
+    end
+  end
+  return pairs
+end
+
+local function crop_spatial(graph, input, cropping, rank, options)
+  local name = options.name or "cropping"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= rank + 2 then
+    error(name .. " requires a rank-" .. (rank + 2) .. " input", 3)
+  end
+  local pairs = crop_pairs(cropping, rank, name)
+  local begin_values, size_values = { 0 }, { shape[1] }
+  for axis = 1, rank do
+    begin_values[#begin_values + 1] = pairs[axis][1]
+    local size = shape[axis + 1] - pairs[axis][1] - pairs[axis][2]
+    if size < 1 then
+      error(name .. " cropping removes the entire spatial axis", 3)
+    end
+    size_values[#size_values + 1] = size
+  end
+  begin_values[#begin_values + 1] = 0
+  size_values[#size_values + 1] = shape[#shape]
+  return tf.slice(graph, input, begin_values, size_values, name, dtype)
+end
+
+function Layers.cropping1d(graph, input, cropping, options)
+  options = options or {}
+  options.name = options.name or "cropping1d"
+  return crop_spatial(graph, input, cropping, 1, options)
+end
+
+Layers.Cropping1D = Layers.cropping1d
+
+function Layers.cropping2d(graph, input, cropping, options)
+  options = options or {}
+  options.name = options.name or "cropping2d"
+  return crop_spatial(graph, input, cropping, 2, options)
+end
+
+Layers.Cropping2D = Layers.cropping2d
+
+function Layers.cropping3d(graph, input, cropping, options)
+  options = options or {}
+  options.name = options.name or "cropping3d"
+  return crop_spatial(graph, input, cropping, 3, options)
+end
+
+Layers.Cropping3D = Layers.cropping3d
+
+local function padding_pairs(value, rank, name)
+  local pairs = {}
+  if type(value) == "number" then
+    for index = 1, rank do pairs[index] = { value, value } end
+    return pairs
+  end
+  if type(value) ~= "table" or #value ~= rank then
+    error(name .. " padding must be a number or one entry per spatial axis", 3)
+  end
+  for index = 1, rank do
+    local entry = value[index]
+    if type(entry) == "number" then
+      pairs[index] = { entry, entry }
+    elseif type(entry) == "table" and #entry == 2 then
+      pairs[index] = { entry[1], entry[2] }
+    else
+      error(name .. " padding entries must be numbers or pairs", 3)
+    end
+    for _, amount in ipairs(pairs[index]) do
+      if type(amount) ~= "number" or amount % 1 ~= 0 or amount < 0 then
+        error(name .. " padding amounts must be non-negative integers", 3)
+      end
+    end
+  end
+  return pairs
+end
+
+local function pad_spatial(graph, input, padding, rank, options)
+  local name = options.name or "zero_padding"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= rank + 2 then
+    error(name .. " requires a rank-" .. (rank + 2) .. " input", 3)
+  end
+  local pairs = padding_pairs(padding, rank, name)
+  local paddings = { { 0, 0 } }
+  for axis = 1, rank do paddings[#paddings + 1] = pairs[axis] end
+  paddings[#paddings + 1] = { 0, 0 }
+  return tf.pad(graph, input, paddings, "CONSTANT", name, dtype)
+end
+
+function Layers.zero_padding1d(graph, input, padding, options)
+  options = options or {}
+  options.name = options.name or "zero_padding1d"
+  return pad_spatial(graph, input, padding, 1, options)
+end
+
+Layers.ZeroPadding1D = Layers.zero_padding1d
+
+function Layers.zero_padding3d(graph, input, padding, options)
+  options = options or {}
+  options.name = options.name or "zero_padding3d"
+  return pad_spatial(graph, input, padding, 3, options)
+end
+
+Layers.ZeroPadding3D = Layers.zero_padding3d
+
 return Layers
