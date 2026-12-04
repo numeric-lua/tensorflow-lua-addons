@@ -2935,4 +2935,170 @@ end
 
 Layers.GlobalMaxPool = Layers.global_max_pool
 
+local function activation_output(graph, input, activation, name, dtype)
+  if activation == nil or activation == "linear" then return input end
+  local Activations = require("tensorflow_addons.activations")
+  if activation == "gelu" then
+    return Activations.gelu(graph, input, name, dtype)
+  elseif activation == "swish" then
+    return Activations.swish(graph, input, name, dtype)
+  elseif activation == "mish" then
+    return Activations.mish(graph, input, name, dtype)
+  elseif activation == "relu" then
+    return tf.nn.relu(graph, input, name, dtype)
+  elseif activation == "sigmoid" then
+    return tf.nn.sigmoid(graph, input, name, dtype)
+  elseif activation == "tanh" then
+    return tf.nn.tanh(graph, input, name, dtype)
+  end
+  error(name .. " unsupported activation " .. tostring(activation), 3)
+end
+
+function Layers.dense(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "dense"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 2 then
+    error(name .. " requires a rank-2 input", 3)
+  end
+  if type(units) ~= "number" or units % 1 ~= 0 or units < 1 then
+    error(name .. " units must be a positive integer", 3)
+  end
+  local bound = 1 / math.sqrt(shape[2])
+  local kernel = tf.variable(graph, random_array({ shape[2], units }, bound),
+    name .. "/kernel", { dtype = dtype })
+  local variables = { kernel }
+  local initializers = { kernel.initializer }
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ units }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+  end
+  local output = tf.matmul(graph, input, kernel.read, name .. "/projected",
+    dtype)
+  if bias ~= nil then
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = kernel, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Dense = Layers.dense
+
+function Layers.embedding(graph, input, input_dim, output_dim, options)
+  options = options or {}
+  local name = options.name or "embedding"
+  local dtype = options.dtype or "float32"
+  if type(input_dim) ~= "number" or input_dim % 1 ~= 0 or input_dim < 1 or
+      type(output_dim) ~= "number" or output_dim % 1 ~= 0 or output_dim < 1 then
+    error(name .. " requires positive integer dimensions", 3)
+  end
+  local bound = 1 / math.sqrt(output_dim)
+  local weight = tf.variable(graph, random_array({ input_dim, output_dim },
+    bound), name .. "/embeddings", { dtype = dtype })
+  local ids = tf.cast(graph, input, input.dtype or "int32", "int32",
+    name .. "/ids")
+  local output = tf.gather(graph, weight.read, ids, 0, name .. "/output", dtype,
+    "int32")
+  return { output = output, embeddings = weight, variables = { weight },
+    initializers = { weight.initializer } }
+end
+
+Layers.Embedding = Layers.embedding
+
+function Layers.activation(graph, input, options)
+  options = options or {}
+  local name = options.name or "activation"
+  local dtype = options.dtype or input.dtype or "float32"
+  local activation = options.activation or "linear"
+  return activation_output(graph, input, activation, name, dtype)
+end
+
+Layers.Activation = Layers.activation
+
+function Layers.softmax(graph, input, options)
+  options = options or {}
+  local name = options.name or "softmax"
+  local dtype = options.dtype or input.dtype or "float32"
+  return tf.nn.softmax(graph, input, name, dtype)
+end
+
+Layers.Softmax = Layers.softmax
+
+function Layers.batch_normalization(graph, input, options)
+  options = options or {}
+  local name = options.name or "batch_normalization"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape < 2 then
+    error(name .. " requires rank >= 2", 3)
+  end
+  local channels = shape[#shape]
+  local axes = {}
+  for axis = 0, #shape - 2 do axes[#axes + 1] = axis end
+  local gamma = tf.variable(graph, filled({ channels }, 1),
+    name .. "/gamma", { dtype = dtype })
+  local beta = tf.variable(graph, filled({ channels }, 0),
+    name .. "/beta", { dtype = dtype })
+  local moving_mean = tf.variable(graph, filled({ channels }, 0),
+    name .. "/moving_mean", { dtype = dtype })
+  local moving_variance = tf.variable(graph, filled({ channels }, 1),
+    name .. "/moving_variance", { dtype = dtype })
+  local variables = { gamma, beta, moving_mean, moving_variance }
+  local initializers = { gamma.initializer, beta.initializer,
+    moving_mean.initializer, moving_variance.initializer }
+  local epsilon = options.epsilon or 1e-5
+  local mean, variance
+  if options.training == false then
+    mean = moving_mean.read
+    variance = moving_variance.read
+  else
+    mean = tf.reduce_mean(graph, input, axes, name .. "/batch_mean", dtype,
+      true)
+    local centered = tf.sub(graph, input, mean, name .. "/centered", dtype)
+    variance = tf.reduce_mean(graph, tf.square(graph, centered,
+      name .. "/squared", dtype), axes, name .. "/batch_variance", dtype, true)
+  end
+  local denominator = tf.sqrt(graph, tf.add(graph, variance,
+    tf.constant(graph, epsilon, name .. "/epsilon", dtype),
+    name .. "/variance_epsilon", dtype), name .. "/standard_deviation", dtype)
+  local normalized = tf.div(graph, tf.sub(graph, input, mean,
+    name .. "/normalized_difference", dtype), denominator,
+    name .. "/normalized", dtype)
+  local output = tf.add(graph, tf.mul(graph, normalized, gamma.read,
+    name .. "/scaled", dtype), beta.read, name .. "/output", dtype)
+  local updates = {}
+  if options.training ~= false then
+    local decay = options.momentum or 0.99
+    local batch_mean = tf.reduce_mean(graph, input, axes,
+      name .. "/moving_mean_value", dtype, false)
+    local batch_variance = tf.reduce_mean(graph, tf.square(graph, tf.sub(graph,
+      input, mean, name .. "/moving_centered", dtype),
+      name .. "/moving_squared", dtype), axes,
+      name .. "/moving_variance_value", dtype, false)
+    updates[1] = assign(graph, moving_mean.ref, tf.add(graph,
+      tf.mul(graph, moving_mean.read, tf.constant(graph, decay,
+        name .. "/decay", dtype), name .. "/mean_decay", dtype),
+      tf.mul(graph, batch_mean, tf.constant(graph, 1 - decay,
+        name .. "/one_minus_decay", dtype), name .. "/mean_value", dtype),
+      name .. "/mean_update", dtype), name .. "/mean_update_op", dtype)
+    updates[2] = assign(graph, moving_variance.ref, tf.add(graph,
+      tf.mul(graph, moving_variance.read, tf.constant(graph, decay,
+        name .. "/variance_decay", dtype), name .. "/variance_decay_value",
+      dtype), tf.mul(graph, batch_variance, tf.constant(graph, 1 - decay,
+        name .. "/variance_one_minus_decay", dtype),
+      name .. "/variance_value", dtype), name .. "/variance_update", dtype),
+      name .. "/variance_update_op", dtype)
+  end
+  return { output = output, variables = variables,
+    initializers = initializers, updates = updates }
+end
+
+Layers.BatchNormalization = Layers.batch_normalization
+
 return Layers

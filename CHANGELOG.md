@@ -88,7 +88,8 @@
 - image quality metrics for MSE, PSNR, SSIM, UQI, and NCC;
 - max/median error, explained variance, and Poisson/gamma deviance metrics;
 - image-quality MSE/PSNR/SSIM/UQI/NCC metrics;
-- 380 graph-mode tests.
+- dense, embedding, activation, softmax, and batch-normalization layers;
+- 385 graph-mode tests.
 
 ## 0.17.0
 

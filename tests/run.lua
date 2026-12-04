@@ -6307,6 +6307,72 @@ test("ncc metric measures normalized correlation", function()
   assert_true(tfa.metrics.NCC == tfa.metrics.ncc)
 end)
 
+test("dense layer projects rank-2 inputs", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2, 3 }, "dense_input")
+  local layer = tfa.layers.dense(graph, input, 2,
+    { input_shape = { 2, 3 }, name = "dense" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({ [input] = { { 1, 2, 3 }, { 4, 5, 6 } } },
+    { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "2,2")
+  assert_eq(#layer.variables, 2)
+  assert_eq(#layer.initializers, 2)
+  assert_true(tfa.layers.Dense == tfa.layers.dense)
+  session:close()
+end)
+
+test("embedding layer gathers embedding rows", function()
+  local graph = tf.Graph.new()
+  local ids = tf.constant(graph, { 0, 1 }, "embedding_ids", "int32")
+  local layer = tfa.layers.embedding(graph, ids, 3, 2,
+    { name = "embedding" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output, layer.embeddings.read })
+  assert_eq(table.concat(values[1]:shape(), ","), "2,2")
+  assert_eq(table.concat(values[2]:shape(), ","), "3,2")
+  assert_true(tfa.layers.Embedding == tfa.layers.embedding)
+  session:close()
+end)
+
+test("activation layer applies named functions", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "activation_input")
+  local output = tfa.layers.activation(graph, input,
+    { activation = "gelu", name = "activation_layer" })
+  local values = run(graph, { [input] = { -1, 0 } }, output)
+  near(values[2], 0, 1e-6, "activation zero")
+  assert_true(tfa.layers.Activation == tfa.layers.activation)
+end)
+
+test("softmax layer normalizes the last axis", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2 }, "softmax_input")
+  local output = tfa.layers.softmax(graph, input, { name = "softmax_layer" })
+  local values = run(graph, { [input] = { { 1, 1 } } }, output)
+  near(values[1][1], 0.5, 1e-6, "softmax first")
+  near(values[1][2], 0.5, 1e-6, "softmax second")
+  assert_true(tfa.layers.Softmax == tfa.layers.softmax)
+end)
+
+test("batch_normalization supports inference statistics", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2, 3 }, "batch_norm_input")
+  local layer = tfa.layers.batch_normalization(graph, input,
+    { input_shape = { 2, 3 }, training = false, name = "batch_norm" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({ [input] = { { 1, 2, 3 }, { 4, 5, 6 } } },
+    { layer.output })[1]:totable()
+  near(values[1][1], 1, 1e-4, "batch norm first")
+  near(values[2][3], 6, 1e-4, "batch norm last")
+  assert_true(tfa.layers.BatchNormalization ==
+    tfa.layers.batch_normalization)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6849,6 +6915,13 @@ test("new parity options reject invalid values", function()
     input, input)
   assert_true(not invalid_median,
     "median_absolute_error should require a static shape")
+  local invalid_dense = pcall(tfa.layers.dense, graph, input, 0,
+    { input_shape = { 2, 3 } })
+  assert_true(not invalid_dense,
+    "dense should reject non-positive unit counts")
+  local invalid_embedding = pcall(tfa.layers.embedding, graph, input, 0, 2)
+  assert_true(not invalid_embedding,
+    "embedding should reject non-positive dimensions")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
