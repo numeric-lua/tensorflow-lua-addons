@@ -1696,4 +1696,127 @@ end
 
 Metrics.Poisson = Metrics.poisson
 
+function Metrics.max_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "max_error"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local absolute = tf.abs(graph, tf.sub(graph, target, output,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_max(graph, Ops.flatten(graph, absolute, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.MaxError = Metrics.max_error
+
+function Metrics.median_absolute_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "median_absolute_error"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local count = 1
+  for _, dimension in ipairs(shape) do count = count * dimension end
+  local absolute = tf.abs(graph, tf.sub(graph, target, output,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  local flat = Ops.flatten(graph, absolute, name .. "/flat", "float32")
+  local sorted = tf.sort(graph, flat, count, name .. "/sorted", "float32",
+    false)
+  local index = tf.constant(graph, math.floor((count - 1) / 2),
+    name .. "/index", "int32")
+  return tf.gather(graph, sorted, index, 0, name, "float32", "int32")
+end
+
+Metrics.MedianAbsoluteError = Metrics.median_absolute_error
+
+function Metrics.explained_variance(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "explained_variance"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local flat_target = Ops.flatten(graph, target, name .. "/target_flat",
+    "float32")
+  local difference = tf.sub(graph, target, output, name .. "/difference",
+    "float32")
+  local flat_difference = Ops.flatten(graph, difference,
+    name .. "/difference_flat", "float32")
+  local mean_target = tf.reduce_mean(graph, flat_target, { 0 },
+    name .. "/mean_target", "float32", false)
+  local mean_difference = tf.reduce_mean(graph, flat_difference, { 0 },
+    name .. "/mean_difference", "float32", false)
+  local variance_target = tf.reduce_mean(graph, tf.square(graph, tf.sub(graph,
+    flat_target, mean_target, name .. "/target_centered", "float32"),
+    name .. "/target_squared", "float32"), { 0 }, name .. "/variance_target",
+    "float32", false)
+  local variance_difference = tf.reduce_mean(graph, tf.square(graph, tf.sub(
+    graph, flat_difference, mean_difference, name .. "/difference_centered",
+    "float32"), name .. "/difference_squared", "float32"), { 0 },
+    name .. "/variance_difference", "float32", false)
+  local denominator = tf.maximum(graph, variance_target, tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/safe_variance", "float32")
+  local ratio = tf.div(graph, variance_difference, denominator,
+    name .. "/ratio", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), ratio,
+    name .. "/explained_variance", "float32")
+end
+
+Metrics.ExplainedVariance = Metrics.explained_variance
+
+function Metrics.mean_poisson_deviance(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_poisson_deviance"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local epsilon = tf.constant(graph, options.epsilon or 1e-7,
+    name .. "/epsilon", "float32")
+  target = tf.maximum(graph, target, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/target_nonnegative", "float32")
+  output = tf.maximum(graph, output, epsilon, name .. "/output_positive",
+    "float32")
+  local ratio = tf.div(graph, target, output, name .. "/ratio", "float32")
+  local log_ratio = tf.log(graph, ratio, name .. "/log_ratio", "float32")
+  local target_log = tf.mul(graph, target, log_ratio,
+    name .. "/target_log", "float32")
+  target_log = tf.where(graph, tf.greater(graph, target, tf.constant(graph, 0,
+    name .. "/zero_compare", "float32"), name .. "/positive", "float32"),
+    target_log, tf.constant(graph, 0, name .. "/zero_log", "float32"),
+    name .. "/target_log_zero", "float32")
+  local term = tf.add(graph, tf.sub(graph, output, target,
+    name .. "/difference", "float32"), target_log, name .. "/term", "float32")
+  local mean = tf.reduce_mean(graph, Ops.flatten(graph, term,
+    name .. "/flat", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.mul(graph, tf.constant(graph, 2, name .. "/two", "float32"), mean,
+    name .. "/deviance", "float32")
+end
+
+Metrics.MeanPoissonDeviance = Metrics.mean_poisson_deviance
+
+function Metrics.mean_gamma_deviance(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_gamma_deviance"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local epsilon = tf.constant(graph, options.epsilon or 1e-7,
+    name .. "/epsilon", "float32")
+  target = tf.maximum(graph, target, epsilon, name .. "/target_positive",
+    "float32")
+  output = tf.maximum(graph, output, epsilon, name .. "/output_positive",
+    "float32")
+  local ratio = tf.div(graph, output, target, name .. "/ratio", "float32")
+  local inverse = tf.div(graph, target, output, name .. "/inverse", "float32")
+  local term = tf.sub(graph, tf.add(graph, tf.log(graph, ratio,
+    name .. "/log_ratio", "float32"), inverse, name .. "/sum", "float32"),
+    tf.constant(graph, 1, name .. "/one", "float32"), name .. "/term",
+    "float32")
+  local mean = tf.reduce_mean(graph, Ops.flatten(graph, term,
+    name .. "/flat", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.mul(graph, tf.constant(graph, 2, name .. "/two", "float32"), mean,
+    name .. "/deviance", "float32")
+end
+
+Metrics.MeanGammaDeviance = Metrics.mean_gamma_deviance
+
 return Metrics

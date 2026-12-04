@@ -6178,6 +6178,75 @@ test("ncc measures normalized correlation", function()
   assert_true(tfa.image.NCC == tfa.image.ncc)
 end)
 
+test("max_error reports the largest absolute error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "max_error_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "max_error_predictions")
+  local output = tfa.metrics.max_error(graph, labels, predictions,
+    { name = "max_error" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 2, 1e-6, "max error")
+  assert_true(tfa.metrics.MaxError == tfa.metrics.max_error)
+end)
+
+test("median_absolute_error reports the median error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "median_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "median_predictions")
+  local output = tfa.metrics.median_absolute_error(graph, labels, predictions,
+    { input_shape = { 3 }, name = "median_error" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 1, 1e-6, "median absolute error")
+  assert_true(tfa.metrics.MedianAbsoluteError ==
+    tfa.metrics.median_absolute_error)
+end)
+
+test("explained_variance compares residual variance", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "variance_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "variance_predictions")
+  local output = tfa.metrics.explained_variance(graph, labels, predictions,
+    { name = "explained_variance" })
+  local value = run(graph, { [labels] = { 1, 2, 4 },
+    [predictions] = { 1, 1, 2 } }, output)
+  near(value, 4 / 7, 1e-6, "explained variance")
+  assert_true(tfa.metrics.ExplainedVariance ==
+    tfa.metrics.explained_variance)
+end)
+
+test("mean_poisson_deviance measures count error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "poisson_dev_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "poisson_dev_predictions")
+  local output = tfa.metrics.mean_poisson_deviance(graph, labels, predictions,
+    { name = "poisson_deviance" })
+  local value = run(graph, { [labels] = { 1, 2 },
+    [predictions] = { 2, 3 } }, output)
+  near(value, 0.4959227, 1e-6, "Poisson deviance")
+  assert_true(tfa.metrics.MeanPoissonDeviance ==
+    tfa.metrics.mean_poisson_deviance)
+end)
+
+test("mean_gamma_deviance measures relative error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "gamma_dev_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "gamma_dev_predictions")
+  local output = tfa.metrics.mean_gamma_deviance(graph, labels, predictions,
+    { name = "gamma_deviance" })
+  local value = run(graph, { [labels] = { 2, 4 },
+    [predictions] = { 4, 2 } }, output)
+  near(value, 0.5, 1e-6, "Gamma deviance")
+  assert_true(tfa.metrics.MeanGammaDeviance ==
+    tfa.metrics.mean_gamma_deviance)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6716,6 +6785,10 @@ test("new parity options reject invalid values", function()
     { max_value = 0 })
   assert_true(not invalid_psnr,
     "psnr should reject non-positive peak values")
+  local invalid_median = pcall(tfa.metrics.median_absolute_error, graph,
+    input, input)
+  assert_true(not invalid_median,
+    "median_absolute_error should require a static shape")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

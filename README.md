@@ -75,6 +75,7 @@ local specificity = tfa.metrics.specificity(graph, predictions, labels)
 local balanced = tfa.metrics.balanced_accuracy(graph, predictions, labels)
 local rmse = tfa.metrics.root_mean_squared_error(graph, labels, predictions)
 local accuracy = tfa.metrics.accuracy(graph, predictions, labels)
+local max_error = tfa.metrics.max_error(graph, labels, predictions)
 local dice = tfa.metrics.dice_coefficient(graph, predictions, labels)
 local bce_metric = tfa.metrics.binary_crossentropy(graph, labels, predictions)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
@@ -564,6 +565,11 @@ parity roadmap.
 - `mean_absolute_percentage_error`
 - `root_mean_squared_error`
 - `mean_squared_logarithmic_error`
+- `max_error`
+- `median_absolute_error`
+- `explained_variance`
+- `mean_poisson_deviance`
+- `mean_gamma_deviance`
 - `categorical_accuracy`
 - `sparse_categorical_accuracy`
 - `top_k_categorical_accuracy`
@@ -606,7 +612,10 @@ available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
-`mean_squared_logarithmic_error` provide scalar regression metrics. Their
+`mean_squared_logarithmic_error` provide scalar regression metrics.
+`max_error`, `median_absolute_error`, `explained_variance`,
+`mean_poisson_deviance`, and `mean_gamma_deviance` add robust and deviance
+metrics; `median_absolute_error` requires `options.input_shape`. Their
 capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
@@ -1325,7 +1334,10 @@ available.
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, `root_mean_squared_error`, and
-`mean_squared_logarithmic_error` provide scalar regression metrics. Their
+`mean_squared_logarithmic_error` provide scalar regression metrics.
+`max_error`, `median_absolute_error`, `explained_variance`,
+`mean_poisson_deviance`, and `mean_gamma_deviance` add robust and deviance
+metrics; `median_absolute_error` requires `options.input_shape`. Their
 capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
