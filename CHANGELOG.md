@@ -84,7 +84,8 @@
 - 1D/3D max/average/global pooling layers;
 - 1D/2D/3D cropping and 1D/3D zero-padding layers;
 - gradient clipping, EMA, accumulation, and apply-gradients utilities;
-- 360 graph-mode tests.
+- global average/max pooling for 1D and 3D tensors plus rank-generic variants;
+- 365 graph-mode tests.
 
 ## 0.17.0
 

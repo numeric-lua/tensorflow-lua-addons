@@ -2877,4 +2877,62 @@ end
 
 Layers.ZeroPadding3D = Layers.zero_padding3d
 
+local function global_axes(rank, name)
+  if rank == 3 then return { 1 } end
+  if rank == 4 then return { 1, 2 } end
+  if rank == 5 then return { 1, 2, 3 } end
+  error(name .. " supports rank-3, rank-4, or rank-5 inputs", 3)
+end
+
+local function global_pool_ranked(graph, input, reduction, options, name)
+  local shape = static_shape(input, options, name)
+  local axes = global_axes(#shape, name)
+  if reduction == "mean" then
+    return tf.reduce_mean(graph, input, axes, name, options.dtype or
+      input.dtype or "float32", false)
+  end
+  return tf.reduce_max(graph, input, axes, name, options.dtype or
+    input.dtype or "float32", false)
+end
+
+function Layers.global_avg_pool1d(graph, input, options)
+  options = options or {}
+  options.name = options.name or "global_avg_pool1d"
+  return global_pool_ranked(graph, input, "mean", options, options.name)
+end
+
+Layers.GlobalAvgPool1D = Layers.global_avg_pool1d
+
+function Layers.global_max_pool1d(graph, input, options)
+  options = options or {}
+  options.name = options.name or "global_max_pool1d"
+  return global_pool_ranked(graph, input, "max", options, options.name)
+end
+
+Layers.GlobalMaxPool1D = Layers.global_max_pool1d
+
+function Layers.global_max_pool3d(graph, input, options)
+  options = options or {}
+  options.name = options.name or "global_max_pool3d"
+  return global_pool_ranked(graph, input, "max", options, options.name)
+end
+
+Layers.GlobalMaxPool3D = Layers.global_max_pool3d
+
+function Layers.global_avg_pool(graph, input, options)
+  options = options or {}
+  options.name = options.name or "global_avg_pool"
+  return global_pool_ranked(graph, input, "mean", options, options.name)
+end
+
+Layers.GlobalAvgPool = Layers.global_avg_pool
+
+function Layers.global_max_pool(graph, input, options)
+  options = options or {}
+  options.name = options.name or "global_max_pool"
+  return global_pool_ranked(graph, input, "max", options, options.name)
+end
+
+Layers.GlobalMaxPool = Layers.global_max_pool
+
 return Layers

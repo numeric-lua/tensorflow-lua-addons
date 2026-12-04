@@ -6072,6 +6072,62 @@ test("apply_gradients applies supplied gradients", function()
   session:close()
 end)
 
+test("global_avg_pool1d averages sequence axes", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 1 },
+    "global_avg1d_input")
+  local output = tfa.layers.global_avg_pool1d(graph, input,
+    { input_shape = { 1, 3, 1 }, name = "global_avg1d" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 } } } }, output)
+  near(values[1][1], 2, 1e-6, "global avg1d")
+  assert_true(tfa.layers.GlobalAvgPool1D == tfa.layers.global_avg_pool1d)
+end)
+
+test("global_max_pool1d maximizes sequence axes", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 1 },
+    "global_max1d_input")
+  local output = tfa.layers.global_max_pool1d(graph, input,
+    { input_shape = { 1, 3, 1 }, name = "global_max1d" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 } } } }, output)
+  near(values[1][1], 3, 1e-6, "global max1d")
+  assert_true(tfa.layers.GlobalMaxPool1D == tfa.layers.global_max_pool1d)
+end)
+
+test("global_max_pool3d maximizes volume axes", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 2, 1 },
+    "global_max3d_input")
+  local output = tfa.layers.global_max_pool3d(graph, input,
+    { input_shape = { 1, 2, 2, 2, 1 }, name = "global_max3d" })
+  local values = run(graph, { [input] = { volume_2x2x2() } }, output)
+  near(values[1][1], 8, 1e-6, "global max3d")
+  assert_true(tfa.layers.GlobalMaxPool3D == tfa.layers.global_max_pool3d)
+end)
+
+test("global_avg_pool infers rank from the input", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 3, 1 },
+    "global_avg_input")
+  local output = tfa.layers.global_avg_pool(graph, input,
+    { input_shape = { 1, 3, 1 }, rank = 3, name = "global_avg" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 } } } }, output)
+  near(values[1][1], 2, 1e-6, "global avg")
+  assert_true(tfa.layers.GlobalAvgPool == tfa.layers.global_avg_pool)
+end)
+
+test("global_max_pool supports rank-4 inputs", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 1 },
+    "global_max_input")
+  local output = tfa.layers.global_max_pool(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, rank = 4, name = "global_max" })
+  local values = run(graph, { [input] = { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } } }, output)
+  near(values[1][1], 4, 1e-6, "global max")
+  assert_true(tfa.layers.GlobalMaxPool == tfa.layers.global_max_pool)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6602,6 +6658,10 @@ test("new parity options reject invalid values", function()
     graph, { input }, { input }, 0)
   assert_true(not invalid_accumulation,
     "gradient_accumulation should reject non-positive steps")
+  local invalid_global_pool = pcall(tfa.layers.global_avg_pool, graph, input,
+    { input_shape = { 2, 2 }, rank = 2 })
+  assert_true(not invalid_global_pool,
+    "global_avg_pool should reject unsupported ranks")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
