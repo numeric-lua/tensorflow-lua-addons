@@ -1395,6 +1395,35 @@ function Optimizers.Lion(graph, loss, variables, options)
   return Train.lion(graph, loss, variables, options)
 end
 
+function Optimizers.clip_by_norm(graph, gradient, clip_norm, options)
+  options = options or {}
+  return Train.clip_by_norm(graph, gradient, clip_norm,
+    options.name or "clip_by_norm", options.dtype)
+end
+
+function Optimizers.clip_by_global_norm(graph, gradients, clip_norm, options)
+  options = options or {}
+  return Train.clip_by_global_norm(graph, gradients, clip_norm,
+    options.name or "clip_by_global_norm", options.dtype)
+end
+
+function Optimizers.exponential_moving_average(graph, variables, decay, options)
+  return Train.exponential_moving_average(graph, variables, decay,
+    options or {})
+end
+
+function Optimizers.gradient_accumulation(graph, variables, gradients, steps,
+    options)
+  return Train.gradient_accumulation(graph, variables, gradients, steps,
+    options or {})
+end
+
+function Optimizers.apply_gradients(graph, variables, gradients, options)
+  options = options or {}
+  return Train.apply_gradients(options.kind or "sgd", graph, variables,
+    gradients, options)
+end
+
 -- Decoupled weight-decay wrapper.  The base optimizer is responsible for
 -- applying the decay (the core Adam/SGD implementations support weight_decay).
 function Optimizers.WeightDecay(base_optimizer, options)

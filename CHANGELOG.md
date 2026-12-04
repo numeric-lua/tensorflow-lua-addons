@@ -83,7 +83,8 @@
 - random translation/shear/gamma/invert/solarize preprocessing layers;
 - 1D/3D max/average/global pooling layers;
 - 1D/2D/3D cropping and 1D/3D zero-padding layers;
-- 355 graph-mode tests.
+- gradient clipping, EMA, accumulation, and apply-gradients utilities;
+- 360 graph-mode tests.
 
 ## 0.17.0
 

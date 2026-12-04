@@ -5991,6 +5991,87 @@ test("zero_padding3d pads volumetric borders", function()
   assert_true(tfa.layers.ZeroPadding3D == tfa.layers.zero_padding3d)
 end)
 
+test("clip_by_norm scales gradients by norm", function()
+  local graph = tf.Graph.new()
+  local gradient = tf.constant(graph, { 3, 4 }, "clip_gradient", "float32")
+  local clipped, norm = tfa.optimizers.clip_by_norm(graph, gradient, 2,
+    { name = "clip_norm" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { clipped, norm })
+  near(values[1]:totable()[1], 1.2, 1e-6, "clip norm first")
+  near(values[1]:totable()[2], 1.6, 1e-6, "clip norm second")
+  near(values[2]:totable(), 5, 1e-6, "clip norm value")
+  session:close()
+end)
+
+test("clip_by_global_norm scales gradient lists", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { 3, 0 }, "global_first", "float32")
+  local second = tf.constant(graph, { 0, 4 }, "global_second", "float32")
+  local clipped, norm = tfa.optimizers.clip_by_global_norm(graph,
+    { first, second }, 2, { name = "clip_global" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { clipped[1], clipped[2], norm })
+  near(values[1]:totable()[1], 1.2, 1e-6, "global clip first")
+  near(values[2]:totable()[2], 1.6, 1e-6, "global clip second")
+  near(values[3]:totable(), 5, 1e-6, "global norm")
+  session:close()
+end)
+
+test("exponential_moving_average tracks variables", function()
+  local graph = tf.Graph.new()
+  local variable = tf.variable(graph, { { 2 } }, "ema_variable",
+    { dtype = "float32" })
+  local state = tfa.optimizers.exponential_moving_average(graph, { variable },
+    0.9, { name = "ema" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, { variable.initializer })
+  session:run({}, {}, state.initializers)
+  session:run({}, {}, state.updates)
+  local value = session:run({}, { state.averages[1].read })[1]:totable()[1][1]
+  near(value, 2, 1e-6, "EMA value")
+  session:close()
+end)
+
+test("gradient_accumulation averages accumulated gradients", function()
+  local graph = tf.Graph.new()
+  local variable = tf.variable(graph, { { 1 }, { 2 } }, "accum_variable",
+    { dtype = "float32" })
+  local gradient = tf.constant(graph, { { 1 }, { 2 } }, "accum_gradient",
+    "float32")
+  local state = tfa.optimizers.gradient_accumulation(graph, { variable },
+    { gradient }, 2, { name = "accumulation" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, state.initializers)
+  session:run({}, {}, state.accumulate)
+  local values = session:run({}, { state.gradients[1] })[1]:totable()
+  near(values[1][1], 0.5, 1e-6, "accumulation first")
+  near(values[2][1], 1, 1e-6, "accumulation second")
+  session:close()
+end)
+
+test("apply_gradients applies supplied gradients", function()
+  local graph = tf.Graph.new()
+  local variable = tf.variable(graph, { { 1 } }, "apply_variable",
+    { dtype = "float32" })
+  local gradient = tf.constant(graph, { { 0.1 } }, "apply_gradient",
+    "float32")
+  local targets, gradients, state = tfa.optimizers.apply_gradients(graph,
+    { variable }, { gradient }, { kind = "sgd", learning_rate = 0.1,
+      name = "apply" })
+  assert_eq(#gradients, 1)
+  local session = tf.Session.new(graph)
+  local initializers = { variable.initializer }
+  for _, initializer in ipairs(state.initializers or {}) do
+    initializers[#initializers + 1] = initializer
+  end
+  session:run({}, {}, initializers)
+  session:run({}, {}, targets)
+  local value = session:run({}, { variable.read })[1]:totable()[1][1]
+  near(value, 0.99, 1e-6, "apply gradients value")
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6513,6 +6594,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3, 1 } })
   assert_true(not invalid_padding1d,
     "zero_padding1d should reject negative padding")
+  local invalid_clip_norm = pcall(tfa.optimizers.clip_by_norm, graph, input,
+    0)
+  assert_true(not invalid_clip_norm,
+    "clip_by_norm should reject non-positive norms")
+  local invalid_accumulation = pcall(tfa.optimizers.gradient_accumulation,
+    graph, { input }, { input }, 0)
+  assert_true(not invalid_accumulation,
+    "gradient_accumulation should reject non-positive steps")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
