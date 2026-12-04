@@ -6373,6 +6373,94 @@ test("batch_normalization supports inference statistics", function()
   session:close()
 end)
 
+local function feature_map_3x3x2()
+  local batch, value = {}, 1
+  for row = 1, 3 do
+    batch[row] = {}
+    for column = 1, 3 do
+      batch[row][column] = { value, value + 1 }
+      value = value + 2
+    end
+  end
+  return { batch }
+end
+
+test("conv2d layer produces feature maps", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, feature_map_3x3x2(), "conv2d_input",
+    "float32")
+  local layer = tfa.layers.conv2d(graph, input, 2, 3,
+    { input_shape = { 1, 3, 3, 2 }, name = "conv2d" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,1,1,2")
+  assert_eq(#layer.variables, 2)
+  assert_true(tfa.layers.Conv2D == tfa.layers.conv2d)
+  session:close()
+end)
+
+test("depthwise_conv2d layer preserves channel count", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, feature_map_3x3x2(), "depthwise_input",
+    "float32")
+  local layer = tfa.layers.depthwise_conv2d(graph, input, 1, 3,
+    { input_shape = { 1, 3, 3, 2 }, name = "depthwise" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,1,1,2")
+  assert_eq(#layer.variables, 2)
+  assert_true(tfa.layers.DepthwiseConv2D == tfa.layers.depthwise_conv2d)
+  session:close()
+end)
+
+test("separable_conv2d layer combines depthwise and pointwise", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, feature_map_3x3x2(), "separable_input",
+    "float32")
+  local layer = tfa.layers.separable_conv2d(graph, input, 2, 3,
+    { input_shape = { 1, 3, 3, 2 }, name = "separable" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,1,1,2")
+  assert_eq(#layer.variables, 3)
+  assert_true(tfa.layers.SeparableConv2D == tfa.layers.separable_conv2d)
+  session:close()
+end)
+
+test("conv2d_transpose layer upsamples feature maps", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, feature_map_3x3x2(), "transpose_input",
+    "float32")
+  local layer = tfa.layers.conv2d_transpose(graph, input, 2, 2,
+    { input_shape = { 1, 3, 3, 2 }, strides = 2, name = "transpose" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,6,6,2")
+  assert_eq(#layer.variables, 2)
+  assert_true(tfa.layers.Conv2DTranspose == tfa.layers.conv2d_transpose)
+  session:close()
+end)
+
+test("conv1d layer produces temporal features", function()
+  local graph = tf.Graph.new()
+  local sequence = {}
+  for index = 1, 5 do sequence[index] = { index, index + 1 } end
+  local input = tf.constant(graph, { sequence }, "conv1d_input", "float32")
+  local layer = tfa.layers.conv1d(graph, input, 2, 3,
+    { input_shape = { 1, 5, 2 }, name = "conv1d" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,2")
+  assert_eq(#layer.variables, 2)
+  assert_true(tfa.layers.Conv1D == tfa.layers.conv1d)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6922,6 +7010,14 @@ test("new parity options reject invalid values", function()
   local invalid_embedding = pcall(tfa.layers.embedding, graph, input, 0, 2)
   assert_true(not invalid_embedding,
     "embedding should reject non-positive dimensions")
+  local invalid_conv = pcall(tfa.layers.conv2d, graph, input, 0, 3,
+    { input_shape = { 1, 3, 3, 2 } })
+  assert_true(not invalid_conv,
+    "conv2d should reject non-positive filter counts")
+  local invalid_conv1d = pcall(tfa.layers.conv1d, graph, input, 2, 0,
+    { input_shape = { 1, 3, 2 } })
+  assert_true(not invalid_conv1d,
+    "conv1d should reject non-positive kernel sizes")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

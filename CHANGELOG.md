@@ -89,7 +89,8 @@
 - max/median error, explained variance, and Poisson/gamma deviance metrics;
 - image-quality MSE/PSNR/SSIM/UQI/NCC metrics;
 - dense, embedding, activation, softmax, and batch-normalization layers;
-- 385 graph-mode tests.
+- 1D/2D convolution, depthwise, separable, and transposed-convolution layers;
+- 390 graph-mode tests.
 
 ## 0.17.0
 

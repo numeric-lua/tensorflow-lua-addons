@@ -3101,4 +3101,294 @@ end
 
 Layers.BatchNormalization = Layers.batch_normalization
 
+local function conv_padding(value, name)
+  local padding = string.upper(value or "VALID")
+  if padding ~= "VALID" and padding ~= "SAME" then
+    error(name .. " padding must be VALID or SAME", 3)
+  end
+  return padding
+end
+
+local function conv_strides(value, name)
+  local strides = value or { 1, 1 }
+  if type(strides) == "number" then strides = { strides, strides } end
+  if type(strides) ~= "table" or #strides ~= 2 then
+    error(name .. " strides must be a number or {height, width}", 3)
+  end
+  for _, stride in ipairs(strides) do
+    if type(stride) ~= "number" or stride % 1 ~= 0 or stride < 1 then
+      error(name .. " strides must be positive integers", 3)
+    end
+  end
+  return strides
+end
+
+local function kernel_size(value, name)
+  local size = value
+  if type(size) == "number" then size = { size, size } end
+  if type(size) ~= "table" or #size ~= 2 then
+    error(name .. " kernel_size must be a number or {height, width}", 3)
+  end
+  for _, dimension in ipairs(size) do
+    if type(dimension) ~= "number" or dimension % 1 ~= 0 or dimension < 1 then
+      error(name .. " kernel dimensions must be positive integers", 3)
+    end
+  end
+  return size
+end
+
+function Layers.conv2d(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "conv2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 then
+    error(name .. " filters must be a positive integer", 3)
+  end
+  kernel = kernel_size(kernel, name)
+  local strides = conv_strides(options.strides, name)
+  local padding = conv_padding(options.padding, name)
+  local channels = shape[4]
+  local bound = math.sqrt(6 / (kernel[1] * kernel[2] * channels + filters))
+  local weights = tf.variable(graph, random_array({ kernel[1], kernel[2],
+    channels, filters }, bound), name .. "/kernel", { dtype = dtype })
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local desc = graph:new_operation("Conv2D", name .. "/convolution")
+  desc:add_input(input)
+  desc:add_input(weights.read)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, strides[1], strides[2], 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1 })
+  local output = desc:finish()
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Conv2D = Layers.conv2d
+
+function Layers.depthwise_conv2d(graph, input, depth_multiplier, kernel, options)
+  options = options or {}
+  local name = options.name or "depthwise_conv2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  if type(depth_multiplier) ~= "number" or depth_multiplier % 1 ~= 0 or
+      depth_multiplier < 1 then
+    error(name .. " depth_multiplier must be a positive integer", 3)
+  end
+  kernel = kernel_size(kernel, name)
+  local channels = shape[4]
+  local bound = 1 / math.sqrt(kernel[1] * kernel[2] * channels)
+  local weights = tf.variable(graph, random_array({ kernel[1], kernel[2],
+    channels, depth_multiplier }, bound), name .. "/depthwise_kernel",
+    { dtype = dtype })
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local desc = graph:new_operation("DepthwiseConv2dNative", name .. "/convolution")
+  desc:add_input(input)
+  desc:add_input(weights.read)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, conv_strides(options.strides, name)[1],
+    conv_strides(options.strides, name)[2], 1 })
+  desc:set_string("padding", conv_padding(options.padding, name))
+  desc:set_string("data_format", "NHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1 })
+  local output = desc:finish()
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ channels * depth_multiplier }, 0),
+      name .. "/bias", { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, depthwise_kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.DepthwiseConv2D = Layers.depthwise_conv2d
+
+function Layers.separable_conv2d(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "separable_conv2d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 then
+    error(name .. " filters must be a positive integer", 3)
+  end
+  kernel = kernel_size(kernel, name)
+  local channels = shape[4]
+  local multiplier = options.depth_multiplier or 1
+  local depth = tf.variable(graph, random_array({ kernel[1], kernel[2],
+    channels, multiplier }, 1 / math.sqrt(kernel[1] * kernel[2] * channels)),
+    name .. "/depthwise_kernel", { dtype = dtype })
+  local point = tf.variable(graph, random_array({ 1, 1, channels * multiplier,
+    filters }, math.sqrt(6 / (channels * multiplier + filters))),
+    name .. "/pointwise_kernel", { dtype = dtype })
+  local variables = { depth, point }
+  local initializers = { depth.initializer, point.initializer }
+  local first = graph:new_operation("DepthwiseConv2dNative",
+    name .. "/depthwise")
+  first:add_input(input)
+  first:add_input(depth.read)
+  first:set_type("T", dtype)
+  first:set_int_list("strides", { 1, conv_strides(options.strides, name)[1],
+    conv_strides(options.strides, name)[2], 1 })
+  first:set_string("padding", conv_padding(options.padding, name))
+  first:set_string("data_format", "NHWC")
+  first:set_int_list("dilations", { 1, 1, 1, 1 })
+  local intermediate = first:finish()
+  local second = graph:new_operation("Conv2D", name .. "/pointwise")
+  second:add_input(intermediate)
+  second:add_input(point.read)
+  second:set_type("T", dtype)
+  second:set_int_list("strides", { 1, 1, 1, 1 })
+  second:set_string("padding", "VALID")
+  second:set_string("data_format", "NHWC")
+  second:set_int_list("dilations", { 1, 1, 1, 1 })
+  local output = second:finish()
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, depthwise_kernel = depth, pointwise_kernel = point,
+    bias = bias, variables = variables, initializers = initializers }
+end
+
+Layers.SeparableConv2D = Layers.separable_conv2d
+
+function Layers.conv2d_transpose(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "conv2d_transpose"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 4 then
+    error(name .. " requires a rank-4 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 then
+    error(name .. " filters must be a positive integer", 3)
+  end
+  kernel = kernel_size(kernel, name)
+  local strides = conv_strides(options.strides, name)
+  local padding = conv_padding(options.padding, name)
+  local output_height = padding == "SAME" and shape[2] * strides[1] or
+    (shape[2] - 1) * strides[1] + kernel[1]
+  local output_width = padding == "SAME" and shape[3] * strides[2] or
+    (shape[3] - 1) * strides[2] + kernel[2]
+  local weights = tf.variable(graph, random_array({ kernel[1], kernel[2],
+    filters, shape[4] }, 1 / math.sqrt(kernel[1] * kernel[2] * shape[4])),
+    name .. "/kernel", { dtype = dtype })
+  local desc = graph:new_operation("Conv2DBackpropInput",
+    name .. "/transposed_convolution")
+  desc:add_input(tf.constant(graph, { shape[1], output_height, output_width,
+    filters }, name .. "/output_shape", "int32"))
+  desc:add_input(weights.read)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, strides[1], strides[2], 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1 })
+  local output = desc:finish()
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Conv2DTranspose = Layers.conv2d_transpose
+
+function Layers.conv1d(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "conv1d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 then
+    error(name .. " filters must be a positive integer", 3)
+  end
+  if type(kernel) ~= "number" or kernel % 1 ~= 0 or kernel < 1 then
+    error(name .. " kernel_size must be a positive integer", 3)
+  end
+  local stride = options.strides or 1
+  if type(stride) ~= "number" or stride % 1 ~= 0 or stride < 1 then
+    error(name .. " strides must be a positive integer", 3)
+  end
+  local padding = conv_padding(options.padding, name)
+  local channels = shape[3]
+  local weights = tf.variable(graph, random_array({ 1, kernel, channels,
+    filters }, math.sqrt(6 / (kernel * channels + filters))),
+    name .. "/kernel", { dtype = dtype })
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local expanded = tf.reshape(graph, input, { shape[1], 1, shape[2],
+    shape[3] }, name .. "/expanded", dtype)
+  local desc = graph:new_operation("Conv2D", name .. "/convolution")
+  desc:add_input(expanded)
+  desc:add_input(weights.read)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, 1, stride, 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1 })
+  local output = desc:finish()
+  output = tf.reshape(graph, output, { shape[1], -1, filters },
+    name .. "/output", dtype)
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Conv1D = Layers.conv1d
+
 return Layers
