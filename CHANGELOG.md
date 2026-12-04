@@ -80,7 +80,8 @@
 - CRF log-norm/constrained decoding and sequence mask/reverse/padding utilities;
 - image preprocessing layers for cropping, flipping, resizing, and rotation;
 - trainable CRF layer and random color-adjustment layers;
-- 340 graph-mode tests.
+- random translation/shear/gamma/invert/solarize preprocessing layers;
+- 345 graph-mode tests.
 
 ## 0.17.0
 

@@ -5772,6 +5772,67 @@ test("random_hue layer is identity in inference mode", function()
   assert_true(tfa.layers.RandomHue == tfa.layers.random_hue)
 end)
 
+test("random_translation layer supports a zero offset", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "translation_layer_input", "float32")
+  local output = tfa.layers.random_translation(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, max_dx = 0, max_dy = 0,
+      name = "translation_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "translation layer first")
+  near(values[1][2][2][1], 4, 1e-6, "translation layer last")
+  assert_true(tfa.layers.RandomTranslation == tfa.layers.random_translation)
+end)
+
+test("random_shear layer supports a zero level", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "shear_layer_input", "float32")
+  local output = tfa.layers.random_shear(graph, input,
+    { input_shape = { 1, 2, 2, 1 }, max_shear = 0, name = "shear_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "shear layer first")
+  near(values[1][2][2][1], 4, 1e-6, "shear layer last")
+  assert_true(tfa.layers.RandomShear == tfa.layers.random_shear)
+end)
+
+test("random_gamma layer supports a fixed gamma", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "gamma_layer_input", "float32")
+  local output = tfa.layers.random_gamma(graph, input,
+    { min_gamma = 1, max_gamma = 1, name = "gamma_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "gamma layer first")
+  near(values[1][2][2][1], 4, 1e-6, "gamma layer last")
+  assert_true(tfa.layers.RandomGamma == tfa.layers.random_gamma)
+end)
+
+test("random_invert layer is identity at zero probability", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } },
+    { { 3 }, { 4 } } } }, "invert_layer_input", "float32")
+  local output = tfa.layers.random_invert(graph, input,
+    { probability = 0, name = "invert_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "invert layer first")
+  near(values[1][2][2][1], 4, 1e-6, "invert layer last")
+  assert_true(tfa.layers.RandomInvert == tfa.layers.random_invert)
+end)
+
+test("random_solarize layer preserves values below threshold", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 0.1 }, { 0.2 } },
+    { { 0.3 }, { 0.4 } } } }, "solarize_layer_input", "float32")
+  local output = tfa.layers.random_solarize(graph, input,
+    { threshold = 0.9, name = "solarize_layer" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0.1, 1e-6, "solarize layer first")
+  near(values[1][2][2][1], 0.4, 1e-6, "solarize layer last")
+  assert_true(tfa.layers.RandomSolarize == tfa.layers.random_solarize)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6274,6 +6335,10 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3, 3, 1 } })
   assert_true(not invalid_crf_layer,
     "CRF layer should reject non-positive units")
+  local invalid_translation = pcall(tfa.layers.random_translation, graph,
+    input, { max_dx = -1 })
+  assert_true(not invalid_translation,
+    "random_translation should reject negative offsets")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

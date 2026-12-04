@@ -2603,4 +2603,51 @@ end
 
 Layers.CRF = Layers.crf
 
+function Layers.random_translation(graph, input, options)
+  options = options or {}
+  if options.training == false then return input end
+  return Image.random_translate(graph, input, { input_shape = options.input_shape,
+    max_dx = options.max_dx, max_dy = options.max_dy,
+    interpolation = options.interpolation, fill_mode = options.fill_mode,
+    fill_value = options.fill_value, seed = options.seed,
+    seed2 = options.seed2, dtype = options.dtype,
+    name = options.name or "random_translation" })
+end
+
+Layers.RandomTranslation = Layers.random_translation
+
+function Layers.random_shear(graph, input, options)
+  options = options or {}
+  if options.training == false then return input end
+  return Image.random_shear(graph, input, { input_shape = options.input_shape,
+    max_shear = options.max_shear, axis = options.axis,
+    interpolation = options.interpolation, fill_mode = options.fill_mode,
+    fill_value = options.fill_value, seed = options.seed,
+    seed2 = options.seed2, dtype = options.dtype,
+    name = options.name or "random_shear" })
+end
+
+Layers.RandomShear = Layers.random_shear
+
+function Layers.random_gamma(graph, input, options)
+  options = options or {}
+  return Image.random_gamma(graph, input, options)
+end
+
+Layers.RandomGamma = Layers.random_gamma
+
+function Layers.random_invert(graph, input, options)
+  options = options or {}
+  return Image.random_invert(graph, input, options)
+end
+
+Layers.RandomInvert = Layers.random_invert
+
+function Layers.random_solarize(graph, input, options)
+  options = options or {}
+  return Image.random_solarize(graph, input, options)
+end
+
+Layers.RandomSolarize = Layers.random_solarize
+
 return Layers
