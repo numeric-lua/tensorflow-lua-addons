@@ -5833,6 +5833,78 @@ test("random_solarize layer preserves values below threshold", function()
   assert_true(tfa.layers.RandomSolarize == tfa.layers.random_solarize)
 end)
 
+local function volume_2x2x2()
+  local volume, value = {}, 1
+  for depth = 1, 2 do
+    volume[depth] = {}
+    for row = 1, 2 do
+      volume[depth][row] = {}
+      for column = 1, 2 do
+        volume[depth][row][column] = { value }
+        value = value + 1
+      end
+    end
+  end
+  return volume
+end
+
+test("max_pool1d pools sequence windows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 4, 1 }, "max_pool1d_input")
+  local output = tfa.layers.max_pool1d(graph, input, 2,
+    { input_shape = { 1, 4, 1 }, name = "max_pool1d" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 }, { 4 } } } },
+    output)
+  near(values[1][1][1], 2, 1e-6, "max pool1d first")
+  near(values[1][2][1], 4, 1e-6, "max pool1d second")
+  assert_true(tfa.layers.MaxPool1D == tfa.layers.max_pool1d)
+end)
+
+test("avg_pool1d averages sequence windows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 4, 1 }, "avg_pool1d_input")
+  local output = tfa.layers.avg_pool1d(graph, input, 2,
+    { input_shape = { 1, 4, 1 }, name = "avg_pool1d" })
+  local values = run(graph, { [input] = { { { 1 }, { 2 }, { 3 }, { 4 } } } },
+    output)
+  near(values[1][1][1], 1.5, 1e-6, "avg pool1d first")
+  near(values[1][2][1], 3.5, 1e-6, "avg pool1d second")
+  assert_true(tfa.layers.AvgPool1D == tfa.layers.avg_pool1d)
+end)
+
+test("max_pool3d pools volumetric windows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 2, 1 },
+    "max_pool3d_input")
+  local output = tfa.layers.max_pool3d(graph, input, 2,
+    { input_shape = { 1, 2, 2, 2, 1 }, name = "max_pool3d" })
+  local values = run(graph, { [input] = { volume_2x2x2() } }, output)
+  near(values[1][1][1][1][1], 8, 1e-6, "max pool3d")
+  assert_true(tfa.layers.MaxPool3D == tfa.layers.max_pool3d)
+end)
+
+test("avg_pool3d averages volumetric windows", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 2, 1 },
+    "avg_pool3d_input")
+  local output = tfa.layers.avg_pool3d(graph, input, 2,
+    { input_shape = { 1, 2, 2, 2, 1 }, name = "avg_pool3d" })
+  local values = run(graph, { [input] = { volume_2x2x2() } }, output)
+  near(values[1][1][1][1][1], 4.5, 1e-6, "avg pool3d")
+  assert_true(tfa.layers.AvgPool3D == tfa.layers.avg_pool3d)
+end)
+
+test("global_avg_pool3d averages the volume", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 1, 2, 2, 2, 1 },
+    "global_avg3d_input")
+  local output = tfa.layers.global_avg_pool3d(graph, input,
+    { name = "global_avg3d" })
+  local values = run(graph, { [input] = { volume_2x2x2() } }, output)
+  near(values[1][1], 4.5, 1e-6, "global avg pool3d")
+  assert_true(tfa.layers.GlobalAvgPool3D == tfa.layers.global_avg_pool3d)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -6339,6 +6411,14 @@ test("new parity options reject invalid values", function()
     input, { max_dx = -1 })
   assert_true(not invalid_translation,
     "random_translation should reject negative offsets")
+  local invalid_pool1d = pcall(tfa.layers.max_pool1d, graph, input, 0,
+    { input_shape = { 1, 3, 1 } })
+  assert_true(not invalid_pool1d,
+    "max_pool1d should reject non-positive pool sizes")
+  local invalid_pool3d = pcall(tfa.layers.avg_pool3d, graph, input, { 2, 2 },
+    { input_shape = { 1, 2, 2, 2, 1 } })
+  assert_true(not invalid_pool3d,
+    "avg_pool3d should require three pool dimensions")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

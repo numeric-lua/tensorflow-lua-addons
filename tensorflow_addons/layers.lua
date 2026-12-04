@@ -2650,4 +2650,101 @@ end
 
 Layers.RandomSolarize = Layers.random_solarize
 
+local function pool_1d(graph, input, op_type, pool_size, options)
+  local name = options.name or (op_type == "MaxPool" and "max_pool1d" or
+    "avg_pool1d")
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local size = pool_size
+  if type(size) == "table" then size = size[1] end
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    error(name .. " pool_size must be a positive integer", 3)
+  end
+  local stride = options.strides or size
+  if type(stride) == "table" then stride = stride[1] end
+  local padding = string.upper(options.padding or "VALID")
+  if padding ~= "VALID" and padding ~= "SAME" then
+    error(name .. " padding must be VALID or SAME", 3)
+  end
+  local expanded = tf.reshape(graph, input, { shape[1], 1, shape[2], shape[3] },
+    name .. "/expanded", dtype)
+  local desc = graph:new_operation(op_type, name .. "/pool")
+  desc:add_input(expanded)
+  desc:set_type("T", dtype)
+  desc:set_int_list("ksize", { 1, 1, size, 1 })
+  desc:set_int_list("strides", { 1, 1, stride, 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NHWC")
+  local pooled = desc:finish()
+  return tf.reshape(graph, pooled, { shape[1], -1, shape[3] }, name, dtype)
+end
+
+function Layers.max_pool1d(graph, input, pool_size, options)
+  return pool_1d(graph, input, "MaxPool", pool_size, options or {})
+end
+
+Layers.MaxPool1D = Layers.max_pool1d
+
+function Layers.avg_pool1d(graph, input, pool_size, options)
+  return pool_1d(graph, input, "AvgPool", pool_size, options or {})
+end
+
+Layers.AvgPool1D = Layers.avg_pool1d
+
+local function pool_3d(graph, input, op_type, pool_size, options)
+  local name = options.name or (op_type == "MaxPool3D" and "max_pool3d" or
+    "avg_pool3d")
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 5 then
+    error(name .. " requires a rank-5 input", 3)
+  end
+  local size = pool_size
+  if type(size) == "number" then size = { size, size, size } end
+  if type(size) ~= "table" or #size ~= 3 then
+    error(name .. " pool_size must be a number or {depth, height, width}", 3)
+  end
+  local stride = options.strides or size
+  if type(stride) == "number" then stride = { stride, stride, stride } end
+  if type(stride) ~= "table" or #stride ~= 3 then
+    error(name .. " strides must be a number or {depth, height, width}", 3)
+  end
+  local padding = string.upper(options.padding or "VALID")
+  if padding ~= "VALID" and padding ~= "SAME" then
+    error(name .. " padding must be VALID or SAME", 3)
+  end
+  local desc = graph:new_operation(op_type, name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  desc:set_int_list("ksize", { 1, size[1], size[2], size[3], 1 })
+  desc:set_int_list("strides", { 1, stride[1], stride[2], stride[3], 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NDHWC")
+  return desc:finish()
+end
+
+function Layers.max_pool3d(graph, input, pool_size, options)
+  return pool_3d(graph, input, "MaxPool3D", pool_size, options or {})
+end
+
+Layers.MaxPool3D = Layers.max_pool3d
+
+function Layers.avg_pool3d(graph, input, pool_size, options)
+  return pool_3d(graph, input, "AvgPool3D", pool_size, options or {})
+end
+
+Layers.AvgPool3D = Layers.avg_pool3d
+
+function Layers.global_avg_pool3d(graph, input, options)
+  options = options or {}
+  local name = options.name or "global_avg_pool3d"
+  local dtype = options.dtype or input.dtype or "float32"
+  return tf.reduce_mean(graph, input, { 1, 2, 3 }, name, dtype, false)
+end
+
+Layers.GlobalAvgPool3D = Layers.global_avg_pool3d
+
 return Layers

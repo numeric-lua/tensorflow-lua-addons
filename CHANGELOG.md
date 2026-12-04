@@ -81,7 +81,8 @@
 - image preprocessing layers for cropping, flipping, resizing, and rotation;
 - trainable CRF layer and random color-adjustment layers;
 - random translation/shear/gamma/invert/solarize preprocessing layers;
-- 345 graph-mode tests.
+- 1D/3D max/average/global pooling layers;
+- 350 graph-mode tests.
 
 ## 0.17.0
 
