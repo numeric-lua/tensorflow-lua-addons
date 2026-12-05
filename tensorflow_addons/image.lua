@@ -3191,4 +3191,95 @@ end
 
 Image.Erase = Image.erase
 
+function Image.laplacian(graph, input, options)
+  options = options or {}
+  local name = options.name or "laplacian"
+  local kernel = {
+    { 1, 1, 1 },
+    { 1, -8, 1 },
+    { 1, 1, 1 },
+  }
+  return convolution_filter(graph, input, kernel, name, options)
+end
+
+Image.Laplacian = Image.laplacian
+
+local function gradient_filter(graph, input, kernel_x, kernel_y, name, options)
+  local dtype = options.dtype or input.dtype or "float32"
+  local gradients_x = convolution_filter(graph, input, kernel_x,
+    name .. "/x", options)
+  local gradients_y = convolution_filter(graph, input, kernel_y,
+    name .. "/y", options)
+  local squared = tf.add(graph, tf.square(graph, gradients_x,
+    name .. "/x_squared", dtype), tf.square(graph, gradients_y,
+    name .. "/y_squared", dtype), name .. "/squared", dtype)
+  return tf.sqrt(graph, squared, name .. "/magnitude", dtype)
+end
+
+function Image.prewitt(graph, input, options)
+  options = options or {}
+  local name = options.name or "prewitt"
+  local kernel_x = {
+    { -1, 0, 1 },
+    { -1, 0, 1 },
+    { -1, 0, 1 },
+  }
+  local kernel_y = {
+    { -1, -1, -1 },
+    { 0, 0, 0 },
+    { 1, 1, 1 },
+  }
+  return gradient_filter(graph, input, kernel_x, kernel_y, name, options)
+end
+
+Image.Prewitt = Image.prewitt
+
+function Image.scharr(graph, input, options)
+  options = options or {}
+  local name = options.name or "scharr"
+  local kernel_x = {
+    { -3, 0, 3 },
+    { -10, 0, 10 },
+    { -3, 0, 3 },
+  }
+  local kernel_y = {
+    { -3, -10, -3 },
+    { 0, 0, 0 },
+    { 3, 10, 3 },
+  }
+  return gradient_filter(graph, input, kernel_x, kernel_y, name, options)
+end
+
+Image.Scharr = Image.scharr
+
+local function gaussian_blurred(graph, input, name, options)
+  return Image.gaussian_filter2d(graph, input, { filter_shape = { 3, 3 },
+    sigma = options.sigma or 1, padding = "SAME", name = name .. "/blur",
+    dtype = options.dtype })
+end
+
+function Image.high_pass(graph, input, options)
+  options = options or {}
+  local name = options.name or "high_pass"
+  local dtype = options.dtype or input.dtype or "float32"
+  local blurred = gaussian_blurred(graph, input, name, options)
+  return tf.sub(graph, input, blurred, name .. "/output", dtype)
+end
+
+Image.HighPass = Image.high_pass
+
+function Image.unsharp_mask(graph, input, options)
+  options = options or {}
+  local name = options.name or "unsharp_mask"
+  local dtype = options.dtype or input.dtype or "float32"
+  local amount = options.amount or 1
+  local blurred = gaussian_blurred(graph, input, name, options)
+  local high = tf.sub(graph, input, blurred, name .. "/high", dtype)
+  return tf.add(graph, input, tf.mul(graph, high, tf.constant(graph, amount,
+    name .. "/amount", dtype), name .. "/scaled_high", dtype),
+    name .. "/output", dtype)
+end
+
+Image.UnsharpMask = Image.unsharp_mask
+
 return Image

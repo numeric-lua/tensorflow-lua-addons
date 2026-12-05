@@ -7005,6 +7005,66 @@ test("causal_mask blocks future positions", function()
   session:close()
 end)
 
+test("laplacian filter detects flat regions", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph,
+    { { { { 1 }, { 1 }, { 1 } }, { { 1 }, { 1 }, { 1 } },
+      { { 1 }, { 1 }, { 1 } } } }, "laplacian_input", "float32")
+  local output = tfa.image.laplacian(graph, input,
+    { input_shape = { 1, 3, 3, 1 }, name = "laplacian" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0, 1e-6, "laplacian")
+  assert_true(tfa.image.Laplacian == tfa.image.laplacian)
+end)
+
+test("prewitt filter returns zero gradient on flats", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph,
+    { { { { 1 }, { 1 }, { 1 } }, { { 1 }, { 1 }, { 1 } },
+      { { 1 }, { 1 }, { 1 } } } }, "prewitt_input", "float32")
+  local output = tfa.image.prewitt(graph, input,
+    { input_shape = { 1, 3, 3, 1 }, name = "prewitt" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0, 1e-6, "prewitt")
+  assert_true(tfa.image.Prewitt == tfa.image.prewitt)
+end)
+
+test("scharr filter returns zero gradient on flats", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph,
+    { { { { 1 }, { 1 }, { 1 } }, { { 1 }, { 1 }, { 1 } },
+      { { 1 }, { 1 }, { 1 } } } }, "scharr_input", "float32")
+  local output = tfa.image.scharr(graph, input,
+    { input_shape = { 1, 3, 3, 1 }, name = "scharr" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0, 1e-6, "scharr")
+  assert_true(tfa.image.Scharr == tfa.image.scharr)
+end)
+
+test("high_pass filter removes low frequencies", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph,
+    { { { { 1 }, { 1 }, { 1 } }, { { 1 }, { 1 }, { 1 } },
+      { { 1 }, { 1 }, { 1 } } } }, "high_pass_input", "float32")
+  local output = tfa.image.high_pass(graph, input,
+    { input_shape = { 1, 3, 3, 1 }, name = "high_pass" })
+  local values = run(graph, {}, output)
+  near(values[1][2][2][1], 0, 1e-6, "high pass center")
+  assert_true(tfa.image.HighPass == tfa.image.high_pass)
+end)
+
+test("unsharp_mask preserves flat image centers", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph,
+    { { { { 1 }, { 1 }, { 1 } }, { { 1 }, { 1 }, { 1 } },
+      { { 1 }, { 1 }, { 1 } } } }, "unsharp_input", "float32")
+  local output = tfa.image.unsharp_mask(graph, input,
+    { input_shape = { 1, 3, 3, 1 }, amount = 1, name = "unsharp" })
+  local values = run(graph, {}, output)
+  near(values[1][2][2][1], 1, 1e-6, "unsharp center")
+  assert_true(tfa.image.UnsharpMask == tfa.image.unsharp_mask)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7597,6 +7657,9 @@ test("new parity options reject invalid values", function()
     input, { type = "quadratic" })
   assert_true(not invalid_attention,
     "attention should reject unsupported types")
+  local invalid_laplacian = pcall(tfa.image.laplacian, graph, input)
+  assert_true(not invalid_laplacian,
+    "laplacian should require a static input_shape")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

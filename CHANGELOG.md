@@ -98,7 +98,8 @@
 - macro multilabel accuracy/precision/recall/F1/Jaccard metrics;
 - Charbonnier, SSIM/PSNR, total-variation, and gradient-difference losses;
 - scaled/dot/additive attention helpers and causal masks;
-- 430 graph-mode tests.
+- Laplacian/Prewitt/Scharr edge filters plus high-pass and unsharp-mask helpers;
+- 435 graph-mode tests.
 
 ## 0.17.0
 
