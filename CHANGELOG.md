@@ -96,7 +96,8 @@
 - Gaussian/Laplace/Cauchy NLL and Tweedie/gamma deviance losses;
 - concordance, adjusted R², SMAPE/MdAPE, and Kendall tau metrics;
 - macro multilabel accuracy/precision/recall/F1/Jaccard metrics;
-- 420 graph-mode tests.
+- Charbonnier, SSIM/PSNR, total-variation, and gradient-difference losses;
+- 425 graph-mode tests.
 
 ## 0.17.0
 

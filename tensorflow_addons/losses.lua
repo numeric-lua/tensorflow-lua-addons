@@ -1,5 +1,6 @@
 local tf = require("tensorflow")
 local Ops = require("tensorflow_addons.ops")
+local Image = require("tensorflow_addons.image")
 
 local Losses = {}
 
@@ -1581,5 +1582,105 @@ function Losses.gamma(graph, labels, predictions, options)
 end
 
 Losses.Gamma = Losses.gamma
+
+function Losses.charbonnier(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "charbonnier"
+  local dtype = options.dtype or "float32"
+  local epsilon = options.epsilon or 1e-3
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local difference = tf.sub(graph, labels, predictions, name .. "/difference",
+    dtype)
+  local squared = tf.square(graph, difference, name .. "/squared", dtype)
+  local values = tf.sqrt(graph, tf.add(graph, squared, tf.constant(graph,
+    epsilon * epsilon, name .. "/epsilon_squared", dtype),
+    name .. "/regularized", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Charbonnier = Losses.charbonnier
+
+function Losses.ssim(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "ssim"
+  local similarity = Image.ssim(graph, labels, predictions,
+    { name = name .. "/similarity", max_value = options.max_value,
+      dtype = options.dtype })
+  local values = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    options.dtype or "float32"), similarity, name .. "/values",
+    options.dtype or "float32")
+  if options.reduction == nil then return values end
+  return reduce_elementwise(graph, values, options, name,
+    options.dtype or "float32", "sum_over_batch_size")
+end
+
+Losses.SSIM = Losses.ssim
+
+function Losses.psnr(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "psnr"
+  local quality = Image.psnr(graph, labels, predictions,
+    { name = name .. "/quality", max_value = options.max_value,
+      dtype = options.dtype })
+  local values = tf.mul(graph, quality, tf.constant(graph, -1,
+    name .. "/minus_one", options.dtype or "float32"), name .. "/values",
+    options.dtype or "float32")
+  if options.reduction == nil then return values end
+  return reduce_elementwise(graph, values, options, name,
+    options.dtype or "float32", "sum_over_batch_size")
+end
+
+Losses.PSNR = Losses.psnr
+
+local function adjacent_difference(graph, input, shape, name, dtype)
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  local count = shape[1] * shape[2] * shape[3] * shape[4]
+  local flat = Ops.flatten(graph, input, name .. "/adjacent_flat", dtype)
+  local first = tf.slice(graph, flat, { 0 }, { count - 1 }, name .. "/first",
+    dtype)
+  local second = tf.slice(graph, flat, { 1 }, { count - 1 }, name .. "/second",
+    dtype)
+  return tf.abs(graph, tf.sub(graph, first, second, name .. "/difference",
+    dtype), name .. "/absolute", dtype)
+end
+
+function Losses.total_variation(graph, predictions, options)
+  options = options or {}
+  local name = options.name or "total_variation"
+  local dtype = options.dtype or predictions.dtype or "float32"
+  local values = adjacent_difference(graph, predictions, options.input_shape,
+    name, dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.TotalVariation = Losses.total_variation
+
+function Losses.gradient_difference(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "gradient_difference"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local target_gradient = adjacent_difference(graph, labels,
+    options.input_shape, name .. "/target", dtype)
+  local prediction_gradient = adjacent_difference(graph, predictions,
+    options.input_shape, name .. "/prediction", dtype)
+  local values = tf.abs(graph, tf.sub(graph, target_gradient,
+    prediction_gradient, name .. "/difference", dtype), name .. "/values",
+    dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.GradientDifference = Losses.gradient_difference
 
 return Losses

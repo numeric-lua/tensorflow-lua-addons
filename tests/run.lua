@@ -6852,6 +6852,72 @@ test("multilabel_jaccard averages class IoU", function()
     tfa.metrics.multilabel_jaccard)
 end)
 
+test("charbonnier loss is smooth near zero", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { { 1 }, { 1 } }, { { 1 }, { 1 } } } },
+    "charbonnier_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { { { 1 }, { 1 } }, { { 1 }, { 1 } } } }, "charbonnier_predictions",
+    "float32")
+  local output = tfa.losses.charbonnier(graph, labels, predictions,
+    { epsilon = 1e-3, name = "charbonnier" })
+  local value = run(graph, {}, output)
+  near(value, 1e-3, 1e-6, "Charbonnier")
+  assert_true(tfa.losses.Charbonnier == tfa.losses.charbonnier)
+end)
+
+test("ssim loss is zero for identical images", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "ssim_loss_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } }, "ssim_loss_predictions",
+    "float32")
+  local output = tfa.losses.ssim(graph, labels, predictions,
+    { max_value = 4, name = "ssim_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "SSIM loss")
+  assert_true(tfa.losses.SSIM == tfa.losses.ssim)
+end)
+
+test("psnr loss is negative peak ratio", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "psnr_loss_labels", "float32")
+  local predictions = tf.constant(graph, { 0.5, 0.5 },
+    "psnr_loss_predictions", "float32")
+  local output = tfa.losses.psnr(graph, labels, predictions,
+    { max_value = 1, name = "psnr_loss" })
+  local value = run(graph, {}, output)
+  near(value, -20 * math.log(2) / math.log(10), 1e-6, "PSNR loss")
+  assert_true(tfa.losses.PSNR == tfa.losses.psnr)
+end)
+
+test("total_variation loss penalizes neighbor differences", function()
+  local graph = tf.Graph.new()
+  local predictions = tf.constant(graph,
+    { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } }, "tv_predictions", "float32")
+  local output = tfa.losses.total_variation(graph, predictions,
+    { input_shape = { 1, 2, 2, 1 }, name = "total_variation" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "total variation")
+  assert_true(tfa.losses.TotalVariation == tfa.losses.total_variation)
+end)
+
+test("gradient_difference loss is zero for equal gradients", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "gradient_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } }, "gradient_predictions",
+    "float32")
+  local output = tfa.losses.gradient_difference(graph, labels, predictions,
+    { input_shape = { 1, 2, 2, 1 }, name = "gradient_difference" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "gradient difference")
+  assert_true(tfa.losses.GradientDifference ==
+    tfa.losses.gradient_difference)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7437,6 +7503,9 @@ test("new parity options reject invalid values", function()
     input, input, { input_shape = { 4 } })
   assert_true(not invalid_multilabel,
     "multilabel_accuracy should require rank-2 inputs")
+  local invalid_tv = pcall(tfa.losses.total_variation, graph, input)
+  assert_true(not invalid_tv,
+    "total_variation should require a static input_shape")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
