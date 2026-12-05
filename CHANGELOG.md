@@ -92,7 +92,8 @@
 - 1D/2D convolution, depthwise, separable, and transposed-convolution layers;
 - 3D convolution/transposed convolution and 1D/3D up-sampling layers;
 - deterministic solarize/posterize, mixup, cutmix, and region-erasing image helpers;
-- 400 graph-mode tests.
+- basic relu/sigmoid/tanh/linear/hard-swish activation wrappers;
+- 405 graph-mode tests.
 
 ## 0.17.0
 

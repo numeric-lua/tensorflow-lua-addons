@@ -334,6 +334,11 @@ local checkpoint = tfa.callbacks.ModelCheckpoint("checkpoint-{epoch}")
 - `exponential`
 - `softmax`
 - `log_softmax`
+- `relu`
+- `sigmoid`
+- `tanh`
+- `linear`
+- `hard_swish`
 
 `snake(graph, input, frequency, name, dtype)` implements the periodic Snake
 activation `x + (1 - cos(2 * frequency * x)) / (2 * frequency)`. Frequency may
@@ -1350,7 +1355,7 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 
 | Area | Implemented | Remaining TensorFlow Addons work |
 | --- | --- | --- |
-| Activations | `gelu`, `swish`, `mish`, `lisht`, `tanhshrink`, `snake`, `hard_sigmoid`, `softsign`, `softplus`, `elu`, `selu`, `relu6`, `leaky_relu`, `exponential`, `softmax`, `log_softmax` | additional activation wrappers |
+| Activations | `gelu`, `swish`, `mish`, `lisht`, `tanhshrink`, `snake`, `hard_sigmoid`, `softsign`, `softplus`, `elu`, `selu`, `relu6`, `leaky_relu`, `exponential`, `softmax`, `log_softmax`, `relu`, `sigmoid`, `tanh`, `linear`, `hard_swish` | additional activation wrappers |
 | Regularizers | `l1`, `l2`, `l1_l2`, `orthogonal`, `total_variation`, `elastic_net`, `group_lasso`, `unit_norm_penalty`, `max_norm_penalty`, `smoothness` | further weight penalties |
 | Initializers | `zeros`, `ones`, `constant`, `random_normal`, `truncated_normal`, `glorot_uniform`, `glorot_normal`, `he_uniform`, `he_normal`, `lecun_uniform`, `lecun_normal`, `random_uniform`, `identity`, `orthogonal`, `variance_scaling` | further initializer distributions |
 | Constraints | `max_norm`, `unit_norm`, `non_neg`, `min_max_norm`, `radial`, `min_norm`, `max_abs`, `non_pos`, `clip`, `project_l2_ball` | further weight constraints |

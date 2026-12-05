@@ -200,4 +200,40 @@ function Activations.log_softmax(graph, input, name, dtype)
   return tf.nn.log_softmax(graph, input, name .. "/output", dtype)
 end
 
+function Activations.relu(graph, input, name, dtype)
+  name = name or "relu"
+  dtype = dtype or "float32"
+  return tf.nn.relu(graph, input, name .. "/output", dtype)
+end
+
+function Activations.sigmoid(graph, input, name, dtype)
+  name = name or "sigmoid"
+  dtype = dtype or "float32"
+  return tf.nn.sigmoid(graph, input, name .. "/output", dtype)
+end
+
+function Activations.tanh(graph, input, name, dtype)
+  name = name or "tanh"
+  dtype = dtype or "float32"
+  return tf.nn.tanh(graph, input, name .. "/output", dtype)
+end
+
+function Activations.linear(graph, input, name, dtype)
+  name = name or "linear"
+  dtype = dtype or "float32"
+  return tf.identity(graph, input, name .. "/output", dtype)
+end
+
+function Activations.hard_swish(graph, input, name, dtype)
+  name = name or "hard_swish"
+  dtype = dtype or "float32"
+  local shifted = tf.add(graph, input, tf.constant(graph, 3,
+    name .. "/three", dtype), name .. "/shifted", dtype)
+  local clipped = tf.clip_by_value(graph, shifted, 0, 6,
+    name .. "/clipped", dtype)
+  local product = tf.mul(graph, input, clipped, name .. "/product", dtype)
+  return tf.div(graph, product, tf.constant(graph, 6, name .. "/six", dtype),
+    name .. "/output", dtype)
+end
+
 return Activations
