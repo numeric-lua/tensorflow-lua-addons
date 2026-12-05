@@ -1,3 +1,43 @@
+# tensorflow-lua-addons 0.19.0
+
+Training and evaluation release: losses, metrics, optimizer wrappers,
+callbacks, and gradient utilities accumulated since 0.17.0.
+
+- AdamW and SGDW decoupled weight-decay optimizers;
+- geometric and harmonic mean metrics;
+- `class_id` selection for precision, recall, and F1 score;
+- lifted structured loss;
+- weighted kappa loss;
+- sparsemax loss from logits;
+- dependency-free TQDMProgressBar callback;
+- RectifiedAdam, Adamax, and RMSprop optimizers;
+- SGDW momentum/Nesterov and nuclear-norm ConditionalGradient support;
+- binary, categorical, sparse, and top-k accuracy metrics;
+- regression and binary cross-entropy losses;
+- categorical, sparse categorical, Poisson, cosine, and categorical-hinge losses;
+- EarlyStopping, History, ModelCheckpoint, LambdaCallback, and ProgbarLogger callbacks;
+- confusion-count and specificity metrics;
+- sensitivity, false-positive/negative, predictive-value, and balanced-accuracy metrics;
+- regression error metrics;
+- squared hinge, Huber, log-loss, and categorical focal losses;
+- Adam, Nadam, Adagrad, Adadelta, and Momentum optimizer wrappers;
+- predictive-value, discovery/omission, prevalence, and accuracy metrics;
+- dice, Jaccard, likelihood-ratio, and diagnostic-odds metrics;
+- CenteredRMSprop, ProximalAdagrad, Ftrl, AMSGrad, and Lion optimizer wrappers;
+- crossentropy, KL-divergence, and Poisson metrics;
+- gradient clipping, EMA, accumulation, and apply-gradients utilities;
+- image quality metrics for MSE, PSNR, SSIM, UQI, and NCC;
+- max/median error, explained variance, and Poisson/gamma deviance metrics;
+- image-quality MSE/PSNR/SSIM/UQI/NCC metrics;
+- Gaussian/Laplace/Cauchy NLL and Tweedie/gamma deviance losses;
+- concordance, adjusted R², SMAPE/MdAPE, and Kendall tau metrics;
+- macro multilabel accuracy/precision/recall/F1/Jaccard metrics;
+- Charbonnier, SSIM/PSNR, total-variation, and gradient-difference losses;
+- 435 graph-mode tests.
+
+Compatibility: unchanged from 0.18.0 — requires `tensorflow-lua >= 3.0`
+and is validated against tag `v3.0.0`.
+
 # tensorflow-lua-addons 0.18.0
 
 Image pipeline release: projective transforms, warping, color-space
