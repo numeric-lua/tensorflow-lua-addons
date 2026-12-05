@@ -3613,4 +3613,127 @@ end
 
 Layers.UpSampling3D = Layers.up_sampling3d
 
+local function batch_matmul(graph, first, second, name, dtype)
+  local desc = graph:new_operation("BatchMatMulV2", name)
+  desc:add_input(first)
+  desc:add_input(second)
+  desc:set_type("T", dtype)
+  desc:set_bool("adj_x", false)
+  desc:set_bool("adj_y", false)
+  return desc:finish()
+end
+
+local function attention_softmax(graph, scores, options, name, dtype)
+  local mask = options.mask or options.attention_mask
+  if mask ~= nil then
+    mask = tf.cast(graph, mask, mask.dtype or dtype, dtype, name .. "/mask")
+    scores = tf.add(graph, scores, mask, name .. "/masked_scores", dtype)
+  end
+  return tf.nn.softmax(graph, scores, name .. "/weights", dtype)
+end
+
+local function attention_output(graph, weights, value, name, dtype)
+  return batch_matmul(graph, weights, value, name .. "/output", dtype)
+end
+
+function Layers.scaled_dot_product_attention(graph, query, key, value, options)
+  options = options or {}
+  local name = options.name or "scaled_dot_product_attention"
+  local dtype = options.dtype or query.dtype or "float32"
+  local query_shape = static_shape(query, options, name)
+  if #query_shape ~= 3 then
+    error(name .. " requires rank-3 query/key/value inputs", 3)
+  end
+  local key_transposed = tf.transpose(graph, key, { 0, 2, 1 },
+    name .. "/key_transposed", dtype)
+  local scores = batch_matmul(graph, query, key_transposed,
+    name .. "/scores", dtype)
+  local scale = tf.constant(graph, 1 / math.sqrt(query_shape[3]),
+    name .. "/scale", dtype)
+  scores = tf.mul(graph, scores, scale, name .. "/scaled_scores", dtype)
+  local weights = attention_softmax(graph, scores, options, name, dtype)
+  return { output = attention_output(graph, weights, value, name, dtype),
+    weights = weights, scores = scores }
+end
+
+Layers.ScaledDotProductAttention = Layers.scaled_dot_product_attention
+
+function Layers.dot_product_attention(graph, query, key, value, options)
+  options = options or {}
+  local name = options.name or "dot_product_attention"
+  local dtype = options.dtype or query.dtype or "float32"
+  local query_shape = static_shape(query, options, name)
+  if #query_shape ~= 3 then
+    error(name .. " requires rank-3 query/key/value inputs", 3)
+  end
+  local key_transposed = tf.transpose(graph, key, { 0, 2, 1 },
+    name .. "/key_transposed", dtype)
+  local scores = batch_matmul(graph, query, key_transposed,
+    name .. "/scores", dtype)
+  local weights = attention_softmax(graph, scores, options, name, dtype)
+  return { output = attention_output(graph, weights, value, name, dtype),
+    weights = weights, scores = scores }
+end
+
+Layers.DotProductAttention = Layers.dot_product_attention
+
+function Layers.additive_attention(graph, query, key, value, options)
+  options = options or {}
+  local name = options.name or "additive_attention"
+  local dtype = options.dtype or query.dtype or "float32"
+  local query_shape = static_shape(query, options, name)
+  if #query_shape ~= 3 then
+    error(name .. " requires rank-3 query/key/value inputs", 3)
+  end
+  local query_expanded = tf.expand_dims(graph, query, 2,
+    name .. "/query_expanded", dtype)
+  local key_expanded = tf.expand_dims(graph, key, 1, name .. "/key_expanded",
+    dtype)
+  local combined = tf.nn.tanh(graph, tf.add(graph, query_expanded,
+    key_expanded, name .. "/combined", dtype), name .. "/activated", dtype)
+  local scores = tf.reduce_sum(graph, combined, { 3 }, name .. "/scores",
+    dtype, false)
+  local weights = attention_softmax(graph, scores, options, name, dtype)
+  return { output = attention_output(graph, weights, value, name, dtype),
+    weights = weights, scores = scores }
+end
+
+Layers.AdditiveAttention = Layers.additive_attention
+
+function Layers.attention(graph, query, key, value, options)
+  options = options or {}
+  local kind = options.type or options.attention_type or "scaled_dot_product"
+  if kind == "scaled_dot_product" or kind == "scaled" then
+    return Layers.scaled_dot_product_attention(graph, query, key, value,
+      options)
+  elseif kind == "dot_product" or kind == "dot" then
+    return Layers.dot_product_attention(graph, query, key, value, options)
+  elseif kind == "additive" or kind == "bahdanau" then
+    return Layers.additive_attention(graph, query, key, value, options)
+  end
+  error((options.name or "attention") .. " unsupported attention type " ..
+    tostring(kind), 3)
+end
+
+Layers.Attention = Layers.attention
+
+function Layers.causal_mask(graph, size, options)
+  options = options or {}
+  local name = options.name or "causal_mask"
+  local dtype = options.dtype or "float32"
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    error(name .. " size must be a positive integer", 3)
+  end
+  local mask = {}
+  for row = 1, size do
+    mask[row] = {}
+    for column = 1, size do
+      mask[row][column] = column <= row and 0 or -1e9
+    end
+  end
+  return tf.constant(graph, { mask }, name .. "/mask", dtype)
+end
+
+Layers.CausalMask = Layers.causal_mask
+
 return Layers

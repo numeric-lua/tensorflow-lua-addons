@@ -6918,6 +6918,93 @@ test("gradient_difference loss is zero for equal gradients", function()
     tfa.losses.gradient_difference)
 end)
 
+test("scaled_dot_product_attention returns weights", function()
+  local graph = tf.Graph.new()
+  local query = tf.constant(graph, { { { 1, 0 }, { 0, 1 } } },
+    "scaled_query", "float32")
+  local key = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "scaled_key", "float32")
+  local value = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "scaled_value", "float32")
+  local result = tfa.layers.scaled_dot_product_attention(graph, query, key,
+    value, { input_shape = { 1, 2, 2 }, name = "scaled_attention" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { result.output, result.weights })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,2,2")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,2,3")
+  near(0, 0, 0, "scaled attention")
+  assert_true(tfa.layers.ScaledDotProductAttention ==
+    tfa.layers.scaled_dot_product_attention)
+  session:close()
+end)
+
+test("dot_product_attention preserves output shape", function()
+  local graph = tf.Graph.new()
+  local query = tf.constant(graph, { { { 1, 0 }, { 0, 1 } } },
+    "dot_query", "float32")
+  local key = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "dot_key", "float32")
+  local value = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "dot_value", "float32")
+  local result = tfa.layers.dot_product_attention(graph, query, key, value,
+    { input_shape = { 1, 2, 2 }, name = "dot_attention" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { result.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,2,2")
+  assert_true(tfa.layers.DotProductAttention ==
+    tfa.layers.dot_product_attention)
+  session:close()
+end)
+
+test("additive_attention returns output shape", function()
+  local graph = tf.Graph.new()
+  local query = tf.constant(graph, { { { 1, 0 }, { 0, 1 } } },
+    "additive_query", "float32")
+  local key = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "additive_key", "float32")
+  local value = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "additive_value", "float32")
+  local result = tfa.layers.additive_attention(graph, query, key, value,
+    { input_shape = { 1, 2, 2 }, name = "additive_attention" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { result.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,2,2")
+  assert_true(tfa.layers.AdditiveAttention ==
+    tfa.layers.additive_attention)
+  session:close()
+end)
+
+test("attention dispatches by type", function()
+  local graph = tf.Graph.new()
+  local query = tf.constant(graph, { { { 1, 0 }, { 0, 1 } } },
+    "dispatch_query", "float32")
+  local key = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "dispatch_key", "float32")
+  local value = tf.constant(graph, { { { 1, 0 }, { 0, 1 }, { 1, 1 } } },
+    "dispatch_value", "float32")
+  local result = tfa.layers.attention(graph, query, key, value,
+    { type = "additive", input_shape = { 1, 2, 2 }, name = "dispatch" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { result.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,2,2")
+  assert_true(tfa.layers.Attention == tfa.layers.attention)
+  session:close()
+end)
+
+test("causal_mask blocks future positions", function()
+  local graph = tf.Graph.new()
+  local output = tfa.layers.causal_mask(graph, 3, { name = "causal" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,3")
+  local data = values:totable()
+  near(data[1][1][1], 0, 1e-6, "causal first")
+  near(data[1][2][2], 0, 1e-6, "causal diagonal")
+  assert_true(data[1][1][3] < -1e8)
+  assert_true(tfa.layers.CausalMask == tfa.layers.causal_mask)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7506,6 +7593,10 @@ test("new parity options reject invalid values", function()
   local invalid_tv = pcall(tfa.losses.total_variation, graph, input)
   assert_true(not invalid_tv,
     "total_variation should require a static input_shape")
+  local invalid_attention = pcall(tfa.layers.attention, graph, input, input,
+    input, { type = "quadratic" })
+  assert_true(not invalid_attention,
+    "attention should reject unsupported types")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

@@ -97,7 +97,8 @@
 - concordance, adjusted R², SMAPE/MdAPE, and Kendall tau metrics;
 - macro multilabel accuracy/precision/recall/F1/Jaccard metrics;
 - Charbonnier, SSIM/PSNR, total-variation, and gradient-difference losses;
-- 425 graph-mode tests.
+- scaled/dot/additive attention helpers and causal masks;
+- 430 graph-mode tests.
 
 ## 0.17.0
 
