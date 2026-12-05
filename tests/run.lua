@@ -6715,6 +6715,74 @@ test("gamma deviance is zero for perfect predictions", function()
   assert_true(tfa.losses.Gamma == tfa.losses.gamma)
 end)
 
+test("concordance_correlation is one for matching series", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "ccc_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "ccc_predictions")
+  local output = tfa.metrics.concordance_correlation(graph, labels,
+    predictions, { name = "ccc" })
+  local value = run(graph, { [labels] = { 1, 2 },
+    [predictions] = { 1, 2 } }, output)
+  near(value, 1, 1e-6, "CCC")
+  assert_true(tfa.metrics.ConcordanceCorrelation ==
+    tfa.metrics.concordance_correlation)
+end)
+
+test("adjusted_r_square is one for a perfect fit", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "adjusted_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "adjusted_predictions")
+  local output = tfa.metrics.adjusted_r_square(graph, labels, predictions,
+    { input_shape = { 3 }, num_features = 1, name = "adjusted_r2" })
+  local value = run(graph, { [labels] = { 1, 2, 3 },
+    [predictions] = { 1, 2, 3 } }, output)
+  near(value, 1, 1e-6, "adjusted R squared")
+  assert_true(tfa.metrics.AdjustedRSquare == tfa.metrics.adjusted_r_square)
+end)
+
+test("smape averages symmetric percentage errors", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "smape_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "smape_predictions")
+  local output = tfa.metrics.symmetric_mean_absolute_percentage_error(graph,
+    labels, predictions, { name = "smape" })
+  local value = run(graph, { [labels] = { 1, 2 },
+    [predictions] = { 1, 4 } }, output)
+  near(value, 1 / 3, 1e-6, "SMAPE")
+  assert_true(tfa.metrics.SymmetricMeanAbsolutePercentageError ==
+    tfa.metrics.symmetric_mean_absolute_percentage_error)
+end)
+
+test("median_absolute_percentage_error reports the median", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "mdape_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "mdape_predictions")
+  local output = tfa.metrics.median_absolute_percentage_error(graph, labels,
+    predictions, { input_shape = { 3 }, name = "mdape" })
+  local value = run(graph, { [labels] = { 1, 2, 3 },
+    [predictions] = { 1, 1, 1 } }, output)
+  near(value, 0.5, 1e-6, "MdAPE")
+  assert_true(tfa.metrics.MedianAbsolutePercentageError ==
+    tfa.metrics.median_absolute_percentage_error)
+end)
+
+test("kendall_tau measures rank association", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 3 }, "kendall_labels")
+  local predictions = tf.placeholder(graph, "float32", { 3 },
+    "kendall_predictions")
+  local output = tfa.metrics.kendall_tau(graph, labels, predictions,
+    { input_shape = { 3 }, name = "kendall" })
+  local value = run(graph, { [labels] = { 1, 2, 3 },
+    [predictions] = { 1, 3, 2 } }, output)
+  near(value, 1 / 3, 1e-6, "Kendall tau")
+  assert_true(tfa.metrics.KendallTau == tfa.metrics.kendall_tau)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7292,6 +7360,10 @@ test("new parity options reject invalid values", function()
     { power = 1 })
   assert_true(not invalid_tweedie,
     "tweedie should reject power 1")
+  local invalid_adjusted = pcall(tfa.metrics.adjusted_r_square, graph, input,
+    input, { input_shape = { 3 }, num_features = 2 })
+  assert_true(not invalid_adjusted,
+    "adjusted_r_square should reject too many features")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

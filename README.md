@@ -77,6 +77,8 @@ local rmse = tfa.metrics.root_mean_squared_error(graph, labels, predictions)
 local accuracy = tfa.metrics.accuracy(graph, predictions, labels)
 local max_error = tfa.metrics.max_error(graph, labels, predictions)
 local image_psnr = tfa.metrics.psnr(graph, image, reference)
+local rank_agreement = tfa.metrics.kendall_tau(graph, labels, predictions,
+  { input_shape = { 16 } })
 local dice = tfa.metrics.dice_coefficient(graph, predictions, labels)
 local bce_metric = tfa.metrics.binary_crossentropy(graph, labels, predictions)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
@@ -652,8 +654,12 @@ available.
 `max_error`, `median_absolute_error`, `explained_variance`,
 `mean_poisson_deviance`, and `mean_gamma_deviance` add robust and deviance
 metrics; `median_absolute_error` requires `options.input_shape`. `mse`,
-`psnr`, `ssim`, `uqi`, and `ncc` expose image-quality metrics. Their
-capitalized aliases are available.
+`psnr`, `ssim`, `uqi`, and `ncc` expose image-quality metrics.
+`concordance_correlation`, `adjusted_r_square`,
+`symmetric_mean_absolute_percentage_error`,
+`median_absolute_percentage_error`, and `kendall_tau` add agreement, adjusted
+fit, percentage-error, and rank metrics. Their capitalized aliases are
+available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -1388,8 +1394,12 @@ available.
 `max_error`, `median_absolute_error`, `explained_variance`,
 `mean_poisson_deviance`, and `mean_gamma_deviance` add robust and deviance
 metrics; `median_absolute_error` requires `options.input_shape`. `mse`,
-`psnr`, `ssim`, `uqi`, and `ncc` expose image-quality metrics. Their
-capitalized aliases are available.
+`psnr`, `ssim`, `uqi`, and `ncc` expose image-quality metrics.
+`concordance_correlation`, `adjusted_r_square`,
+`symmetric_mean_absolute_percentage_error`,
+`median_absolute_percentage_error`, and `kendall_tau` add agreement, adjusted
+fit, percentage-error, and rank metrics. Their capitalized aliases are
+available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

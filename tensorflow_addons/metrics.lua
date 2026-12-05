@@ -1850,4 +1850,202 @@ end
 
 Metrics.NCC = Metrics.ncc
 
+function Metrics.concordance_correlation(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "concordance_correlation"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local flat_target = Ops.flatten(graph, target, name .. "/target_flat",
+    "float32")
+  local flat_output = Ops.flatten(graph, output, name .. "/output_flat",
+    "float32")
+  local mean_target = tf.reduce_mean(graph, flat_target, { 0 },
+    name .. "/mean_target", "float32", false)
+  local mean_output = tf.reduce_mean(graph, flat_output, { 0 },
+    name .. "/mean_output", "float32", false)
+  local centered_target = tf.sub(graph, flat_target, mean_target,
+    name .. "/target_centered", "float32")
+  local centered_output = tf.sub(graph, flat_output, mean_output,
+    name .. "/output_centered", "float32")
+  local variance_target = tf.reduce_mean(graph, tf.square(graph,
+    centered_target, name .. "/target_squared", "float32"), { 0 },
+    name .. "/variance_target", "float32", false)
+  local variance_output = tf.reduce_mean(graph, tf.square(graph,
+    centered_output, name .. "/output_squared", "float32"), { 0 },
+    name .. "/variance_output", "float32", false)
+  local covariance = tf.reduce_mean(graph, tf.mul(graph, centered_target,
+    centered_output, name .. "/covariance_product", "float32"), { 0 },
+    name .. "/covariance", "float32", false)
+  local numerator = tf.mul(graph, tf.constant(graph, 2,
+    name .. "/two", "float32"), covariance, name .. "/numerator", "float32")
+  local mean_difference = tf.square(graph, tf.sub(graph, mean_target,
+    mean_output, name .. "/mean_difference", "float32"),
+    name .. "/mean_difference_squared", "float32")
+  local denominator = tf.add(graph, tf.add(graph, variance_target,
+    variance_output, name .. "/variances", "float32"), mean_difference,
+    name .. "/denominator", "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.ConcordanceCorrelation = Metrics.concordance_correlation
+
+function Metrics.adjusted_r_square(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "adjusted_r_square"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local count = 1
+  for _, dimension in ipairs(shape) do count = count * dimension end
+  local features = options.num_features or 1
+  if type(features) ~= "number" or features % 1 ~= 0 or features < 0 or
+      features >= count - 1 then
+    error(name .. " num_features must be a non-negative integer below n - 1", 3)
+  end
+  local flat_target = Ops.flatten(graph, target, name .. "/target_flat",
+    "float32")
+  local flat_output = Ops.flatten(graph, output, name .. "/output_flat",
+    "float32")
+  local mean_target = tf.reduce_mean(graph, flat_target, { 0 },
+    name .. "/mean_target", "float32", false)
+  local residual = tf.reduce_sum(graph, tf.square(graph, tf.sub(graph,
+    flat_target, flat_output, name .. "/residual", "float32"),
+    name .. "/residual_squared", "float32"), { 0 }, name .. "/rss", "float32",
+    false)
+  local total = tf.reduce_sum(graph, tf.square(graph, tf.sub(graph,
+    flat_target, mean_target, name .. "/target_centered", "float32"),
+    name .. "/target_squared", "float32"), { 0 }, name .. "/tss", "float32",
+    false)
+  total = tf.maximum(graph, total, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_total", "float32")
+  local r_square = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), tf.div(graph, residual, total, name .. "/ratio", "float32"),
+    name .. "/r_square", "float32")
+  local factor = (count - 1) / (count - features - 1)
+  local adjustment = tf.mul(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_adjust", "float32"), r_square, name .. "/one_minus",
+    "float32"), tf.constant(graph, factor, name .. "/factor", "float32"),
+    name .. "/adjustment", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_result", "float32"),
+    adjustment, name, "float32")
+end
+
+Metrics.AdjustedRSquare = Metrics.adjusted_r_square
+
+function Metrics.symmetric_mean_absolute_percentage_error(graph, labels,
+    predictions, options)
+  options = options or {}
+  local name = options.name or "symmetric_mean_absolute_percentage_error"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local absolute = tf.abs(graph, tf.sub(graph, target, output,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, target,
+    name .. "/target_absolute", "float32"), tf.abs(graph, output,
+    name .. "/output_absolute", "float32"), name .. "/denominator", "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  local values = tf.div(graph, tf.mul(graph, tf.constant(graph, 2,
+    name .. "/two", "float32"), absolute, name .. "/numerator", "float32"),
+    denominator, name .. "/values", "float32")
+  return regression_metric_reduce(graph, values, name)
+end
+
+Metrics.SymmetricMeanAbsolutePercentageError =
+  Metrics.symmetric_mean_absolute_percentage_error
+
+function Metrics.median_absolute_percentage_error(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "median_absolute_percentage_error"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local count = 1
+  for _, dimension in ipairs(shape) do count = count * dimension end
+  local absolute = tf.abs(graph, tf.sub(graph, target, output,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  local denominator = tf.maximum(graph, tf.abs(graph, target,
+    name .. "/target_absolute", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_target", "float32")
+  local values = tf.div(graph, absolute, denominator, name .. "/values",
+    "float32")
+  local flat = Ops.flatten(graph, values, name .. "/flat", "float32")
+  local sorted = tf.sort(graph, flat, count, name .. "/sorted", "float32",
+    false)
+  local index = tf.constant(graph, math.floor((count - 1) / 2),
+    name .. "/index", "int32")
+  return tf.gather(graph, sorted, index, 0, name, "float32", "int32")
+end
+
+Metrics.MedianAbsolutePercentageError =
+  Metrics.median_absolute_percentage_error
+
+function Metrics.kendall_tau(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "kendall_tau"
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local count = 1
+  for _, dimension in ipairs(shape) do count = count * dimension end
+  if count < 2 then error(name .. " requires at least two elements", 3) end
+  local flat_target = Ops.flatten(graph, target, name .. "/target_flat",
+    "float32")
+  local flat_output = Ops.flatten(graph, output, name .. "/output_flat",
+    "float32")
+  local column_target = tf.reshape(graph, flat_target, { count, 1 },
+    name .. "/target_column", "float32")
+  local row_target = tf.reshape(graph, flat_target, { 1, count },
+    name .. "/target_row", "float32")
+  local column_output = tf.reshape(graph, flat_output, { count, 1 },
+    name .. "/output_column", "float32")
+  local row_output = tf.reshape(graph, flat_output, { 1, count },
+    name .. "/output_row", "float32")
+  local sign_target = tf.sign(graph, tf.sub(graph, column_target, row_target,
+    name .. "/target_difference", "float32"), name .. "/target_sign", "float32")
+  local sign_output = tf.sign(graph, tf.sub(graph, column_output, row_output,
+    name .. "/output_difference", "float32"), name .. "/output_sign", "float32")
+  local numerator = tf.reduce_sum(graph, tf.mul(graph, sign_target,
+    sign_output, name .. "/products", "float32"), { 0, 1 }, name .. "/numerator",
+    "float32", false)
+  local ties_target = tf.reduce_sum(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_target", "float32"), tf.abs(graph, sign_target,
+    name .. "/target_absolute", "float32"), name .. "/target_ties", "float32"),
+    { 0, 1 }, name .. "/ties_target", "float32", false)
+  ties_target = tf.sub(graph, ties_target, tf.constant(graph, count,
+    name .. "/diagonal_target", "float32"), name .. "/ties_target_offdiag",
+    "float32")
+  local ties_output = tf.reduce_sum(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_output", "float32"), tf.abs(graph, sign_output,
+    name .. "/output_absolute", "float32"), name .. "/output_ties", "float32"),
+    { 0, 1 }, name .. "/ties_output", "float32", false)
+  ties_output = tf.sub(graph, ties_output, tf.constant(graph, count,
+    name .. "/diagonal_output", "float32"), name .. "/ties_output_offdiag",
+    "float32")
+  local total = count * (count - 1)
+  local denominator = tf.sqrt(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, total, name .. "/total", "float32"), ties_target,
+    name .. "/pairs_target", "float32"), tf.sub(graph, tf.constant(graph, total,
+    name .. "/total_second", "float32"), ties_output, name .. "/pairs_output",
+    "float32"), name .. "/pair_product", "float32"), name .. "/denominator",
+    "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.KendallTau = Metrics.kendall_tau
+
 return Metrics
