@@ -1,3 +1,54 @@
+# tensorflow-lua-addons 0.20.0
+
+Architecture release: pooling, convolution, attention, normalization, and
+merge layers, plus the activation, regularizer, constraint, initializer,
+and CRF/text additions accumulated since 0.17.0.
+
+- Sparsemax layer for sparse simplex projections along a selected axis;
+- adaptive average and max 2D pooling layers;
+- adaptive average and max 1D pooling layers;
+- adaptive average and max 3D pooling layers;
+- NetVLAD aggregation layer;
+- MaxUnpooling2D layer;
+- trainable-frequency Snake layer wrapper;
+- GELU and SpatialPyramidPooling2D layers;
+- ESN recurrent layer with fixed reservoir;
+- multi-head scaled dot-product attention layer;
+- RMS, unit, standardization, and local-response normalization layers;
+- hard sigmoid, softsign, softplus, ELU, and SELU activations;
+- relu6, leaky ReLU, exponential, softmax, and log-softmax activations;
+- Gaussian noise/dropout, dropout, activity regularization, and rescaling layers;
+- L1, L2, orthogonal, and total-variation regularizers;
+- max-norm, unit-norm, non-negative, min-max, and radial weight constraints;
+- 2D max/average/global pooling and flatten layers;
+- zeros, ones, constant, random-normal, and truncated-normal initializers;
+- Glorot, He, and LeCun initializers;
+- uniform, identity, orthogonal, and variance-scaling initializers;
+- permute, repeat-vector, reshape, up-sampling, and zero-padding layers;
+- elastic-net, group-lasso, unit/max-norm, and smoothness regularizers;
+- add, subtract, multiply, average, and concatenate merge layers;
+- CRF scoring, log-likelihood, and Viterbi decoding helpers;
+- spatial 1D/2D/3D and alpha dropout layers;
+- minimum-norm, max-abs, non-positive, interval-clip, and L2-ball constraints;
+- CRF log-norm/constrained decoding and sequence mask/reverse/padding utilities;
+- image preprocessing layers for cropping, flipping, resizing, and rotation;
+- trainable CRF layer and random color-adjustment layers;
+- random translation/shear/gamma/invert/solarize preprocessing layers;
+- 1D/3D max/average/global pooling layers;
+- 1D/2D/3D cropping and 1D/3D zero-padding layers;
+- global average/max pooling for 1D and 3D tensors plus rank-generic variants;
+- dense, embedding, activation, softmax, and batch-normalization layers;
+- 1D/2D convolution, depthwise, separable, and transposed-convolution layers;
+- 3D convolution/transposed convolution and 1D/3D up-sampling layers;
+- basic relu/sigmoid/tanh/linear/hard-swish activation wrappers;
+- scaled/dot/additive attention helpers and causal masks;
+- 435 graph-mode tests.
+
+Compatibility: requires `tensorflow-lua >= 3.0`, validated against tag
+`v3.0.0`. 0.18.0-0.20.0 together clear the Unreleased backlog accumulated
+after 0.17.0 (97 feature entries over the three releases); the README
+parity table lists the remaining TensorFlow Addons gaps.
+
 # tensorflow-lua-addons 0.19.0
 
 Training and evaluation release: losses, metrics, optimizer wrappers,

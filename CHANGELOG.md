@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## [0.20.0] — 2026-12-05
+
 - Sparsemax layer for sparse simplex projections along a selected axis;
 - adaptive average and max 2D pooling layers;
 - adaptive average and max 1D pooling layers;
@@ -40,6 +42,7 @@
 - 3D convolution/transposed convolution and 1D/3D up-sampling layers;
 - basic relu/sigmoid/tanh/linear/hard-swish activation wrappers;
 - scaled/dot/additive attention helpers and causal masks;
+- 435 graph-mode tests.
 
 ## [0.19.0] — 2026-12-05
 

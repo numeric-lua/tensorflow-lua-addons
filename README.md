@@ -2,11 +2,12 @@
 
 [![❤ Sponsor on GitHub](https://img.shields.io/badge/%E2%9D%A4%20Sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Mateus-M-Reis)
 
-Additional activations, losses, metrics, layers, callbacks, and optimizers for
-[`tensorflow-lua`](https://github.com/numeric-lua/tensorflow-lua), modeled after
-TensorFlow Addons.
+Additional activations, losses, metrics, layers, callbacks, optimizers, and
+image/text helpers for
+[`tensorflow-lua`](https://github.com/numeric-lua/tensorflow-lua), modeled
+after TensorFlow Addons.
 
-This is a 0.19.0 parity subset, not yet a complete TensorFlow Addons port.
+This is a 0.20.0 parity subset, not yet a complete TensorFlow Addons port.
 See the parity table below for what exists today.
 
 ## Install
