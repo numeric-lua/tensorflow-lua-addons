@@ -91,7 +91,8 @@
 - dense, embedding, activation, softmax, and batch-normalization layers;
 - 1D/2D convolution, depthwise, separable, and transposed-convolution layers;
 - 3D convolution/transposed convolution and 1D/3D up-sampling layers;
-- 395 graph-mode tests.
+- deterministic solarize/posterize, mixup, cutmix, and region-erasing image helpers;
+- 400 graph-mode tests.
 
 ## 0.17.0
 

@@ -6550,6 +6550,68 @@ test("up_sampling3d repeats volume voxels", function()
   assert_true(tfa.layers.UpSampling3D == tfa.layers.up_sampling3d)
 end)
 
+test("solarize inverts values above threshold", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "solarize_input")
+  local output = tfa.image.solarize(graph, input,
+    { threshold = 0.5, name = "solarize" })
+  local values = run(graph, { [input] = { 0.2, 0.8 } }, output)
+  near(values[1], 0.2, 1e-6, "solarize low")
+  near(values[2], 0.2, 1e-6, "solarize high")
+  assert_true(tfa.image.Solarize == tfa.image.solarize)
+end)
+
+test("posterize quantizes channels", function()
+  local graph = tf.Graph.new()
+  local input = tf.placeholder(graph, "float32", { 2 }, "posterize_input")
+  local output = tfa.image.posterize(graph, input,
+    { bits = 2, name = "posterize" })
+  local values = run(graph, { [input] = { 0.2, 0.9 } }, output)
+  near(values[1], 0, 1e-6, "posterize low")
+  near(values[2], 0.75, 1e-6, "posterize high")
+  assert_true(tfa.image.Posterize == tfa.image.posterize)
+end)
+
+test("mixup blends two images", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { { { 1 }, { 1 } }, { { 1 }, { 1 } } } },
+    "mixup_first", "float32")
+  local second = tf.constant(graph, { { { { 2 }, { 2 } }, { { 2 }, { 2 } } } },
+    "mixup_second", "float32")
+  local output = tfa.image.mixup(graph, first, second,
+    { lambda = 0.25, name = "mixup" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1.75, 1e-6, "mixup value")
+  assert_true(tfa.image.Mixup == tfa.image.mixup)
+end)
+
+test("cutmix pastes a source region", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { { { 1 }, { 1 } }, { { 1 }, { 1 } } } },
+    "cutmix_first", "float32")
+  local second = tf.constant(graph, { { { { 2 }, { 2 } }, { { 2 }, { 2 } } } },
+    "cutmix_second", "float32")
+  local output = tfa.image.cutmix(graph, first, second,
+    { box = { 0, 0, 1, 1 }, input_shape = { 1, 2, 2, 1 }, name = "cutmix" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 2, 1e-6, "cutmix pasted")
+  near(values[1][1][2][1], 1, 1e-6, "cutmix untouched")
+  assert_true(tfa.image.CutMix == tfa.image.cutmix)
+end)
+
+test("erase fills a rectangular region", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 1 } }, { { 1 }, { 1 } } } },
+    "erase_input", "float32")
+  local output = tfa.image.erase(graph, input,
+    { box = { 0, 0, 1, 1 }, value = 0, input_shape = { 1, 2, 2, 1 },
+      name = "erase" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0, 1e-6, "erase region")
+  near(values[1][1][2][1], 1, 1e-6, "erase untouched")
+  assert_true(tfa.image.Erase == tfa.image.erase)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7115,6 +7177,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 2, 2, 2, 2 } })
   assert_true(not invalid_up3d,
     "up_sampling3d should reject non-positive sizes")
+  local invalid_mixup = pcall(tfa.image.mixup, graph, input, input,
+    { lambda = 2 })
+  assert_true(not invalid_mixup,
+    "mixup should reject lambda outside [0, 1]")
+  local invalid_erase = pcall(tfa.image.erase, graph, input,
+    { box = { 0, 0, 5, 5 }, input_shape = { 1, 2, 2, 1 } })
+  assert_true(not invalid_erase,
+    "erase should reject out-of-range boxes")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

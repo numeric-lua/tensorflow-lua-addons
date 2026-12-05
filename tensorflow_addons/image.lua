@@ -3076,4 +3076,119 @@ end
 
 Image.NCC = Image.ncc
 
+function Image.solarize(graph, input, options)
+  options = options or {}
+  local name = options.name or "solarize"
+  local dtype = options.dtype or input.dtype or "float32"
+  local threshold = options.threshold or 0.5
+  if type(threshold) ~= "number" or threshold < 0 or threshold > 1 then
+    error(name .. " threshold must be in [0, 1]", 3)
+  end
+  local inverted = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    input, name .. "/inverted", dtype)
+  local mask = tf.greater(graph, input, tf.constant(graph, threshold,
+    name .. "/threshold", dtype), name .. "/mask", dtype)
+  return tf.where(graph, mask, inverted, input, name .. "/output", dtype)
+end
+
+Image.Solarize = Image.solarize
+
+function Image.posterize(graph, input, options)
+  options = options or {}
+  local name = options.name or "posterize"
+  local dtype = options.dtype or input.dtype or "float32"
+  local bits = options.bits or 4
+  if type(bits) ~= "number" or bits % 1 ~= 0 or bits < 1 or bits > 8 then
+    error(name .. " bits must be an integer in [1, 8]", 3)
+  end
+  local levels = tf.constant(graph, 2 ^ bits, name .. "/levels", dtype)
+  local scaled = tf.mul(graph, input, levels, name .. "/scaled", dtype)
+  local floored = tf.floor(graph, scaled, name .. "/floored", dtype)
+  return tf.div(graph, floored, levels, name .. "/output", dtype)
+end
+
+Image.Posterize = Image.posterize
+
+function Image.mixup(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "mixup"
+  local dtype = options.dtype or first.dtype or "float32"
+  local lambda = options.lambda
+  if lambda == nil then
+    lambda = random_uniform_scalar(graph, 0, 1, name .. "/lambda", dtype,
+      options.seed, options.seed2)
+  elseif type(lambda) ~= "number" or lambda < 0 or lambda > 1 then
+    error(name .. " lambda must be in [0, 1]", 3)
+  else
+    lambda = tf.constant(graph, lambda, name .. "/lambda", dtype)
+  end
+  first = tf.cast(graph, first, first.dtype or dtype, dtype, name .. "/first")
+  second = tf.cast(graph, second, second.dtype or dtype, dtype,
+    name .. "/second")
+  local one_minus = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    lambda, name .. "/one_minus", dtype)
+  return tf.add(graph, tf.mul(graph, lambda, first, name .. "/first_weighted",
+    dtype), tf.mul(graph, one_minus, second, name .. "/second_weighted", dtype),
+    name .. "/output", dtype)
+end
+
+Image.Mixup = Image.mixup
+
+local function box_mask(graph, shape, box, name)
+  if #shape ~= 4 then
+    error(name .. " requires a static rank-4 shape", 3)
+  end
+  if type(box) ~= "table" or #box ~= 4 then
+    error(name .. " box must be {top, left, height, width}", 3)
+  end
+  local top, left, height, width = box[1], box[2], box[3], box[4]
+  if top < 0 or left < 0 or height < 1 or width < 1 or top + height > shape[2] or
+      left + width > shape[3] then
+    error(name .. " box is outside the image", 3)
+  end
+  local batch = {}
+  for row = 1, shape[2] do
+    batch[row] = {}
+    for column = 1, shape[3] do
+      local inside = row > top and row <= top + height and column > left and
+        column <= left + width
+      batch[row][column] = { inside and true or false }
+    end
+  end
+  return tf.constant(graph, { batch }, name .. "/mask", "bool"), top, left,
+    height, width
+end
+
+function Image.cutmix(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "cutmix"
+  local dtype = options.dtype or first.dtype or "float32"
+  local shape = options.input_shape or first.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local mask, top, left, height, width = box_mask(graph, shape, options.box,
+    name)
+  local second_crop = tf.slice(graph, second, { 0, top, left, 0 },
+    { shape[1], height, width, shape[4] }, name .. "/crop", dtype)
+  second_crop = tf.pad(graph, second_crop, { { 0, 0 },
+    { top, shape[2] - top - height }, { left, shape[3] - left - width },
+    { 0, 0 } }, "CONSTANT", name .. "/padded_crop", dtype)
+  return tf.where(graph, mask, second_crop, first, name .. "/output", dtype)
+end
+
+Image.CutMix = Image.cutmix
+
+function Image.erase(graph, input, options)
+  options = options or {}
+  local name = options.name or "erase"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = options.input_shape or input.shape
+  local mask = box_mask(graph, shape, options.box, name)
+  local value = tf.constant(graph, options.value or 0, name .. "/value", dtype)
+  return tf.where(graph, mask, value, input, name .. "/output", dtype)
+end
+
+Image.Erase = Image.erase
+
 return Image
