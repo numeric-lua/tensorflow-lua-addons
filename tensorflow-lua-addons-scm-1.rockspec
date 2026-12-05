@@ -21,7 +21,7 @@ description = {
 
 dependencies = {
   "lua >= 5.1",
-  "tensorflow-lua >= 0.8",
+  "tensorflow-lua >= 3.0",
 }
 
 build = {
@@ -39,5 +39,6 @@ build = {
     ["tensorflow_addons.initializers"] = "tensorflow_addons/initializers.lua",
     ["tensorflow_addons.regularizers"] = "tensorflow_addons/regularizers.lua",
     ["tensorflow_addons.constraints"] = "tensorflow_addons/constraints.lua",
+    ["tensorflow_addons.text"] = "tensorflow_addons/text.lua",
   },
 }
