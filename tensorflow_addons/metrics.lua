@@ -2048,4 +2048,127 @@ end
 
 Metrics.KendallTau = Metrics.kendall_tau
 
+local function multilabel_values(graph, labels, predictions, options, name)
+  local threshold = options.threshold or 0.5
+  local label_values = tf.cast(graph, labels, labels.dtype or "float32",
+    "float32", name .. "/labels")
+  local prediction_values = tf.cast(graph, predictions,
+    predictions.dtype or "float32", "float32", name .. "/predictions")
+  local label_bool = tf.greater(graph, label_values, tf.constant(graph,
+    threshold, name .. "/label_threshold", "float32"), name .. "/label_bool",
+    "float32")
+  local prediction_bool = tf.greater(graph, prediction_values,
+    tf.constant(graph, threshold, name .. "/prediction_threshold", "float32"),
+    name .. "/prediction_bool", "float32")
+  local label_float = tf.cast(graph, label_bool, "bool", "float32",
+    name .. "/label_float")
+  local prediction_float = tf.cast(graph, prediction_bool, "bool", "float32",
+    name .. "/prediction_float")
+  return label_bool, prediction_bool, label_float, prediction_float
+end
+
+local function multilabel_counts(graph, label_float, prediction_float, name)
+  local true_positive = tf.reduce_sum(graph, tf.mul(graph, label_float,
+    prediction_float, name .. "/true_positive_product", "float32"), { 0 },
+    name .. "/true_positive", "float32", false)
+  local predicted = tf.reduce_sum(graph, prediction_float, { 0 },
+    name .. "/predicted", "float32", false)
+  local actual = tf.reduce_sum(graph, label_float, { 0 }, name .. "/actual",
+    "float32", false)
+  local false_positive = tf.sub(graph, predicted, true_positive,
+    name .. "/false_positive", "float32")
+  local false_negative = tf.sub(graph, actual, true_positive,
+    name .. "/false_negative", "float32")
+  return true_positive, false_positive, false_negative
+end
+
+local function safe_ratio(graph, numerator, denominator, name)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+function Metrics.multilabel_accuracy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_accuracy"
+  local label_bool, prediction_bool = multilabel_values(graph, labels,
+    predictions, options, name)
+  local equal = tf.cast(graph, tf.equal(graph, label_bool, prediction_bool,
+    name .. "/equal", "bool"), "bool", "float32", name .. "/equal_float")
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input shape", 3)
+  end
+  local per_sample = tf.reduce_min(graph, equal, { 1 }, name .. "/per_sample",
+    "float32", false)
+  return tf.reduce_mean(graph, per_sample, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelAccuracy = Metrics.multilabel_accuracy
+
+function Metrics.multilabel_precision(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_precision"
+  local _, _, label_float, prediction_float = multilabel_values(graph, labels,
+    predictions, options, name)
+  local true_positive, false_positive = multilabel_counts(graph, label_float,
+    prediction_float, name)
+  local precision = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+    false_positive, name .. "/predicted_positive", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, precision, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelPrecision = Metrics.multilabel_precision
+
+function Metrics.multilabel_recall(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_recall"
+  local _, _, label_float, prediction_float = multilabel_values(graph, labels,
+    predictions, options, name)
+  local true_positive, _, false_negative = multilabel_counts(graph,
+    label_float, prediction_float, name)
+  local recall = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+    false_negative, name .. "/actual_positive", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, recall, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelRecall = Metrics.multilabel_recall
+
+function Metrics.multilabel_f1(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_f1"
+  local _, _, label_float, prediction_float = multilabel_values(graph, labels,
+    predictions, options, name)
+  local true_positive, false_positive, false_negative = multilabel_counts(graph,
+    label_float, prediction_float, name)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), true_positive, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph, false_positive,
+    false_negative, name .. "/errors", "float32"), name .. "/denominator",
+    "float32")
+  local f1 = safe_ratio(graph, numerator, denominator, name .. "/per_class")
+  return tf.reduce_mean(graph, f1, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelF1 = Metrics.multilabel_f1
+
+function Metrics.multilabel_jaccard(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_jaccard"
+  local _, _, label_float, prediction_float = multilabel_values(graph, labels,
+    predictions, options, name)
+  local true_positive, false_positive, false_negative = multilabel_counts(graph,
+    label_float, prediction_float, name)
+  local denominator = tf.add(graph, true_positive, tf.add(graph,
+    false_positive, false_negative, name .. "/errors", "float32"),
+    name .. "/denominator", "float32")
+  local jaccard = safe_ratio(graph, true_positive, denominator,
+    name .. "/per_class")
+  return tf.reduce_mean(graph, jaccard, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelJaccard = Metrics.multilabel_jaccard
+
 return Metrics

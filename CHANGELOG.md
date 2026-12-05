@@ -95,7 +95,8 @@
 - basic relu/sigmoid/tanh/linear/hard-swish activation wrappers;
 - Gaussian/Laplace/Cauchy NLL and Tweedie/gamma deviance losses;
 - concordance, adjusted R², SMAPE/MdAPE, and Kendall tau metrics;
-- 415 graph-mode tests.
+- macro multilabel accuracy/precision/recall/F1/Jaccard metrics;
+- 420 graph-mode tests.
 
 ## 0.17.0
 

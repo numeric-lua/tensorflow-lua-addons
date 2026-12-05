@@ -6783,6 +6783,75 @@ test("kendall_tau measures rank association", function()
   assert_true(tfa.metrics.KendallTau == tfa.metrics.kendall_tau)
 end)
 
+test("multilabel_accuracy requires exact sample matches", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 }, "mla_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "mla_predictions")
+  local output = tfa.metrics.multilabel_accuracy(graph, labels, predictions,
+    { input_shape = { 2, 2 }, name = "mla" })
+  local value = run(graph, { [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 1, 1 }, { 0, 1 } } }, output)
+  near(value, 0.5, 1e-6, "multilabel accuracy")
+  assert_true(tfa.metrics.MultilabelAccuracy ==
+    tfa.metrics.multilabel_accuracy)
+end)
+
+test("multilabel_precision averages class precision", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 }, "mlp_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "mlp_predictions")
+  local output = tfa.metrics.multilabel_precision(graph, labels, predictions,
+    { name = "mlp" })
+  local value = run(graph, { [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 1, 1 }, { 0, 1 } } }, output)
+  near(value, 0.75, 1e-6, "multilabel precision")
+  assert_true(tfa.metrics.MultilabelPrecision ==
+    tfa.metrics.multilabel_precision)
+end)
+
+test("multilabel_recall averages class recall", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 }, "mlr_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "mlr_predictions")
+  local output = tfa.metrics.multilabel_recall(graph, labels, predictions,
+    { name = "mlr" })
+  local value = run(graph, { [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 1, 1 }, { 0, 1 } } }, output)
+  near(value, 1, 1e-6, "multilabel recall")
+  assert_true(tfa.metrics.MultilabelRecall ==
+    tfa.metrics.multilabel_recall)
+end)
+
+test("multilabel_f1 averages class F1 scores", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 }, "mlf_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "mlf_predictions")
+  local output = tfa.metrics.multilabel_f1(graph, labels, predictions,
+    { name = "mlf" })
+  local value = run(graph, { [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 1, 1 }, { 0, 1 } } }, output)
+  near(value, 5 / 6, 1e-6, "multilabel F1")
+  assert_true(tfa.metrics.MultilabelF1 == tfa.metrics.multilabel_f1)
+end)
+
+test("multilabel_jaccard averages class IoU", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 2 }, "mlj_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2, 2 },
+    "mlj_predictions")
+  local output = tfa.metrics.multilabel_jaccard(graph, labels, predictions,
+    { name = "mlj" })
+  local value = run(graph, { [labels] = { { 1, 0 }, { 0, 1 } },
+    [predictions] = { { 1, 1 }, { 0, 1 } } }, output)
+  near(value, 0.75, 1e-6, "multilabel Jaccard")
+  assert_true(tfa.metrics.MultilabelJaccard ==
+    tfa.metrics.multilabel_jaccard)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7364,6 +7433,10 @@ test("new parity options reject invalid values", function()
     input, { input_shape = { 3 }, num_features = 2 })
   assert_true(not invalid_adjusted,
     "adjusted_r_square should reject too many features")
+  local invalid_multilabel = pcall(tfa.metrics.multilabel_accuracy, graph,
+    input, input, { input_shape = { 4 } })
+  assert_true(not invalid_multilabel,
+    "multilabel_accuracy should require rank-2 inputs")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
