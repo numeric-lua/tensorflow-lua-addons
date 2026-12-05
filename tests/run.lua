@@ -6655,6 +6655,66 @@ test("hard_swish activation follows the piecewise curve", function()
   near(values[2], 5 / 3, 1e-6, "hard swish high")
 end)
 
+test("gaussian_nll scores standard normal errors", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0 }, "gaussian_labels", "float32")
+  local predictions = tf.constant(graph, { 0 }, "gaussian_predictions",
+    "float32")
+  local output = tfa.losses.gaussian_nll(graph, labels, predictions,
+    { name = "gaussian_nll" })
+  local value = run(graph, {}, output)
+  near(value, 0.5 * math.log(2 * math.pi), 1e-6, "Gaussian NLL")
+  assert_true(tfa.losses.GaussianNLL == tfa.losses.gaussian_nll)
+end)
+
+test("laplace_nll scores unit-scale errors", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0 }, "laplace_labels", "float32")
+  local predictions = tf.constant(graph, { 0 }, "laplace_predictions",
+    "float32")
+  local output = tfa.losses.laplace_nll(graph, labels, predictions,
+    { name = "laplace_nll" })
+  local value = run(graph, {}, output)
+  near(value, math.log(2), 1e-6, "Laplace NLL")
+  assert_true(tfa.losses.LaplaceNLL == tfa.losses.laplace_nll)
+end)
+
+test("cauchy_nll scores unit-scale errors", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0 }, "cauchy_labels", "float32")
+  local predictions = tf.constant(graph, { 0 }, "cauchy_predictions",
+    "float32")
+  local output = tfa.losses.cauchy_nll(graph, labels, predictions,
+    { name = "cauchy_nll" })
+  local value = run(graph, {}, output)
+  near(value, math.log(math.pi), 1e-6, "Cauchy NLL")
+  assert_true(tfa.losses.CauchyNLL == tfa.losses.cauchy_nll)
+end)
+
+test("tweedie deviance is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1 }, "tweedie_labels", "float32")
+  local predictions = tf.constant(graph, { 1 }, "tweedie_predictions",
+    "float32")
+  local output = tfa.losses.tweedie(graph, labels, predictions,
+    { power = 1.5, name = "tweedie" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Tweedie deviance")
+  assert_true(tfa.losses.Tweedie == tfa.losses.tweedie)
+end)
+
+test("gamma deviance is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 2 }, "gamma_loss_labels", "float32")
+  local predictions = tf.constant(graph, { 2 }, "gamma_loss_predictions",
+    "float32")
+  local output = tfa.losses.gamma(graph, labels, predictions,
+    { name = "gamma_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Gamma deviance")
+  assert_true(tfa.losses.Gamma == tfa.losses.gamma)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7228,6 +7288,10 @@ test("new parity options reject invalid values", function()
     { box = { 0, 0, 5, 5 }, input_shape = { 1, 2, 2, 1 } })
   assert_true(not invalid_erase,
     "erase should reject out-of-range boxes")
+  local invalid_tweedie = pcall(tfa.losses.tweedie, graph, input, input,
+    { power = 1 })
+  assert_true(not invalid_tweedie,
+    "tweedie should reject power 1")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

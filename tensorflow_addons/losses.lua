@@ -1425,4 +1425,161 @@ end
 Losses.SparseCategoricalFocalCrossentropy =
   Losses.sparse_categorical_focal_crossentropy
 
+local function distribution_tensor(graph, value, name, dtype)
+  if type(value) == "number" then
+    return tf.constant(graph, value, name, dtype)
+  end
+  return tf.cast(graph, value, value.dtype or dtype, dtype, name)
+end
+
+function Losses.gaussian_nll(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "gaussian_nll"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local variance
+  if options.log_variance ~= nil then
+    variance = tf.exp(graph, distribution_tensor(graph, options.log_variance,
+      name .. "/log_variance", dtype), name .. "/variance", dtype)
+  else
+    variance = distribution_tensor(graph, options.variance or 1,
+      name .. "/variance", dtype)
+  end
+  variance = tf.maximum(graph, variance, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_variance", dtype)
+  local difference = tf.sub(graph, labels, predictions, name .. "/difference",
+    dtype)
+  local quadratic = tf.div(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), tf.mul(graph, tf.constant(graph, 2,
+    name .. "/two", dtype), variance, name .. "/twice_variance", dtype),
+    name .. "/quadratic", dtype)
+  local log_term = tf.mul(graph, tf.constant(graph, 0.5, name .. "/half",
+    dtype), tf.log(graph, tf.mul(graph, tf.constant(graph, 2 * math.pi,
+    name .. "/two_pi", dtype), variance, name .. "/two_pi_variance", dtype),
+    name .. "/log_variance", dtype), name .. "/log_term", dtype)
+  local values = tf.add(graph, quadratic, log_term, name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.GaussianNLL = Losses.gaussian_nll
+
+function Losses.laplace_nll(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "laplace_nll"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local scale = tf.maximum(graph, distribution_tensor(graph, options.scale or 1,
+    name .. "/scale", dtype), tf.constant(graph, 1e-7, name .. "/epsilon",
+    dtype), name .. "/safe_scale", dtype)
+  local absolute = tf.abs(graph, tf.sub(graph, labels, predictions,
+    name .. "/difference", dtype), name .. "/absolute", dtype)
+  local ratio = tf.div(graph, absolute, scale, name .. "/ratio", dtype)
+  local log_term = tf.log(graph, tf.mul(graph, tf.constant(graph, 2,
+    name .. "/two", dtype), scale, name .. "/twice_scale", dtype),
+    name .. "/log_term", dtype)
+  local values = tf.add(graph, ratio, log_term, name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.LaplaceNLL = Losses.laplace_nll
+
+function Losses.cauchy_nll(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "cauchy_nll"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local scale = tf.maximum(graph, distribution_tensor(graph, options.scale or 1,
+    name .. "/scale", dtype), tf.constant(graph, 1e-7, name .. "/epsilon",
+    dtype), name .. "/safe_scale", dtype)
+  local ratio = tf.div(graph, tf.sub(graph, labels, predictions,
+    name .. "/difference", dtype), scale, name .. "/ratio", dtype)
+  local values = tf.add(graph, tf.log(graph, tf.constant(graph, math.pi,
+    name .. "/pi", dtype), name .. "/log_pi", dtype), tf.log(graph,
+    tf.add(graph, tf.constant(graph, 1, name .. "/one", dtype),
+      tf.square(graph, ratio, name .. "/squared", dtype),
+      name .. "/log_argument", dtype), name .. "/log_term", dtype),
+    name .. "/values", dtype)
+  values = tf.add(graph, values, tf.log(graph, scale, name .. "/log_scale",
+    dtype), name .. "/values_scaled", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.CauchyNLL = Losses.cauchy_nll
+
+function Losses.tweedie(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "tweedie"
+  local dtype = options.dtype or "float32"
+  local power = options.power or 1.5
+  if type(power) ~= "number" or power == 1 or power == 2 then
+    error(name .. " power must be numeric and different from 1 and 2", 3)
+  end
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  labels = tf.maximum(graph, labels, tf.constant(graph, 0, name .. "/zero",
+    dtype), name .. "/labels_nonnegative", dtype)
+  predictions = tf.maximum(graph, predictions, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/predictions_positive", dtype)
+  local first = tf.div(graph, tf.pow(graph, labels, tf.constant(graph,
+    2 - power, name .. "/two_minus_power", dtype), name .. "/label_power",
+    dtype), tf.constant(graph, (1 - power) * (2 - power),
+    name .. "/first_denominator", dtype), name .. "/first", dtype)
+  local second = tf.div(graph, tf.mul(graph, labels, tf.pow(graph, predictions,
+    tf.constant(graph, 1 - power, name .. "/one_minus_power", dtype),
+    name .. "/prediction_power", dtype), name .. "/second_numerator", dtype),
+    tf.constant(graph, 1 - power, name .. "/second_denominator", dtype),
+    name .. "/second", dtype)
+  local third = tf.div(graph, tf.pow(graph, predictions, tf.constant(graph,
+    2 - power, name .. "/third_power", dtype), name .. "/third_power_value",
+    dtype), tf.constant(graph, 2 - power, name .. "/third_denominator", dtype),
+    name .. "/third", dtype)
+  local values = tf.mul(graph, tf.constant(graph, 2, name .. "/two", dtype),
+    tf.add(graph, tf.sub(graph, first, second, name .. "/difference", dtype),
+      third, name .. "/combined", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Tweedie = Losses.tweedie
+
+function Losses.gamma(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "gamma"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  labels = tf.maximum(graph, labels, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/labels_positive", dtype)
+  predictions = tf.maximum(graph, predictions, tf.constant(graph, 1e-7,
+    name .. "/prediction_epsilon", dtype), name .. "/predictions_positive",
+    dtype)
+  local ratio = tf.div(graph, predictions, labels, name .. "/ratio", dtype)
+  local inverse = tf.div(graph, labels, predictions, name .. "/inverse", dtype)
+  local values = tf.mul(graph, tf.constant(graph, 2, name .. "/two", dtype),
+    tf.sub(graph, tf.add(graph, tf.log(graph, ratio, name .. "/log_ratio",
+      dtype), inverse, name .. "/sum", dtype), tf.constant(graph, 1,
+      name .. "/one", dtype), name .. "/term", dtype), name .. "/values",
+    dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Gamma = Losses.gamma
+
 return Losses
