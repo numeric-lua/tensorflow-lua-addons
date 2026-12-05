@@ -109,7 +109,8 @@
 - Gaussian, salt-and-pepper, speckle, and Poisson noise augmentation plus contrast stretching;
 - deterministic solarize/posterize, mixup, cutmix, and region-erasing image helpers;
 - Laplacian/Prewitt/Scharr edge filters plus high-pass and unsharp-mask helpers;
-- 435 graph-mode tests.
+- sinusoidal/learned positional encodings, padding masks, and relative biases;
+- 440 graph-mode tests.
 
 ## 0.17.0
 

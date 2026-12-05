@@ -7065,6 +7065,69 @@ test("unsharp_mask preserves flat image centers", function()
   assert_true(tfa.image.UnsharpMask == tfa.image.unsharp_mask)
 end)
 
+test("sinusoidal_positional_encoding builds sin/cos values", function()
+  local graph = tf.Graph.new()
+  local output = tfa.layers.sinusoidal_positional_encoding(graph, 4, 4,
+    { name = "sinusoidal" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  near(values[1][1][1], 0, 1e-6, "sinusoidal sin zero")
+  near(values[1][1][2], 1, 1e-6, "sinusoidal cos zero")
+  assert_true(tfa.layers.SinusoidalPositionalEncoding ==
+    tfa.layers.sinusoidal_positional_encoding)
+end)
+
+test("learned_positional_embedding exposes trainable weights", function()
+  local graph = tf.Graph.new()
+  local layer = tfa.layers.learned_positional_embedding(graph, 4, 4,
+    { name = "learned_positional" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,4,4")
+  assert_eq(#layer.variables, 1)
+  assert_true(tfa.layers.LearnedPositionalEmbedding ==
+    tfa.layers.learned_positional_embedding)
+  session:close()
+end)
+
+test("padding_mask marks valid positions", function()
+  local graph = tf.Graph.new()
+  local output = tfa.layers.padding_mask(graph, { 2, 1 },
+    { maxlen = 3, name = "padding_mask" })
+  local values = run(graph, {}, output)
+  assert_true(values[1][1][1])
+  assert_true(values[1][1][2])
+  assert_true(not values[2][1][2])
+  assert_true(tfa.layers.PaddingMask == tfa.layers.padding_mask)
+end)
+
+test("positional_encoding dispatches to learned embeddings", function()
+  local graph = tf.Graph.new()
+  local layer = tfa.layers.positional_encoding(graph, 4, 4,
+    { trainable = true, name = "positional" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,4,4")
+  assert_true(tfa.layers.PositionalEncoding ==
+    tfa.layers.positional_encoding)
+  session:close()
+end)
+
+test("relative_position_bias exposes per-head biases", function()
+  local graph = tf.Graph.new()
+  local layer = tfa.layers.relative_position_bias(graph, 3, 2,
+    { name = "relative_bias" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.bias })[1]
+  assert_eq(table.concat(values:shape(), ","), "2,3,3")
+  assert_true(tfa.layers.RelativePositionBias ==
+    tfa.layers.relative_position_bias)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7660,6 +7723,13 @@ test("new parity options reject invalid values", function()
   local invalid_laplacian = pcall(tfa.image.laplacian, graph, input)
   assert_true(not invalid_laplacian,
     "laplacian should require a static input_shape")
+  local invalid_positional = pcall(tfa.layers.sinusoidal_positional_encoding,
+    graph, 0, 4)
+  assert_true(not invalid_positional,
+    "positional encoding should reject empty lengths")
+  local invalid_padding_mask = pcall(tfa.layers.padding_mask, graph, {})
+  assert_true(not invalid_padding_mask,
+    "padding_mask should reject empty length lists")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

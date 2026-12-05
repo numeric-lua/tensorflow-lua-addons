@@ -3736,4 +3736,105 @@ end
 
 Layers.CausalMask = Layers.causal_mask
 
+function Layers.sinusoidal_positional_encoding(graph, length, dimensions,
+    options)
+  options = options or {}
+  local name = options.name or "sinusoidal_positional_encoding"
+  local dtype = options.dtype or "float32"
+  if type(length) ~= "number" or length % 1 ~= 0 or length < 1 or
+      type(dimensions) ~= "number" or dimensions % 1 ~= 0 or dimensions < 1 then
+    error(name .. " requires positive integer length and dimensions", 3)
+  end
+  local positions = {}
+  for position = 0, length - 1 do
+    local row = {}
+    for dimension = 1, dimensions do
+      local index = math.floor((dimension - 1) / 2)
+      local angle = position / (10000 ^ (2 * index / dimensions))
+      row[dimension] = dimension % 2 == 1 and math.sin(angle) or math.cos(angle)
+    end
+    positions[position + 1] = row
+  end
+  return tf.constant(graph, { positions }, name .. "/encoding", dtype)
+end
+
+Layers.SinusoidalPositionalEncoding = Layers.sinusoidal_positional_encoding
+
+function Layers.learned_positional_embedding(graph, length, dimensions, options)
+  options = options or {}
+  local name = options.name or "learned_positional_embedding"
+  local dtype = options.dtype or "float32"
+  if type(length) ~= "number" or length % 1 ~= 0 or length < 1 or
+      type(dimensions) ~= "number" or dimensions % 1 ~= 0 or dimensions < 1 then
+    error(name .. " requires positive integer length and dimensions", 3)
+  end
+  local weights = tf.variable(graph, random_array({ length, dimensions },
+    0.02), name .. "/embeddings", { dtype = dtype })
+  local output = tf.expand_dims(graph, weights.read, 0, name .. "/output",
+    dtype)
+  return { output = output, embeddings = weights, variables = { weights },
+    initializers = { weights.initializer } }
+end
+
+Layers.LearnedPositionalEmbedding = Layers.learned_positional_embedding
+
+function Layers.positional_encoding(graph, length, dimensions, options)
+  options = options or {}
+  if options.trainable then
+    return Layers.learned_positional_embedding(graph, length, dimensions,
+      options)
+  end
+  return {
+    output = Layers.sinusoidal_positional_encoding(graph, length, dimensions,
+      options),
+    variables = {},
+    initializers = {},
+  }
+end
+
+Layers.PositionalEncoding = Layers.positional_encoding
+
+function Layers.padding_mask(graph, lengths, options)
+  options = options or {}
+  local name = options.name or "padding_mask"
+  if type(lengths) ~= "table" or #lengths == 0 then
+    error(name .. " requires a non-empty lengths table", 3)
+  end
+  local size = options.maxlen
+  if size == nil then
+    size = 0
+    for _, length in ipairs(lengths) do
+      if type(length) ~= "number" or length % 1 ~= 0 or length < 0 then
+        error(name .. " lengths must be non-negative integers", 3)
+      end
+      if length > size then size = length end
+    end
+  end
+  local batch = {}
+  for index, length in ipairs(lengths) do
+    local row = {}
+    for position = 1, size do row[position] = position <= length end
+    batch[index] = { row }
+  end
+  return tf.constant(graph, batch, name .. "/mask", "bool")
+end
+
+Layers.PaddingMask = Layers.padding_mask
+
+function Layers.relative_position_bias(graph, length, heads, options)
+  options = options or {}
+  local name = options.name or "relative_position_bias"
+  local dtype = options.dtype or "float32"
+  if type(length) ~= "number" or length % 1 ~= 0 or length < 1 or
+      type(heads) ~= "number" or heads % 1 ~= 0 or heads < 1 then
+    error(name .. " requires positive integer length and heads", 3)
+  end
+  local bias = tf.variable(graph, random_array({ heads, length, length }, 0.02),
+    name .. "/bias", { dtype = dtype })
+  return { bias = bias.read, variable = bias, variables = { bias },
+    initializers = { bias.initializer } }
+end
+
+Layers.RelativePositionBias = Layers.relative_position_bias
+
 return Layers
