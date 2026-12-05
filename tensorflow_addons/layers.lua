@@ -3391,4 +3391,226 @@ end
 
 Layers.Conv1D = Layers.conv1d
 
+local function spatial3(value, name, label)
+  local size = value
+  if type(size) == "number" then size = { size, size, size } end
+  if type(size) ~= "table" or #size ~= 3 then
+    error(name .. " " .. label .. " must be a number or three dimensions", 3)
+  end
+  for _, dimension in ipairs(size) do
+    if type(dimension) ~= "number" or dimension % 1 ~= 0 or dimension < 1 then
+      error(name .. " " .. label .. " values must be positive integers", 3)
+    end
+  end
+  return size
+end
+
+function Layers.conv3d(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "conv3d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 5 then
+    error(name .. " requires a rank-5 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 then
+    error(name .. " filters must be a positive integer", 3)
+  end
+  kernel = spatial3(kernel, name, "kernel_size")
+  local strides = spatial3(options.strides or 1, name, "strides")
+  local padding = conv_padding(options.padding, name)
+  local channels = shape[5]
+  local weights = tf.variable(graph, random_array({ kernel[1], kernel[2],
+    kernel[3], channels, filters }, math.sqrt(6 /
+    (kernel[1] * kernel[2] * kernel[3] * channels + filters))),
+    name .. "/kernel", { dtype = dtype })
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local desc = graph:new_operation("Conv3D", name .. "/convolution")
+  desc:add_input(input)
+  desc:add_input(weights.read)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, strides[1], strides[2], strides[3], 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NDHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1, 1 })
+  local output = desc:finish()
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Conv3D = Layers.conv3d
+
+function Layers.conv1d_transpose(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "conv1d_transpose"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 or
+      type(kernel) ~= "number" or kernel % 1 ~= 0 or kernel < 1 then
+    error(name .. " requires positive filter and kernel sizes", 3)
+  end
+  local stride = options.strides or 1
+  if type(stride) ~= "number" or stride % 1 ~= 0 or stride < 1 then
+    error(name .. " strides must be a positive integer", 3)
+  end
+  local padding = conv_padding(options.padding, name)
+  local output_steps = padding == "SAME" and shape[2] * stride or
+    (shape[2] - 1) * stride + kernel
+  local weights = tf.variable(graph, random_array({ 1, kernel, filters,
+    shape[3] }, 1 / math.sqrt(kernel * shape[3])), name .. "/kernel",
+    { dtype = dtype })
+  local expanded = tf.reshape(graph, input, { shape[1], 1, shape[2], shape[3] },
+    name .. "/expanded", dtype)
+  local desc = graph:new_operation("Conv2DBackpropInput",
+    name .. "/transposed_convolution")
+  desc:add_input(tf.constant(graph, { shape[1], 1, output_steps, filters },
+    name .. "/output_shape", "int32"))
+  desc:add_input(weights.read)
+  desc:add_input(expanded)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, 1, stride, 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1 })
+  local output = desc:finish()
+  output = tf.reshape(graph, output, { shape[1], -1, filters },
+    name .. "/output", dtype)
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Conv1DTranspose = Layers.conv1d_transpose
+
+function Layers.conv3d_transpose(graph, input, filters, kernel, options)
+  options = options or {}
+  local name = options.name or "conv3d_transpose"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 5 then
+    error(name .. " requires a rank-5 input", 3)
+  end
+  if type(filters) ~= "number" or filters % 1 ~= 0 or filters < 1 then
+    error(name .. " filters must be a positive integer", 3)
+  end
+  kernel = spatial3(kernel, name, "kernel_size")
+  local strides = spatial3(options.strides or 1, name, "strides")
+  local padding = conv_padding(options.padding, name)
+  local output_shape = { shape[1] }
+  for axis = 1, 3 do
+    local dimension = shape[axis + 1]
+    output_shape[axis + 1] = padding == "SAME" and dimension * strides[axis] or
+      (dimension - 1) * strides[axis] + kernel[axis]
+  end
+  output_shape[5] = filters
+  local weights = tf.variable(graph, random_array({ kernel[1], kernel[2],
+    kernel[3], filters, shape[5] }, 1 / math.sqrt(kernel[1] * kernel[2] *
+    kernel[3] * shape[5])), name .. "/kernel", { dtype = dtype })
+  local desc = graph:new_operation("Conv3DBackpropInputV2",
+    name .. "/transposed_convolution")
+  desc:add_input(tf.constant(graph, output_shape, name .. "/output_shape",
+    "int32"))
+  desc:add_input(weights.read)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  desc:set_int_list("strides", { 1, strides[1], strides[2], strides[3], 1 })
+  desc:set_string("padding", padding)
+  desc:set_string("data_format", "NDHWC")
+  desc:set_int_list("dilations", { 1, 1, 1, 1, 1 })
+  local output = desc:finish()
+  local variables = { weights }
+  local initializers = { weights.initializer }
+  local bias
+  if options.use_bias ~= false then
+    bias = tf.variable(graph, filled({ filters }, 0), name .. "/bias",
+      { dtype = dtype })
+    variables[#variables + 1] = bias
+    initializers[#initializers + 1] = bias.initializer
+    output = tf.add(graph, output, bias.read, name .. "/biased", dtype)
+  end
+  output = activation_output(graph, output, options.activation,
+    name .. "/activation", dtype)
+  return { output = output, kernel = weights, bias = bias,
+    variables = variables, initializers = initializers }
+end
+
+Layers.Conv3DTranspose = Layers.conv3d_transpose
+
+function Layers.up_sampling1d(graph, input, size, options)
+  options = options or {}
+  local name = options.name or "up_sampling1d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  if type(size) ~= "number" or size % 1 ~= 0 or size < 1 then
+    error(name .. " size must be a positive integer", 3)
+  end
+  local expanded = tf.expand_dims(graph, input, 2, name .. "/expanded", dtype)
+  local repeated = tf.tile(graph, expanded, { 1, 1, size, 1 },
+    name .. "/repeated", dtype)
+  return tf.reshape(graph, repeated, { shape[1], shape[2] * size, shape[3] },
+    name .. "/output", dtype)
+end
+
+Layers.UpSampling1D = Layers.up_sampling1d
+
+function Layers.up_sampling3d(graph, input, size, options)
+  options = options or {}
+  local name = options.name or "up_sampling3d"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 5 then
+    error(name .. " requires a rank-5 input", 3)
+  end
+  local dimensions = spatial3(size, name, "size")
+  local depth = tf.expand_dims(graph, input, 2, name .. "/depth_expanded",
+    dtype)
+  depth = tf.tile(graph, depth, { 1, 1, dimensions[1], 1, 1, 1 },
+    name .. "/depth_repeated", dtype)
+  depth = tf.reshape(graph, depth, { shape[1], shape[2] * dimensions[1],
+    shape[3], shape[4], shape[5] }, name .. "/depth", dtype)
+  local height = tf.expand_dims(graph, depth, 2, name .. "/height_expanded",
+    dtype)
+  height = tf.tile(graph, height, { 1, 1, dimensions[2], 1, 1, 1 },
+    name .. "/height_repeated", dtype)
+  height = tf.reshape(graph, height, { shape[1], shape[2] * dimensions[1],
+    shape[3] * dimensions[2], shape[4], shape[5] }, name .. "/height", dtype)
+  local width = tf.expand_dims(graph, height, 3, name .. "/width_expanded",
+    dtype)
+  width = tf.tile(graph, width, { 1, 1, 1, dimensions[3], 1, 1 },
+    name .. "/width_repeated", dtype)
+  return tf.reshape(graph, width, { shape[1], shape[2] * dimensions[1],
+    shape[3] * dimensions[2], shape[4] * dimensions[3], shape[5] },
+    name .. "/output", dtype)
+end
+
+Layers.UpSampling3D = Layers.up_sampling3d
+
 return Layers

@@ -90,7 +90,8 @@
 - image-quality MSE/PSNR/SSIM/UQI/NCC metrics;
 - dense, embedding, activation, softmax, and batch-normalization layers;
 - 1D/2D convolution, depthwise, separable, and transposed-convolution layers;
-- 390 graph-mode tests.
+- 3D convolution/transposed convolution and 1D/3D up-sampling layers;
+- 395 graph-mode tests.
 
 ## 0.17.0
 

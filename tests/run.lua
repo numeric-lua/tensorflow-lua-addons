@@ -6461,6 +6461,95 @@ test("conv1d layer produces temporal features", function()
   session:close()
 end)
 
+local function volume_2x2x2x2()
+  local volume, value = {}, 1
+  for depth = 1, 2 do
+    volume[depth] = {}
+    for row = 1, 2 do
+      volume[depth][row] = {}
+      for column = 1, 2 do
+        volume[depth][row][column] = { value, value + 1 }
+        value = value + 2
+      end
+    end
+  end
+  return { volume }
+end
+
+test("conv3d layer produces volumetric features", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, volume_2x2x2x2(), "conv3d_input",
+    "float32")
+  local layer = tfa.layers.conv3d(graph, input, 2, 2,
+    { input_shape = { 1, 2, 2, 2, 2 }, name = "conv3d" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,1,1,1,2")
+  assert_eq(#layer.variables, 2)
+  assert_true(tfa.layers.Conv3D == tfa.layers.conv3d)
+  session:close()
+end)
+
+test("conv3d_transpose layer upsamples volumes", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, volume_2x2x2x2(), "conv3d_transpose_input",
+    "float32")
+  local layer = tfa.layers.conv3d_transpose(graph, input, 2, 2,
+    { input_shape = { 1, 2, 2, 2, 2 }, strides = 2,
+      name = "conv3d_transpose" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,4,4,4,2")
+  assert_true(tfa.layers.Conv3DTranspose == tfa.layers.conv3d_transpose)
+  session:close()
+end)
+
+test("conv1d_transpose layer upsamples sequences", function()
+  local graph = tf.Graph.new()
+  local sequence = {}
+  for index = 1, 3 do sequence[index] = { index, index + 1 } end
+  local input = tf.constant(graph, { sequence }, "conv1d_transpose_input",
+    "float32")
+  local layer = tfa.layers.conv1d_transpose(graph, input, 2, 2,
+    { input_shape = { 1, 3, 2 }, strides = 2, name = "conv1d_transpose" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,6,2")
+  assert_true(tfa.layers.Conv1DTranspose == tfa.layers.conv1d_transpose)
+  session:close()
+end)
+
+test("up_sampling1d repeats sequence steps", function()
+  local graph = tf.Graph.new()
+  local sequence = {}
+  for index = 1, 3 do sequence[index] = { index, index + 1 } end
+  local input = tf.constant(graph, { sequence }, "up1d_input", "float32")
+  local output = tfa.layers.up_sampling1d(graph, input, 2,
+    { input_shape = { 1, 3, 2 }, name = "up_sampling1d" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 6)
+  near(values[1][1][1], 1, 1e-6, "up1d first")
+  near(values[1][2][1], 1, 1e-6, "up1d repeated")
+  assert_true(tfa.layers.UpSampling1D == tfa.layers.up_sampling1d)
+end)
+
+test("up_sampling3d repeats volume voxels", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, volume_2x2x2x2(), "up3d_input", "float32")
+  local output = tfa.layers.up_sampling3d(graph, input, 2,
+    { input_shape = { 1, 2, 2, 2, 2 }, name = "up_sampling3d" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  assert_eq(#values[1][1], 4)
+  assert_eq(#values[1][1][1], 4)
+  near(values[1][1][1][1][1], 1, 1e-6, "up3d first")
+  near(values[1][3][1][1][1], 9, 1e-6, "up3d second depth")
+  assert_true(tfa.layers.UpSampling3D == tfa.layers.up_sampling3d)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7018,6 +7107,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3, 2 } })
   assert_true(not invalid_conv1d,
     "conv1d should reject non-positive kernel sizes")
+  local invalid_conv3d = pcall(tfa.layers.conv3d, graph, input, 0, 2,
+    { input_shape = { 1, 2, 2, 2, 2 } })
+  assert_true(not invalid_conv3d,
+    "conv3d should reject non-positive filter counts")
+  local invalid_up3d = pcall(tfa.layers.up_sampling3d, graph, input, 0,
+    { input_shape = { 1, 2, 2, 2, 2 } })
+  assert_true(not invalid_up3d,
+    "up_sampling3d should reject non-positive sizes")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
