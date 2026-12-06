@@ -115,7 +115,8 @@
 - HSL/LAB color conversions and luminance helper;
 - RNN/LSTM/GRU cells plus simple RNN and LSTM sequence layers;
 - GRU, bidirectional, dispatcher, and stacked recurrent layers;
-- 465 graph-mode tests.
+- CIELUV color conversions for RGB, XYZ, and Lab;
+- 470 graph-mode tests.
 
 ## 0.17.0
 

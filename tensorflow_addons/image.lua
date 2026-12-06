@@ -3524,4 +3524,157 @@ end
 
 Image.Luminance = Image.luminance
 
+local function luv_transform(graph, value, name, dtype)
+  local cube = tf.pow(graph, value, tf.constant(graph, 1 / 3,
+    name .. "/exponent", dtype), name .. "/cube", dtype)
+  local linear = tf.add(graph, tf.mul(graph, value, tf.constant(graph, 7.787,
+    name .. "/slope", dtype), name .. "/scaled", dtype), tf.constant(graph,
+    16 / 116, name .. "/offset", dtype), name .. "/linear", dtype)
+  return tf.where(graph, tf.greater(graph, value, tf.constant(graph, 0.008856,
+    name .. "/threshold", dtype), name .. "/above", dtype), cube, linear,
+    name, dtype)
+end
+
+local function luv_inverse(graph, value, name, dtype)
+  local cube = tf.pow(graph, value, tf.constant(graph, 3,
+    name .. "/exponent", dtype), name .. "/cube", dtype)
+  local linear = tf.div(graph, tf.sub(graph, value, tf.constant(graph,
+    16 / 116, name .. "/offset", dtype), name .. "/linear_difference", dtype),
+    tf.constant(graph, 7.787, name .. "/slope", dtype), name .. "/linear", dtype)
+  return tf.where(graph, tf.greater(graph, value, tf.constant(graph, 0.206893,
+    name .. "/threshold", dtype), name .. "/above", dtype), cube, linear,
+    name, dtype)
+end
+
+local function xyz_to_luv_values(graph, input, name, dtype)
+  local channels = rgb_channels(graph, input, name, dtype)
+  local x, y, z = channels[1], channels[2], channels[3]
+  local denominator = tf.add(graph, tf.add(graph, x, tf.mul(graph, y,
+    tf.constant(graph, 15, name .. "/fifteen", dtype), name .. "/fifteen_y",
+    dtype), name .. "/xy", dtype), tf.mul(graph, z, tf.constant(graph, 3,
+    name .. "/three", dtype), name .. "/three_z", dtype), name .. "/denominator",
+    dtype)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_denominator", dtype)
+  local u_prime = tf.div(graph, tf.mul(graph, x, tf.constant(graph, 4,
+    name .. "/four", dtype), name .. "/four_x", dtype), denominator,
+    name .. "/u_prime", dtype)
+  local v_prime = tf.div(graph, tf.mul(graph, y, tf.constant(graph, 9,
+    name .. "/nine", dtype), name .. "/nine_y", dtype), denominator,
+    name .. "/v_prime", dtype)
+  local white_denominator = 0.95047 + 15 + 3 * 1.08883
+  local white_u = 4 * 0.95047 / white_denominator
+  local white_v = 9 / white_denominator
+  local fy = luv_transform(graph, y, name .. "/y_transform", dtype)
+  local lightness = tf.sub(graph, tf.mul(graph, fy, tf.constant(graph, 116,
+    name .. "/116", dtype), name .. "/lightness_scaled", dtype),
+    tf.constant(graph, 16, name .. "/16", dtype), name .. "/lightness", dtype)
+  local thirteen_l = tf.mul(graph, lightness, tf.constant(graph, 13,
+    name .. "/thirteen", dtype), name .. "/thirteen_lightness", dtype)
+  local u = tf.mul(graph, thirteen_l, tf.sub(graph, u_prime, tf.constant(graph,
+    white_u, name .. "/white_u", dtype), name .. "/u_difference", dtype),
+    name .. "/u", dtype)
+  local v = tf.mul(graph, thirteen_l, tf.sub(graph, v_prime, tf.constant(graph,
+    white_v, name .. "/white_v", dtype), name .. "/v_difference", dtype),
+    name .. "/v", dtype)
+  return tf.stack(graph, { lightness, u, v }, shape_safe(input),
+    name .. "/luv", dtype)
+end
+
+function Image.xyz_to_luv(graph, input, options)
+  options = options or {}
+  local name = options.name or "xyz_to_luv"
+  local dtype = options.dtype or input.dtype or "float32"
+  return xyz_to_luv_values(graph, input, name, dtype)
+end
+
+Image.XYZToLUV = Image.xyz_to_luv
+
+local function luv_to_xyz_values(graph, input, name, dtype)
+  local channels = rgb_channels(graph, input, name, dtype)
+  local lightness, u, v = channels[1], channels[2], channels[3]
+  local white_denominator = 0.95047 + 15 + 3 * 1.08883
+  local white_u = 4 * 0.95047 / white_denominator
+  local white_v = 9 / white_denominator
+  local thirteen_l = tf.mul(graph, lightness, tf.constant(graph, 13,
+    name .. "/thirteen", dtype), name .. "/thirteen_lightness", dtype)
+  thirteen_l = tf.maximum(graph, thirteen_l, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_thirteen", dtype)
+  local u_prime = tf.add(graph, tf.div(graph, u, thirteen_l,
+    name .. "/u_scaled", dtype), tf.constant(graph, white_u,
+    name .. "/white_u", dtype), name .. "/u_prime", dtype)
+  local v_prime = tf.add(graph, tf.div(graph, v, thirteen_l,
+    name .. "/v_scaled", dtype), tf.constant(graph, white_v,
+    name .. "/white_v", dtype), name .. "/v_prime", dtype)
+  local safe_v = tf.maximum(graph, v_prime, tf.constant(graph, 1e-7,
+    name .. "/v_epsilon", dtype), name .. "/safe_v", dtype)
+  local fy = luv_inverse(graph, tf.div(graph, tf.add(graph, lightness,
+    tf.constant(graph, 16, name .. "/16", dtype), name .. "/fy_sum", dtype),
+    tf.constant(graph, 116, name .. "/116", dtype), name .. "/fy", dtype),
+    name .. "/fy_inverse", dtype)
+  local y = fy
+  local x = tf.div(graph, tf.mul(graph, y, tf.mul(graph, u_prime,
+    tf.constant(graph, 9, name .. "/nine_x", dtype), name .. "/nine_u", dtype),
+    name .. "/x_numerator", dtype), tf.mul(graph, safe_v,
+    tf.constant(graph, 4, name .. "/four_x", dtype), name .. "/x_denominator",
+    dtype), name .. "/x", dtype)
+  local z_numerator = tf.sub(graph, tf.sub(graph, tf.constant(graph, 12,
+    name .. "/twelve", dtype), tf.mul(graph, u_prime, tf.constant(graph, 3,
+    name .. "/three_z", dtype), name .. "/three_u", dtype),
+    name .. "/z_first", dtype), tf.mul(graph, safe_v, tf.constant(graph, 20,
+    name .. "/twenty", dtype), name .. "/twenty_v", dtype), name .. "/z_second",
+    dtype)
+  local z = tf.div(graph, tf.mul(graph, y, z_numerator, name .. "/z_numerator",
+    dtype), tf.mul(graph, safe_v, tf.constant(graph, 4, name .. "/four_z",
+    dtype), name .. "/z_denominator", dtype), name .. "/z", dtype)
+  local zero_mask = tf.equal(graph, lightness, tf.constant(graph, 0,
+    name .. "/zero", dtype), name .. "/zero_lightness", dtype)
+  x = tf.where(graph, zero_mask, tf.constant(graph, 0, name .. "/zero_x",
+    dtype), x, name .. "/x_zeroed", dtype)
+  y = tf.where(graph, zero_mask, tf.constant(graph, 0, name .. "/zero_y",
+    dtype), y, name .. "/y_zeroed", dtype)
+  z = tf.where(graph, zero_mask, tf.constant(graph, 0, name .. "/zero_z",
+    dtype), z, name .. "/z_zeroed", dtype)
+  return tf.stack(graph, { x, y, z }, shape_safe(input), name .. "/xyz", dtype)
+end
+
+function Image.luv_to_xyz(graph, input, options)
+  options = options or {}
+  local name = options.name or "luv_to_xyz"
+  local dtype = options.dtype or input.dtype or "float32"
+  return luv_to_xyz_values(graph, input, name, dtype)
+end
+
+Image.LUVToXYZ = Image.luv_to_xyz
+
+function Image.rgb_to_luv(graph, input, options)
+  options = options or {}
+  local name = options.name or "rgb_to_luv"
+  local dtype = options.dtype or input.dtype or "float32"
+  local xyz = Image.rgb_to_xyz(graph, input, name .. "/xyz")
+  return xyz_to_luv_values(graph, xyz, name, dtype)
+end
+
+Image.RGBToLUV = Image.rgb_to_luv
+
+function Image.luv_to_rgb(graph, input, options)
+  options = options or {}
+  local name = options.name or "luv_to_rgb"
+  local dtype = options.dtype or input.dtype or "float32"
+  local xyz = luv_to_xyz_values(graph, input, name, dtype)
+  return Image.xyz_to_rgb(graph, xyz, name .. "/rgb")
+end
+
+Image.LUVToRGB = Image.luv_to_rgb
+
+function Image.lab_to_luv(graph, input, options)
+  options = options or {}
+  local name = options.name or "lab_to_luv"
+  local dtype = options.dtype or input.dtype or "float32"
+  local xyz = lab_to_xyz_values(graph, input, name .. "/xyz", dtype)
+  return xyz_to_luv_values(graph, xyz, name, dtype)
+end
+
+Image.LABToLUV = Image.lab_to_luv
+
 return Image
