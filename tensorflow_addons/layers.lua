@@ -4147,4 +4147,209 @@ end
 
 Layers.Transformer = Layers.transformer
 
+local function zeros_state(graph, batch, units, name, dtype)
+  return tf.constant(graph, filled({ batch, units }, 0), name, dtype)
+end
+
+function Layers.rnn_cell(graph, input, state, units, options)
+  options = options or {}
+  local name = options.name or "rnn_cell"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 2 then
+    error(name .. " requires a rank-2 input", 3)
+  end
+  if type(units) ~= "number" or units % 1 ~= 0 or units < 1 then
+    error(name .. " units must be a positive integer", 3)
+  end
+  if state == nil then
+    state = zeros_state(graph, shape[1], units, name .. "/initial_state",
+      dtype)
+  end
+  local bound = 1 / math.sqrt(shape[2])
+  local kernel = tf.variable(graph, random_array({ shape[2], units }, bound),
+    name .. "/kernel", { dtype = dtype })
+  local recurrent = tf.variable(graph, random_array({ units, units }, bound),
+    name .. "/recurrent_kernel", { dtype = dtype })
+  local bias = tf.variable(graph, filled({ units }, 0), name .. "/bias",
+    { dtype = dtype })
+  local projected = tf.add(graph, tf.matmul(graph, input, kernel.read,
+    name .. "/projected", dtype), tf.matmul(graph, state, recurrent.read,
+    name .. "/recurrent_projected", dtype), name .. "/combined", dtype)
+  projected = tf.add(graph, projected, bias.read, name .. "/biased", dtype)
+  local output = tf.nn.tanh(graph, projected, name .. "/output", dtype)
+  return { output = output, state = output,
+    variables = { kernel, recurrent, bias },
+    initializers = { kernel.initializer, recurrent.initializer,
+      bias.initializer } }
+end
+
+Layers.RNNCell = Layers.rnn_cell
+
+local function gate_slice(graph, gates, index, units, name, dtype)
+  return tf.reshape(graph, tf.slice(graph, gates,
+    { 0, index * units }, { -1, units }, name .. "/slice", dtype),
+    { -1, units }, name, dtype)
+end
+
+function Layers.lstm_cell(graph, input, state_h, state_c, units, options)
+  options = options or {}
+  local name = options.name or "lstm_cell"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 2 then
+    error(name .. " requires a rank-2 input", 3)
+  end
+  if type(units) ~= "number" or units % 1 ~= 0 or units < 1 then
+    error(name .. " units must be a positive integer", 3)
+  end
+  if state_h == nil then
+    state_h = zeros_state(graph, shape[1], units, name .. "/initial_h", dtype)
+  end
+  if state_c == nil then
+    state_c = zeros_state(graph, shape[1], units, name .. "/initial_c", dtype)
+  end
+  local bound = 1 / math.sqrt(shape[2])
+  local kernel = tf.variable(graph, random_array({ shape[2], units * 4 },
+    bound), name .. "/kernel", { dtype = dtype })
+  local recurrent = tf.variable(graph, random_array({ units, units * 4 },
+    bound), name .. "/recurrent_kernel", { dtype = dtype })
+  local bias = tf.variable(graph, filled({ units * 4 }, 0), name .. "/bias",
+    { dtype = dtype })
+  local gates = tf.add(graph, tf.matmul(graph, input, kernel.read,
+    name .. "/projected", dtype), tf.matmul(graph, state_h, recurrent.read,
+    name .. "/recurrent_projected", dtype), name .. "/combined", dtype)
+  gates = tf.add(graph, gates, bias.read, name .. "/biased", dtype)
+  local input_gate = tf.nn.sigmoid(graph, gate_slice(graph, gates, 0, units,
+    name .. "/input_gate_raw", dtype), name .. "/input_gate", dtype)
+  local forget_gate = tf.nn.sigmoid(graph, gate_slice(graph, gates, 1, units,
+    name .. "/forget_gate_raw", dtype), name .. "/forget_gate", dtype)
+  local candidate = tf.nn.tanh(graph, gate_slice(graph, gates, 2, units,
+    name .. "/candidate_raw", dtype), name .. "/candidate", dtype)
+  local output_gate = tf.nn.sigmoid(graph, gate_slice(graph, gates, 3, units,
+    name .. "/output_gate_raw", dtype), name .. "/output_gate", dtype)
+  local cell = tf.add(graph, tf.mul(graph, forget_gate, state_c,
+    name .. "/forgotten", dtype), tf.mul(graph, input_gate, candidate,
+    name .. "/candidate_contribution", dtype), name .. "/cell", dtype)
+  local output = tf.mul(graph, output_gate, tf.nn.tanh(graph, cell,
+    name .. "/cell_activated", dtype), name .. "/output", dtype)
+  return { output = output, state_h = output, state_c = cell,
+    variables = { kernel, recurrent, bias },
+    initializers = { kernel.initializer, recurrent.initializer,
+      bias.initializer } }
+end
+
+Layers.LSTMCell = Layers.lstm_cell
+
+function Layers.gru_cell(graph, input, state, units, options)
+  options = options or {}
+  local name = options.name or "gru_cell"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 2 then
+    error(name .. " requires a rank-2 input", 3)
+  end
+  if type(units) ~= "number" or units % 1 ~= 0 or units < 1 then
+    error(name .. " units must be a positive integer", 3)
+  end
+  if state == nil then
+    state = zeros_state(graph, shape[1], units, name .. "/initial_state",
+      dtype)
+  end
+  local bound = 1 / math.sqrt(shape[2])
+  local kernel = tf.variable(graph, random_array({ shape[2], units * 3 },
+    bound), name .. "/kernel", { dtype = dtype })
+  local recurrent = tf.variable(graph, random_array({ units, units * 3 },
+    bound), name .. "/recurrent_kernel", { dtype = dtype })
+  local bias = tf.variable(graph, filled({ units * 3 }, 0), name .. "/bias",
+    { dtype = dtype })
+  local projected = tf.matmul(graph, input, kernel.read,
+    name .. "/projected", dtype)
+  local recurrent_projected = tf.matmul(graph, state, recurrent.read,
+    name .. "/recurrent_projected", dtype)
+  projected = tf.add(graph, projected, bias.read, name .. "/biased", dtype)
+  local update = tf.nn.sigmoid(graph, tf.add(graph, gate_slice(graph,
+    projected, 0, units, name .. "/update_projected", dtype),
+    gate_slice(graph, recurrent_projected, 0, units,
+      name .. "/update_recurrent", dtype), name .. "/update_sum", dtype),
+    name .. "/update_gate", dtype)
+  local reset = tf.nn.sigmoid(graph, tf.add(graph, gate_slice(graph,
+    projected, 1, units, name .. "/reset_projected", dtype),
+    gate_slice(graph, recurrent_projected, 1, units,
+      name .. "/reset_recurrent", dtype), name .. "/reset_sum", dtype),
+    name .. "/reset_gate", dtype)
+  local candidate = tf.nn.tanh(graph, tf.add(graph, gate_slice(graph,
+    projected, 2, units, name .. "/candidate_projected", dtype),
+    tf.mul(graph, reset, gate_slice(graph, recurrent_projected, 2, units,
+      name .. "/candidate_recurrent", dtype), name .. "/reset_candidate",
+    dtype), name .. "/candidate_sum", dtype), name .. "/candidate", dtype)
+  local one_minus_update = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), update, name .. "/one_minus_update", dtype)
+  local output = tf.add(graph, tf.mul(graph, one_minus_update, candidate,
+    name .. "/candidate_contribution", dtype), tf.mul(graph, update, state,
+    name .. "/state_contribution", dtype), name .. "/output", dtype)
+  return { output = output, state = output,
+    variables = { kernel, recurrent, bias },
+    initializers = { kernel.initializer, recurrent.initializer,
+      bias.initializer } }
+end
+
+Layers.GRUCell = Layers.gru_cell
+
+function Layers.simple_rnn(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "simple_rnn"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local state, outputs, variables, initializers = nil, {}, {}, {}
+  for step = 1, shape[2] do
+    local current = tf.reshape(graph, tf.slice(graph, input,
+      { 0, step - 1, 0 }, { shape[1], 1, shape[3] }, name .. "/slice_" .. step,
+      dtype), { shape[1], shape[3] }, name .. "/step_" .. step, dtype)
+    local cell = Layers.rnn_cell(graph, current, state, units,
+      { input_shape = { shape[1], shape[3] }, name = name .. "/cell_" .. step,
+        dtype = dtype })
+    state = cell.state
+    outputs[step] = cell.output
+    extend_list(variables, cell.variables)
+    extend_list(initializers, cell.initializers)
+  end
+  local output = tf.stack(graph, outputs, 1, name .. "/output", dtype)
+  return { output = output, state = state, variables = variables,
+    initializers = initializers }
+end
+
+Layers.SimpleRNN = Layers.simple_rnn
+
+function Layers.lstm(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "lstm"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local state_h, state_c, outputs, variables, initializers = nil, nil, {}, {}, {}
+  for step = 1, shape[2] do
+    local current = tf.reshape(graph, tf.slice(graph, input,
+      { 0, step - 1, 0 }, { shape[1], 1, shape[3] }, name .. "/slice_" .. step,
+      dtype), { shape[1], shape[3] }, name .. "/step_" .. step, dtype)
+    local cell = Layers.lstm_cell(graph, current, state_h, state_c, units,
+      { input_shape = { shape[1], shape[3] }, name = name .. "/cell_" .. step,
+        dtype = dtype })
+    state_h, state_c = cell.state_h, cell.state_c
+    outputs[step] = cell.output
+    extend_list(variables, cell.variables)
+    extend_list(initializers, cell.initializers)
+  end
+  local output = tf.stack(graph, outputs, 1, name .. "/output", dtype)
+  return { output = output, state_h = state_h, state_c = state_c,
+    variables = variables, initializers = initializers }
+end
+
+Layers.LSTM = Layers.lstm
+
 return Layers

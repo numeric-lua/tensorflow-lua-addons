@@ -113,7 +113,8 @@
 - feed-forward, transformer encoder blocks/stacks, and token-position embeddings;
 - masked/cross attention and transformer decoder/encoder-decoder stacks;
 - HSL/LAB color conversions and luminance helper;
-- 455 graph-mode tests.
+- RNN/LSTM/GRU cells plus simple RNN and LSTM sequence layers;
+- 460 graph-mode tests.
 
 ## 0.17.0
 

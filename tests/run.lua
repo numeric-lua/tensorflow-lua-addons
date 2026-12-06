@@ -7349,6 +7349,85 @@ test("luminance weights RGB channels", function()
   assert_true(tfa.image.Luminance == tfa.image.luminance)
 end)
 
+test("rnn_cell produces a hidden state", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 2, 3 } }, "rnn_cell_input",
+    "float32")
+  local layer = tfa.layers.rnn_cell(graph, input, nil, 4,
+    { input_shape = { 1, 3 }, name = "rnn_cell" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,4")
+  assert_eq(#layer.variables, 3)
+  assert_true(tfa.layers.RNNCell == tfa.layers.rnn_cell)
+  session:close()
+end)
+
+test("lstm_cell returns hidden and cell states", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 2, 3 } }, "lstm_cell_input",
+    "float32")
+  local layer = tfa.layers.lstm_cell(graph, input, nil, nil, 4,
+    { input_shape = { 1, 3 }, name = "lstm_cell" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.state_h, layer.state_c })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,4")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,4")
+  assert_eq(#layer.variables, 3)
+  assert_true(tfa.layers.LSTMCell == tfa.layers.lstm_cell)
+  session:close()
+end)
+
+test("gru_cell returns a hidden state", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 2, 3 } }, "gru_cell_input",
+    "float32")
+  local layer = tfa.layers.gru_cell(graph, input, nil, 4,
+    { input_shape = { 1, 3 }, name = "gru_cell" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,4")
+  assert_eq(#layer.variables, 3)
+  assert_true(tfa.layers.GRUCell == tfa.layers.gru_cell)
+  session:close()
+end)
+
+test("simple_rnn unrolls over the time axis", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "simple_rnn_input",
+    "float32")
+  local layer = tfa.layers.simple_rnn(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, name = "simple_rnn" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output, layer.state })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,5,4")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,4")
+  assert_true(tfa.layers.SimpleRNN == tfa.layers.simple_rnn)
+  session:close()
+end)
+
+test("lstm unrolls and returns final states", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "lstm_input", "float32")
+  local layer = tfa.layers.lstm(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, name = "lstm" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output, layer.state_h,
+    layer.state_c })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,5,4")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,4")
+  assert_eq(table.concat(values[3]:shape(), ","), "1,4")
+  assert_true(tfa.layers.LSTM == tfa.layers.lstm)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7967,6 +8046,14 @@ test("new parity options reject invalid values", function()
   local invalid_hsl = pcall(tfa.image.rgb_to_hsl, graph, input)
   assert_true(not invalid_hsl,
     "rgb_to_hsl should reject inputs without three channels")
+  local invalid_rnn_cell = pcall(tfa.layers.rnn_cell, graph, input, nil, 0,
+    { input_shape = { 1, 3 } })
+  assert_true(not invalid_rnn_cell,
+    "rnn_cell should reject non-positive unit counts")
+  local invalid_simple_rnn = pcall(tfa.layers.simple_rnn, graph, input, 4,
+    { input_shape = { 1, 3 } })
+  assert_true(not invalid_simple_rnn,
+    "simple_rnn should reject rank-2 inputs")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
