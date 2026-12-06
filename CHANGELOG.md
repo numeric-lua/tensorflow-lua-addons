@@ -110,7 +110,8 @@
 - deterministic solarize/posterize, mixup, cutmix, and region-erasing image helpers;
 - Laplacian/Prewitt/Scharr edge filters plus high-pass and unsharp-mask helpers;
 - sinusoidal/learned positional encodings, padding masks, and relative biases;
-- 440 graph-mode tests.
+- feed-forward, transformer encoder blocks/stacks, and token-position embeddings;
+- 445 graph-mode tests.
 
 ## 0.17.0
 

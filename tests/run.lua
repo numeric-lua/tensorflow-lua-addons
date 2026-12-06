@@ -7128,6 +7128,79 @@ test("relative_position_bias exposes per-head biases", function()
   session:close()
 end)
 
+test("feed_forward projects rank-3 inputs", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } }, { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "feed_forward_input", "float32")
+  local layer = tfa.layers.feed_forward(graph, input, 8,
+    { input_shape = { 2, 3, 4 }, activation = "relu", name = "feed_forward" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "2,3,4")
+  assert_eq(#layer.variables, 4)
+  assert_true(tfa.layers.FeedForward == tfa.layers.feed_forward)
+  session:close()
+end)
+
+test("position_wise_feed_forward aliases feed_forward", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0 }, { 0, 1 } } },
+    "position_wise_input", "float32")
+  local layer = tfa.layers.position_wise_feed_forward(graph, input, 4,
+    { input_shape = { 1, 2, 2 }, name = "position_wise" })
+  assert_eq(#layer.variables, 4)
+  assert_true(tfa.layers.PositionWiseFeedForward ==
+    tfa.layers.position_wise_feed_forward)
+end)
+
+test("transformer_encoder_block preserves shape", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "encoder_block_input", "float32")
+  local layer = tfa.layers.transformer_encoder_block(graph, input,
+    { input_shape = { 1, 3, 4 }, num_heads = 2, name = "encoder_block" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(#layer.initializers > 0)
+  assert_true(tfa.layers.TransformerEncoderBlock ==
+    tfa.layers.transformer_encoder_block)
+  session:close()
+end)
+
+test("transformer_encoder stacks blocks", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "encoder_input", "float32")
+  local layer = tfa.layers.transformer_encoder(graph, input,
+    { input_shape = { 1, 3, 4 }, num_heads = 2, layers = 2,
+      name = "encoder" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(tfa.layers.TransformerEncoder == tfa.layers.transformer_encoder)
+  session:close()
+end)
+
+test("token_position_embedding combines tokens and positions", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { 1, 2, 3 } }, "token_ids", "int32")
+  local layer = tfa.layers.token_position_embedding(graph, input, 10, 4,
+    { input_shape = { 1, 3 }, name = "token_position" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(#layer.variables >= 1)
+  assert_true(tfa.layers.TokenPositionEmbedding ==
+    tfa.layers.token_position_embedding)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7730,6 +7803,14 @@ test("new parity options reject invalid values", function()
   local invalid_padding_mask = pcall(tfa.layers.padding_mask, graph, {})
   assert_true(not invalid_padding_mask,
     "padding_mask should reject empty length lists")
+  local invalid_feed_forward = pcall(tfa.layers.feed_forward, graph, input,
+    0, { input_shape = { 2, 3, 4 } })
+  assert_true(not invalid_feed_forward,
+    "feed_forward should reject non-positive units")
+  local invalid_encoder = pcall(tfa.layers.transformer_encoder, graph, input,
+    { input_shape = { 2, 3, 4 }, layers = 0 })
+  assert_true(not invalid_encoder,
+    "transformer_encoder should reject non-positive layer counts")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

@@ -3837,4 +3837,152 @@ end
 
 Layers.RelativePositionBias = Layers.relative_position_bias
 
+local function extend_list(target, values)
+  for _, value in ipairs(values or {}) do target[#target + 1] = value end
+  return target
+end
+
+function Layers.feed_forward(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "feed_forward"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  if type(units) ~= "number" or units % 1 ~= 0 or units < 1 then
+    error(name .. " units must be a positive integer", 3)
+  end
+  local batch, steps, dimension = shape[1], shape[2], shape[3]
+  local flat = tf.reshape(graph, input, { batch * steps, dimension },
+    name .. "/flat", dtype)
+  local first = Layers.dense(graph, flat, units,
+    { input_shape = { batch * steps, dimension }, name = name .. "/first",
+      dtype = dtype })
+  local activated = activation_output(graph, first.output, options.activation,
+    name .. "/activation", dtype)
+  local second = Layers.dense(graph, activated, dimension,
+    { input_shape = { batch * steps, units }, name = name .. "/second",
+      dtype = dtype })
+  local output = tf.reshape(graph, second.output, { batch, steps, dimension },
+    name .. "/output", dtype)
+  local variables = extend_list(extend_list({}, first.variables), second.variables)
+  local initializers = extend_list(extend_list({}, first.initializers),
+    second.initializers)
+  return { output = output, variables = variables,
+    initializers = initializers }
+end
+
+Layers.FeedForward = Layers.feed_forward
+
+function Layers.position_wise_feed_forward(graph, input, units, options)
+  return Layers.feed_forward(graph, input, units, options)
+end
+
+Layers.PositionWiseFeedForward = Layers.position_wise_feed_forward
+
+function Layers.transformer_encoder_block(graph, input, options)
+  options = options or {}
+  local name = options.name or "transformer_encoder_block"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local heads = options.num_heads or 1
+  local key_dim = options.key_dim or math.floor(shape[3] / heads)
+  local attention = Layers.multi_head_attention(graph, input, input, input, {
+    input_shape = shape, num_heads = heads, key_dim = key_dim,
+    value_dim = options.value_dim, use_bias = options.use_bias,
+    name = name .. "/attention", dtype = dtype,
+  })
+  local attention_residual = tf.add(graph, input, attention.output,
+    name .. "/attention_residual", dtype)
+  local first_norm = Layers.layer_normalization(graph, attention_residual,
+    { input_shape = shape, name = name .. "/norm1", dtype = dtype,
+      epsilon = options.epsilon })
+  local ff_dim = options.ff_dim or shape[3] * 4
+  local feed = Layers.feed_forward(graph, first_norm.output, ff_dim,
+    { input_shape = shape, activation = options.activation,
+      name = name .. "/feed_forward", dtype = dtype })
+  local feed_residual = tf.add(graph, first_norm.output, feed.output,
+    name .. "/feed_residual", dtype)
+  local second_norm = Layers.layer_normalization(graph, feed_residual,
+    { input_shape = shape, name = name .. "/norm2", dtype = dtype,
+      epsilon = options.epsilon })
+  local variables = {}
+  extend_list(variables, attention.variables)
+  extend_list(variables, first_norm.variables)
+  extend_list(variables, feed.variables)
+  extend_list(variables, second_norm.variables)
+  local initializers = {}
+  extend_list(initializers, attention.initializers)
+  extend_list(initializers, first_norm.initializers)
+  extend_list(initializers, feed.initializers)
+  extend_list(initializers, second_norm.initializers)
+  return { output = second_norm.output, variables = variables,
+    initializers = initializers, attention = attention }
+end
+
+Layers.TransformerEncoderBlock = Layers.transformer_encoder_block
+
+function Layers.transformer_encoder(graph, input, options)
+  options = options or {}
+  local name = options.name or "transformer_encoder"
+  local layers = options.layers or 1
+  if type(layers) ~= "number" or layers % 1 ~= 0 or layers < 1 then
+    error(name .. " layers must be a positive integer", 3)
+  end
+  local output, variables, initializers = input, {}, {}
+  for index = 1, layers do
+    local block = Layers.transformer_encoder_block(graph, output, {
+      input_shape = options.input_shape, num_heads = options.num_heads,
+      key_dim = options.key_dim, value_dim = options.value_dim,
+      use_bias = options.use_bias, ff_dim = options.ff_dim,
+      activation = options.activation, epsilon = options.epsilon,
+      name = name .. "/block_" .. index, dtype = options.dtype,
+    })
+    output = block.output
+    extend_list(variables, block.variables)
+    extend_list(initializers, block.initializers)
+  end
+  return { output = output, variables = variables,
+    initializers = initializers }
+end
+
+Layers.TransformerEncoder = Layers.transformer_encoder
+
+function Layers.token_position_embedding(graph, input, vocabulary, dimensions,
+    options)
+  options = options or {}
+  local name = options.name or "token_position_embedding"
+  local dtype = options.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 2 then
+    error(name .. " requires a rank-2 token input", 3)
+  end
+  local embedding = Layers.embedding(graph, input, vocabulary, dimensions, {
+    name = name .. "/embedding", dtype = dtype,
+  })
+  local positions
+  if options.trainable then
+    positions = Layers.learned_positional_embedding(graph, shape[2],
+      dimensions, { name = name .. "/positional", dtype = dtype })
+  else
+    positions = { output = Layers.sinusoidal_positional_encoding(graph,
+      shape[2], dimensions, { name = name .. "/positional", dtype = dtype }),
+      variables = {}, initializers = {} }
+  end
+  local output = tf.add(graph, embedding.output, positions.output,
+    name .. "/output", dtype)
+  local variables = extend_list(extend_list({}, embedding.variables),
+    positions.variables)
+  local initializers = extend_list(extend_list({}, embedding.initializers),
+    positions.initializers)
+  return { output = output, variables = variables,
+    initializers = initializers }
+end
+
+Layers.TokenPositionEmbedding = Layers.token_position_embedding
+
 return Layers
