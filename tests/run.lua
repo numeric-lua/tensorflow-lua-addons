@@ -7290,6 +7290,65 @@ test("transformer combines encoder and decoder", function()
   session:close()
 end)
 
+test("rgb_to_hsl converts primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 0, 0 } } } }, "hsl_red",
+    "float32")
+  local output = tfa.image.rgb_to_hsl(graph, input, { name = "rgb_hsl" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 0, 1e-6, "HSL hue")
+  near(values[1][1][1][2], 1, 1e-6, "HSL saturation")
+  near(values[1][1][1][3], 0.5, 1e-6, "HSL lightness")
+  assert_true(tfa.image.RGBToHSL == tfa.image.rgb_to_hsl)
+end)
+
+test("hsl_to_rgb restores primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 0, 1, 0.5 } } } }, "hsl_input",
+    "float32")
+  local output = tfa.image.hsl_to_rgb(graph, input, { name = "hsl_rgb" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-5, "HSL red")
+  near(values[1][1][1][2], 0, 1e-5, "HSL green")
+  near(values[1][1][1][3], 0, 1e-5, "HSL blue")
+  assert_true(tfa.image.HSLToRGB == tfa.image.hsl_to_rgb)
+end)
+
+test("rgb_to_lab converts white to neutral lightness", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 1, 1 } } } }, "lab_white",
+    "float32")
+  local output = tfa.image.rgb_to_lab(graph, input, { name = "rgb_lab" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 100, 1e-3, "LAB lightness")
+  near(values[1][1][1][2], 0, 1e-3, "LAB a")
+  near(values[1][1][1][3], 0, 1e-3, "LAB b")
+  assert_true(tfa.image.RGBToLAB == tfa.image.rgb_to_lab)
+end)
+
+test("lab_to_rgb round-trips primary colors", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 0, 0 } } } }, "lab_red",
+    "float32")
+  local lab = tfa.image.rgb_to_lab(graph, input, { name = "roundtrip_lab" })
+  local output = tfa.image.lab_to_rgb(graph, lab, { name = "roundtrip_rgb" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-4, "roundtrip red")
+  near(values[1][1][1][2], 0, 1e-4, "roundtrip green")
+  near(values[1][1][1][3], 0, 1e-4, "roundtrip blue")
+  assert_true(tfa.image.LABToRGB == tfa.image.lab_to_rgb)
+end)
+
+test("luminance weights RGB channels", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1, 0, 0 } } } }, "luminance_red",
+    "float32")
+  local output = tfa.image.luminance(graph, input, { name = "luminance" })
+  local values = run(graph, {}, output)
+  near(values[1][1], 0.2126, 1e-6, "luminance")
+  assert_true(tfa.image.Luminance == tfa.image.luminance)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7905,6 +7964,9 @@ test("new parity options reject invalid values", function()
       layers = 0 })
   assert_true(not invalid_decoder,
     "transformer_decoder should reject non-positive layer counts")
+  local invalid_hsl = pcall(tfa.image.rgb_to_hsl, graph, input)
+  assert_true(not invalid_hsl,
+    "rgb_to_hsl should reject inputs without three channels")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

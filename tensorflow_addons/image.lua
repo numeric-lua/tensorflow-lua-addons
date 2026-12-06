@@ -3282,4 +3282,246 @@ end
 
 Image.UnsharpMask = Image.unsharp_mask
 
+local function shape_safe(input)
+  return type(input.shape) == "table" and #input.shape - 1 or 3
+end
+
+local function rgb_channels(graph, input, name, dtype)
+  local shape = input.shape
+  local axis = 3
+  if type(shape) == "table" then
+    if #shape < 3 or shape[#shape] ~= 3 then
+      error(name .. " requires a last dimension of size 3", 3)
+    end
+    axis = #shape - 1
+  end
+  return tf.unstack(graph, input, 3, axis, name .. "/channels", dtype)
+end
+
+function Image.rgb_to_hsl(graph, input, options)
+  options = options or {}
+  local name = options.name or "rgb_to_hsl"
+  local dtype = options.dtype or input.dtype or "float32"
+  local channels = rgb_channels(graph, input, name, dtype)
+  local red, green, blue = channels[1], channels[2], channels[3]
+  local maximum = tf.maximum(graph, red, tf.maximum(graph, green, blue,
+    name .. "/maximum_gb", dtype), name .. "/maximum", dtype)
+  local minimum = tf.minimum(graph, red, tf.minimum(graph, green, blue,
+    name .. "/minimum_gb", dtype), name .. "/minimum", dtype)
+  local delta = tf.sub(graph, maximum, minimum, name .. "/delta", dtype)
+  local lightness = tf.div(graph, tf.add(graph, maximum, minimum,
+    name .. "/sum", dtype), tf.constant(graph, 2, name .. "/two", dtype),
+    name .. "/lightness", dtype)
+  local denominator = tf.add(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), tf.abs(graph, tf.sub(graph, tf.mul(graph,
+      lightness, tf.constant(graph, 2, name .. "/two_saturation", dtype),
+      name .. "/twice_lightness", dtype), tf.constant(graph, 1,
+      name .. "/one_saturation", dtype), name .. "/lightness_difference",
+      dtype), name .. "/absolute", dtype), name .. "/denominator_base", dtype),
+    tf.constant(graph, 1e-7, name .. "/epsilon", dtype),
+    name .. "/denominator", dtype)
+  local saturation = tf.div(graph, delta, denominator,
+    name .. "/saturation", dtype)
+  local safe_delta = tf.maximum(graph, delta, tf.constant(graph, 1e-7,
+    name .. "/delta_epsilon", dtype), name .. "/safe_delta", dtype)
+  local red_hue = tf.div(graph, tf.sub(graph, green, blue,
+    name .. "/red_difference", dtype), safe_delta, name .. "/red_ratio", dtype)
+  red_hue = tf.sub(graph, red_hue, tf.mul(graph, tf.floor(graph, tf.div(graph,
+    red_hue, tf.constant(graph, 6, name .. "/six_red", dtype),
+    name .. "/red_sixths", dtype), name .. "/red_floor", dtype),
+    tf.constant(graph, 6, name .. "/six_red_mod", dtype), name .. "/red_mod",
+    dtype), name .. "/red_hue_base", dtype)
+  local green_hue = tf.add(graph, tf.div(graph, tf.sub(graph, blue, red,
+    name .. "/green_difference", dtype), safe_delta, name .. "/green_ratio",
+    dtype), tf.constant(graph, 2, name .. "/two_green", dtype),
+    name .. "/green_hue", dtype)
+  local blue_hue = tf.add(graph, tf.div(graph, tf.sub(graph, red, green,
+    name .. "/blue_difference", dtype), safe_delta, name .. "/blue_ratio",
+    dtype), tf.constant(graph, 4, name .. "/four_blue", dtype),
+    name .. "/blue_hue", dtype)
+  local hue = tf.where(graph, tf.equal(graph, maximum, red,
+    name .. "/red_maximum", dtype), red_hue, tf.where(graph,
+    tf.equal(graph, maximum, green, name .. "/green_maximum", dtype),
+    green_hue, blue_hue, name .. "/green_or_blue", dtype),
+    name .. "/hue_selected", dtype)
+  hue = tf.where(graph, tf.equal(graph, delta, tf.constant(graph, 0,
+    name .. "/zero_delta", dtype), name .. "/no_delta", dtype),
+    tf.constant(graph, 0, name .. "/zero_hue", dtype), hue,
+    name .. "/hue", dtype)
+  hue = tf.div(graph, hue, tf.constant(graph, 6, name .. "/six_hue", dtype),
+    name .. "/hue_normalized", dtype)
+  saturation = tf.where(graph, tf.equal(graph, delta, tf.constant(graph, 0,
+    name .. "/zero_delta_saturation", dtype), name .. "/no_delta_saturation",
+    dtype), tf.constant(graph, 0, name .. "/zero_saturation", dtype),
+    saturation, name .. "/saturation_final", dtype)
+  return tf.stack(graph, { hue, saturation, lightness }, shape_safe(input),
+    name .. "/output", dtype)
+end
+
+function Image.hsl_to_rgb(graph, input, options)
+  options = options or {}
+  local name = options.name or "hsl_to_rgb"
+  local dtype = options.dtype or input.dtype or "float32"
+  local channels = rgb_channels(graph, input, name, dtype)
+  local hue, saturation, lightness = channels[1], channels[2], channels[3]
+  local sectors = tf.mul(graph, hue, tf.constant(graph, 6,
+    name .. "/six", dtype), name .. "/sectors", dtype)
+  local chroma = tf.mul(graph, saturation, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), tf.abs(graph, tf.sub(graph, tf.mul(graph,
+      lightness, tf.constant(graph, 2, name .. "/two_chroma", dtype),
+      name .. "/twice_lightness", dtype), tf.constant(graph, 1,
+      name .. "/one_chroma", dtype), name .. "/lightness_difference", dtype),
+      name .. "/absolute", dtype), name .. "/chroma_base", dtype),
+    name .. "/chroma", dtype)
+  local sector_mod = tf.sub(graph, sectors, tf.mul(graph, tf.floor(graph,
+    tf.div(graph, sectors, tf.constant(graph, 2, name .. "/two_mod", dtype),
+      name .. "/halves", dtype), name .. "/sector_floor", dtype),
+    tf.constant(graph, 2, name .. "/two_mod_value", dtype),
+    name .. "/sector_mod_base", dtype), name .. "/sector_mod", dtype)
+  local x = tf.mul(graph, chroma, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_x", dtype), tf.abs(graph, tf.sub(graph, sector_mod,
+    tf.constant(graph, 1, name .. "/one_x_value", dtype),
+    name .. "/sector_mod_difference", dtype), name .. "/sector_mod_absolute",
+    dtype), name .. "/x_base", dtype), name .. "/x", dtype)
+  local zero = tf.constant(graph, 0, name .. "/zero", dtype)
+  local red = tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 1,
+    name .. "/one_sector", dtype), name .. "/red_first", dtype), chroma,
+    tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 2,
+    name .. "/two_sector", dtype), name .. "/red_second", dtype), x,
+    tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 5,
+    name .. "/five_sector", dtype), name .. "/red_middle", dtype), zero, chroma,
+    name .. "/red_last", dtype), name .. "/red_outer", dtype),
+    name .. "/red_base", dtype)
+  local green = tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 1,
+    name .. "/one_green", dtype), name .. "/green_first", dtype), x,
+    tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 3,
+    name .. "/three_green", dtype), name .. "/green_second", dtype), chroma,
+    tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 4,
+    name .. "/four_green", dtype), name .. "/green_third", dtype), x, zero,
+    name .. "/green_last", dtype), name .. "/green_outer", dtype),
+    name .. "/green_base", dtype)
+  local blue = tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 2,
+    name .. "/two_blue", dtype), name .. "/blue_first", dtype), zero,
+    tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 3,
+    name .. "/three_blue", dtype), name .. "/blue_second", dtype), x,
+    tf.where(graph, tf.less(graph, sectors, tf.constant(graph, 4,
+    name .. "/four_blue", dtype), name .. "/blue_third", dtype), chroma, x,
+    name .. "/blue_last", dtype), name .. "/blue_outer", dtype),
+    name .. "/blue_base", dtype)
+  local offset = tf.sub(graph, lightness, tf.div(graph, chroma,
+    tf.constant(graph, 2, name .. "/two_offset", dtype), name .. "/half_chroma",
+    dtype), name .. "/offset", dtype)
+  return tf.stack(graph, { tf.add(graph, red, offset, name .. "/red", dtype),
+    tf.add(graph, green, offset, name .. "/green", dtype),
+    tf.add(graph, blue, offset, name .. "/blue", dtype) },
+    shape_safe(input), name .. "/output", dtype)
+end
+
+local function xyz_to_lab_values(graph, input, name, dtype)
+  local channels = rgb_channels(graph, input, name, dtype)
+  local x = tf.div(graph, channels[1], tf.constant(graph, 0.95047,
+    name .. "/white_x", dtype), name .. "/x_value", dtype)
+  local y = channels[2]
+  local z = tf.div(graph, channels[3], tf.constant(graph, 1.08883,
+    name .. "/white_z", dtype), name .. "/z_value", dtype)
+  local function transform(value, label)
+    local cube = tf.pow(graph, value, tf.constant(graph, 1 / 3,
+      name .. "/" .. label .. "_exponent", dtype), name .. "/" .. label ..
+      "_cube", dtype)
+    local linear = tf.add(graph, tf.mul(graph, value, tf.constant(graph,
+      7.787, name .. "/" .. label .. "_slope", dtype), name .. "/" .. label ..
+      "_scaled", dtype), tf.constant(graph, 16 / 116, name .. "/" .. label ..
+      "_offset", dtype), name .. "/" .. label .. "_linear", dtype)
+    return tf.where(graph, tf.greater(graph, value, tf.constant(graph,
+      0.008856, name .. "/" .. label .. "_threshold", dtype),
+      name .. "/" .. label .. "_above", dtype), cube, linear,
+      name .. "/" .. label, dtype)
+  end
+  local fx, fy, fz = transform(x, "x"), transform(y, "y"), transform(z, "z")
+  local lightness = tf.sub(graph, tf.mul(graph, tf.constant(graph, 116,
+    name .. "/116", dtype), fy, name .. "/lightness_scaled", dtype),
+    tf.constant(graph, 16, name .. "/16", dtype), name .. "/lightness", dtype)
+  local a = tf.mul(graph, tf.constant(graph, 500, name .. "/500", dtype),
+    tf.sub(graph, fx, fy, name .. "/a_difference", dtype), name .. "/a", dtype)
+  local b = tf.mul(graph, tf.constant(graph, 200, name .. "/200", dtype),
+    tf.sub(graph, fy, fz, name .. "/b_difference", dtype), name .. "/b", dtype)
+  return tf.stack(graph, { lightness, a, b }, shape_safe(input),
+    name .. "/lab", dtype)
+end
+
+function Image.rgb_to_lab(graph, input, options)
+  options = options or {}
+  local name = options.name or "rgb_to_lab"
+  local dtype = options.dtype or input.dtype or "float32"
+  local xyz = Image.rgb_to_xyz(graph, input, name .. "/xyz")
+  return xyz_to_lab_values(graph, xyz, name, dtype)
+end
+
+Image.RGBToHSL = Image.rgb_to_hsl
+
+Image.HSLToRGB = Image.hsl_to_rgb
+
+Image.RGBToLAB = Image.rgb_to_lab
+
+local function lab_to_xyz_values(graph, input, name, dtype)
+  local channels = rgb_channels(graph, input, name, dtype)
+  local lightness, a, b = channels[1], channels[2], channels[3]
+  local fy = tf.div(graph, tf.add(graph, lightness, tf.constant(graph, 16,
+    name .. "/16", dtype), name .. "/fy_sum", dtype), tf.constant(graph, 116,
+    name .. "/116", dtype), name .. "/fy", dtype)
+  local fx = tf.add(graph, fy, tf.div(graph, a, tf.constant(graph, 500,
+    name .. "/500", dtype), name .. "/a_scaled", dtype), name .. "/fx", dtype)
+  local fz = tf.sub(graph, fy, tf.div(graph, b, tf.constant(graph, 200,
+    name .. "/200", dtype), name .. "/b_scaled", dtype), name .. "/fz", dtype)
+  local function inverse(value, label)
+    local cube = tf.pow(graph, value, tf.constant(graph, 3,
+      name .. "/" .. label .. "_exponent", dtype), name .. "/" .. label ..
+      "_cube", dtype)
+    local linear = tf.div(graph, tf.sub(graph, value, tf.constant(graph,
+      16 / 116, name .. "/" .. label .. "_offset", dtype),
+      name .. "/" .. label .. "_linear_difference", dtype), tf.constant(graph,
+      7.787, name .. "/" .. label .. "_slope", dtype), name .. "/" .. label ..
+      "_linear", dtype)
+    return tf.where(graph, tf.greater(graph, value, tf.constant(graph,
+      0.206893, name .. "/" .. label .. "_threshold", dtype),
+      name .. "/" .. label .. "_above", dtype), cube, linear,
+      name .. "/" .. label, dtype)
+  end
+  local x = tf.mul(graph, inverse(fx, "x"), tf.constant(graph, 0.95047,
+    name .. "/white_x", dtype), name .. "/x_value", dtype)
+  local y = inverse(fy, "y")
+  local z = tf.mul(graph, inverse(fz, "z"), tf.constant(graph, 1.08883,
+    name .. "/white_z", dtype), name .. "/z_value", dtype)
+  return tf.stack(graph, { x, y, z }, shape_safe(input), name .. "/xyz", dtype)
+end
+
+function Image.lab_to_rgb(graph, input, options)
+  options = options or {}
+  local name = options.name or "lab_to_rgb"
+  local dtype = options.dtype or input.dtype or "float32"
+  local xyz = lab_to_xyz_values(graph, input, name, dtype)
+  return Image.xyz_to_rgb(graph, xyz, name .. "/rgb")
+end
+
+Image.LABToRGB = Image.lab_to_rgb
+
+function Image.luminance(graph, input, options)
+  options = options or {}
+  local name = options.name or "luminance"
+  local dtype = options.dtype or input.dtype or "float32"
+  local channels = rgb_channels(graph, input, name, dtype)
+  local values = tf.add(graph, tf.add(graph, tf.mul(graph, channels[1],
+    tf.constant(graph, 0.2126, name .. "/red_weight", dtype),
+    name .. "/red", dtype), tf.mul(graph, channels[2], tf.constant(graph,
+      0.7152, name .. "/green_weight", dtype), name .. "/green", dtype),
+    name .. "/green_sum", dtype), tf.mul(graph, channels[3], tf.constant(graph,
+      0.0722, name .. "/blue_weight", dtype), name .. "/blue", dtype),
+    name .. "/sum", dtype)
+  local axis = type(input.shape) == "table" and #input.shape - 2 or 2
+  return tf.reduce_sum(graph, values, { axis }, name .. "/output", dtype,
+    false)
+end
+
+Image.Luminance = Image.luminance
+
 return Image

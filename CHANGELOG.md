@@ -112,7 +112,8 @@
 - sinusoidal/learned positional encodings, padding masks, and relative biases;
 - feed-forward, transformer encoder blocks/stacks, and token-position embeddings;
 - masked/cross attention and transformer decoder/encoder-decoder stacks;
-- 450 graph-mode tests.
+- HSL/LAB color conversions and luminance helper;
+- 455 graph-mode tests.
 
 ## 0.17.0
 
