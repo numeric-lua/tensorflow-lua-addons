@@ -116,7 +116,8 @@
 - RNN/LSTM/GRU cells plus simple RNN and LSTM sequence layers;
 - GRU, bidirectional, dispatcher, and stacked recurrent layers;
 - CIELUV color conversions for RGB, XYZ, and Lab;
-- 470 graph-mode tests.
+- sequence/padding masks with masked softmax, mean, and max layers;
+- 475 graph-mode tests.
 
 ## 0.17.0
 

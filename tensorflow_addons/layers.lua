@@ -4480,4 +4480,113 @@ end
 
 Layers.DeepRNN = Layers.deep_rnn
 
+function Layers.sequence_mask(graph, lengths, length, options)
+  options = options or {}
+  local name = options.name or "sequence_mask"
+  if type(length) ~= "number" or length % 1 ~= 0 or length < 1 then
+    error(name .. " length must be a positive integer", 3)
+  end
+  local range = {}
+  for position = 0, length - 1 do range[position + 1] = position end
+  local range_value = tf.constant(graph, range, name .. "/range", "int32")
+  local expanded = tf.expand_dims(graph, tf.cast(graph, lengths,
+    lengths.dtype or "int32", "int32", name .. "/lengths"), 1,
+    name .. "/expanded", "int32")
+  return tf.less(graph, range_value, expanded, name .. "/mask", "int32")
+end
+
+Layers.SequenceMask = Layers.sequence_mask
+
+function Layers.masking(graph, input, options)
+  options = options or {}
+  local name = options.name or "masking"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local mask_value = tf.constant(graph, options.mask_value or 0,
+    name .. "/mask_value", dtype)
+  local difference = tf.abs(graph, tf.sub(graph, input, mask_value,
+    name .. "/difference", dtype), name .. "/absolute", dtype)
+  local totals = tf.reduce_sum(graph, difference, { shape[3] and 2 or 2 },
+    name .. "/totals", dtype, false)
+  local mask = tf.greater(graph, totals, tf.constant(graph, 0,
+    name .. "/zero", dtype), name .. "/mask", dtype)
+  return { output = input, mask = mask }
+end
+
+Layers.Masking = Layers.masking
+
+local function broadcast_mask(graph, mask, name, axis)
+  local cast = tf.cast(graph, mask, mask.dtype or "bool", "bool",
+    name .. "/cast")
+  return tf.expand_dims(graph, cast, axis, name .. "/expanded", "bool")
+end
+
+function Layers.masked_softmax(graph, input, mask, options)
+  options = options or {}
+  local name = options.name or "masked_softmax"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local expanded = broadcast_mask(graph, mask, name, 2)
+  local fill = tf.constant(graph, -1e9, name .. "/fill", dtype)
+  local masked = tf.where(graph, expanded, input, fill, name .. "/masked",
+    dtype)
+  local maximum = tf.reduce_max(graph, masked, { 1 },
+    name .. "/maximum", dtype, true)
+  local exponential = tf.exp(graph, tf.sub(graph, masked, maximum,
+    name .. "/shifted", dtype), name .. "/exponential", dtype)
+  local denominator = tf.reduce_sum(graph, exponential, { 1 },
+    name .. "/denominator", dtype, true)
+  local probabilities = tf.div(graph, exponential, denominator,
+    name .. "/probabilities", dtype)
+  local weights = tf.cast(graph, expanded, "bool", dtype, name .. "/weights")
+  return tf.mul(graph, probabilities, weights, name .. "/output", dtype)
+end
+
+Layers.MaskedSoftmax = Layers.masked_softmax
+
+function Layers.masked_mean(graph, input, mask, options)
+  options = options or {}
+  local name = options.name or "masked_mean"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local expanded = tf.cast(graph, broadcast_mask(graph, mask, name, 2),
+    "bool", dtype, name .. "/weights")
+  local weighted = tf.mul(graph, input, expanded, name .. "/weighted", dtype)
+  local total = tf.reduce_sum(graph, weighted, { 1 }, name .. "/total", dtype,
+    false)
+  local count = tf.reduce_sum(graph, expanded, { 1 }, name .. "/count", dtype,
+    false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_count", dtype)
+  return tf.div(graph, total, count, name .. "/output", dtype)
+end
+
+Layers.MaskedMean = Layers.masked_mean
+
+function Layers.masked_max(graph, input, mask, options)
+  options = options or {}
+  local name = options.name or "masked_max"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local expanded = broadcast_mask(graph, mask, name, 2)
+  local fill = tf.constant(graph, -1e9, name .. "/fill", dtype)
+  local masked = tf.where(graph, expanded, input, fill, name .. "/masked",
+    dtype)
+  return tf.reduce_max(graph, masked, { 1 }, name .. "/output", dtype, false)
+end
+
+Layers.MaskedMax = Layers.masked_max
+
 return Layers

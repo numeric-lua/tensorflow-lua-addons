@@ -7569,6 +7569,74 @@ test("lab_to_luv converts neutral Lab", function()
   assert_true(tfa.image.LABToLUV == tfa.image.lab_to_luv)
 end)
 
+test("sequence_mask marks positions below lengths", function()
+  local graph = tf.Graph.new()
+  local lengths = tf.constant(graph, { 2, 0 }, "sequence_lengths", "int32")
+  local output = tfa.layers.sequence_mask(graph, lengths, 3,
+    { name = "sequence_mask" })
+  local values = run(graph, {}, output)
+  assert_true(values[1][1])
+  assert_true(values[1][2])
+  assert_true(not values[1][3])
+  assert_true(not values[2][1])
+  assert_true(tfa.layers.SequenceMask == tfa.layers.sequence_mask)
+end)
+
+test("masking flags zero timesteps", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2 }, { 0, 0 }, { 3, 4 } } },
+    "masking_input", "float32")
+  local layer = tfa.layers.masking(graph, input,
+    { input_shape = { 1, 3, 2 }, name = "masking" })
+  local values = run(graph, {}, layer.mask)
+  assert_true(values[1][1])
+  assert_true(not values[1][2])
+  assert_true(values[1][3])
+  assert_true(tfa.layers.Masking == tfa.layers.masking)
+end)
+
+test("masked_softmax zeroes masked positions", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2 }, { 0, 0 }, { 3, 4 } } },
+    "masked_softmax_input", "float32")
+  local mask = tf.constant(graph, { { true, false, true } }, "softmax_mask",
+    "bool")
+  local output = tfa.layers.masked_softmax(graph, input, mask,
+    { input_shape = { 1, 3, 2 }, name = "masked_softmax" })
+  local values = run(graph, {}, output)
+  near(values[1][2][1], 0, 1e-6, "masked softmax masked")
+  near(values[1][1][1] + values[1][3][1], 1, 1e-6, "masked softmax sum")
+  assert_true(tfa.layers.MaskedSoftmax == tfa.layers.masked_softmax)
+end)
+
+test("masked_mean averages valid timesteps", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2 }, { 0, 0 }, { 3, 4 } } },
+    "masked_mean_input", "float32")
+  local mask = tf.constant(graph, { { true, false, true } }, "mean_mask",
+    "bool")
+  local output = tfa.layers.masked_mean(graph, input, mask,
+    { input_shape = { 1, 3, 2 }, name = "masked_mean" })
+  local values = run(graph, {}, output)
+  near(values[1][1], 2, 1e-6, "masked mean first")
+  near(values[1][2], 3, 1e-6, "masked mean second")
+  assert_true(tfa.layers.MaskedMean == tfa.layers.masked_mean)
+end)
+
+test("masked_max ignores masked timesteps", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2 }, { 9, 9 }, { 3, 4 } } },
+    "masked_max_input", "float32")
+  local mask = tf.constant(graph, { { true, false, true } }, "max_mask",
+    "bool")
+  local output = tfa.layers.masked_max(graph, input, mask,
+    { input_shape = { 1, 3, 2 }, name = "masked_max" })
+  local values = run(graph, {}, output)
+  near(values[1][1], 3, 1e-6, "masked max first")
+  near(values[1][2], 4, 1e-6, "masked max second")
+  assert_true(tfa.layers.MaskedMax == tfa.layers.masked_max)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8203,6 +8271,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3, 3 }, layers = 0 })
   assert_true(not invalid_deep_rnn,
     "deep_rnn should reject non-positive layer counts")
+  local invalid_sequence_mask = pcall(tfa.layers.sequence_mask, graph, input,
+    0)
+  assert_true(not invalid_sequence_mask,
+    "sequence_mask should reject non-positive lengths")
+  local invalid_masking = pcall(tfa.layers.masking, graph, input,
+    { input_shape = { 1, 3 } })
+  assert_true(not invalid_masking,
+    "masking should reject rank-2 inputs")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
