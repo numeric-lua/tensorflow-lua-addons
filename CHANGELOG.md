@@ -114,7 +114,8 @@
 - masked/cross attention and transformer decoder/encoder-decoder stacks;
 - HSL/LAB color conversions and luminance helper;
 - RNN/LSTM/GRU cells plus simple RNN and LSTM sequence layers;
-- 460 graph-mode tests.
+- GRU, bidirectional, dispatcher, and stacked recurrent layers;
+- 465 graph-mode tests.
 
 ## 0.17.0
 

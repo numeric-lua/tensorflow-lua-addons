@@ -4352,4 +4352,132 @@ end
 
 Layers.LSTM = Layers.lstm
 
+function Layers.gru(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "gru"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local state, outputs, variables, initializers = nil, {}, {}, {}
+  for step = 1, shape[2] do
+    local current = tf.reshape(graph, tf.slice(graph, input,
+      { 0, step - 1, 0 }, { shape[1], 1, shape[3] }, name .. "/slice_" .. step,
+      dtype), { shape[1], shape[3] }, name .. "/step_" .. step, dtype)
+    local cell = Layers.gru_cell(graph, current, state, units,
+      { input_shape = { shape[1], shape[3] }, name = name .. "/cell_" .. step,
+        dtype = dtype })
+    state = cell.state
+    outputs[step] = cell.output
+    extend_list(variables, cell.variables)
+    extend_list(initializers, cell.initializers)
+  end
+  local output = tf.stack(graph, outputs, 1, name .. "/output", dtype)
+  return { output = output, state = state, variables = variables,
+    initializers = initializers }
+end
+
+Layers.GRU = Layers.gru
+
+function Layers.rnn(graph, input, units, options)
+  options = options or {}
+  local kind = options.cell or options.cell_type or "simple"
+  if kind == "simple" or kind == "rnn" then
+    return Layers.simple_rnn(graph, input, units, options)
+  elseif kind == "lstm" then
+    return Layers.lstm(graph, input, units, options)
+  elseif kind == "gru" then
+    return Layers.gru(graph, input, units, options)
+  end
+  error((options.name or "rnn") .. " unsupported cell type " ..
+    tostring(kind), 3)
+end
+
+Layers.RNN = Layers.rnn
+
+function Layers.bidirectional_simple_rnn(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "bidirectional_simple_rnn"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local forward = Layers.simple_rnn(graph, input, units,
+    { input_shape = shape, name = name .. "/forward", dtype = dtype })
+  local reversed = tf.reverse(graph, input, { 1 }, name .. "/reversed", dtype)
+  local backward = Layers.simple_rnn(graph, reversed, units,
+    { input_shape = shape, name = name .. "/backward", dtype = dtype })
+  local backward_output = tf.reverse(graph, backward.output, { 1 },
+    name .. "/backward_output", dtype)
+  local output = tf.concat(graph, { forward.output, backward_output }, 2,
+    name .. "/output", dtype)
+  local variables, initializers = {}, {}
+  extend_list(variables, forward.variables)
+  extend_list(variables, backward.variables)
+  extend_list(initializers, forward.initializers)
+  extend_list(initializers, backward.initializers)
+  return { output = output, forward_state = forward.state,
+    backward_state = backward.state, variables = variables,
+    initializers = initializers }
+end
+
+Layers.BidirectionalSimpleRNN = Layers.bidirectional_simple_rnn
+
+function Layers.bidirectional_lstm(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "bidirectional_lstm"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = static_shape(input, options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input", 3)
+  end
+  local forward = Layers.lstm(graph, input, units,
+    { input_shape = shape, name = name .. "/forward", dtype = dtype })
+  local reversed = tf.reverse(graph, input, { 1 }, name .. "/reversed", dtype)
+  local backward = Layers.lstm(graph, reversed, units,
+    { input_shape = shape, name = name .. "/backward", dtype = dtype })
+  local backward_output = tf.reverse(graph, backward.output, { 1 },
+    name .. "/backward_output", dtype)
+  local output = tf.concat(graph, { forward.output, backward_output }, 2,
+    name .. "/output", dtype)
+  local variables, initializers = {}, {}
+  extend_list(variables, forward.variables)
+  extend_list(variables, backward.variables)
+  extend_list(initializers, forward.initializers)
+  extend_list(initializers, backward.initializers)
+  return { output = output, forward_state_h = forward.state_h,
+    forward_state_c = forward.state_c, backward_state_h = backward.state_h,
+    backward_state_c = backward.state_c, variables = variables,
+    initializers = initializers }
+end
+
+Layers.BidirectionalLSTM = Layers.bidirectional_lstm
+
+function Layers.deep_rnn(graph, input, units, options)
+  options = options or {}
+  local name = options.name or "deep_rnn"
+  local layers = options.layers or 1
+  if type(layers) ~= "number" or layers % 1 ~= 0 or layers < 1 then
+    error(name .. " layers must be a positive integer", 3)
+  end
+  local output, variables, initializers = input, {}, {}
+  local state
+  for index = 1, layers do
+    local recurrent = Layers.rnn(graph, output, units, {
+      input_shape = options.input_shape, cell = options.cell,
+      name = name .. "/layer_" .. index, dtype = options.dtype,
+    })
+    output = recurrent.output
+    state = recurrent.state
+    extend_list(variables, recurrent.variables)
+    extend_list(initializers, recurrent.initializers)
+  end
+  return { output = output, state = state, variables = variables,
+    initializers = initializers }
+end
+
+Layers.DeepRNN = Layers.deep_rnn
+
 return Layers

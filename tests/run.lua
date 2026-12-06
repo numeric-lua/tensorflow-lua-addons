@@ -7428,6 +7428,85 @@ test("lstm unrolls and returns final states", function()
   session:close()
 end)
 
+test("gru unrolls over the time axis", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "gru_input", "float32")
+  local layer = tfa.layers.gru(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, name = "gru" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output, layer.state })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,5,4")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,4")
+  assert_true(tfa.layers.GRU == tfa.layers.gru)
+  session:close()
+end)
+
+test("rnn dispatches to the selected cell", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "rnn_dispatch_input",
+    "float32")
+  local layer = tfa.layers.rnn(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, cell = "lstm", name = "rnn_dispatch" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,5,4")
+  assert_true(tfa.layers.RNN == tfa.layers.rnn)
+  session:close()
+end)
+
+test("bidirectional_simple_rnn concatenates directions", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "bidirectional_input",
+    "float32")
+  local layer = tfa.layers.bidirectional_simple_rnn(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, name = "bidirectional" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,5,8")
+  assert_true(tfa.layers.BidirectionalSimpleRNN ==
+    tfa.layers.bidirectional_simple_rnn)
+  session:close()
+end)
+
+test("bidirectional_lstm exposes both direction states", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "bidirectional_lstm_input",
+    "float32")
+  local layer = tfa.layers.bidirectional_lstm(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, name = "bidirectional_lstm" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output, layer.forward_state_h,
+    layer.backward_state_h })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,5,8")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,4")
+  assert_eq(table.concat(values[3]:shape(), ","), "1,4")
+  assert_true(tfa.layers.BidirectionalLSTM == tfa.layers.bidirectional_lstm)
+  session:close()
+end)
+
+test("deep_rnn stacks recurrent layers", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 2, 3 }, { 1, 2, 3 },
+    { 1, 2, 3 }, { 1, 2, 3 }, { 1, 2, 3 } } }, "deep_rnn_input",
+    "float32")
+  local layer = tfa.layers.deep_rnn(graph, input, 4,
+    { input_shape = { 1, 5, 3 }, cell = "gru", layers = 2, name = "deep_rnn" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,5,4")
+  assert_true(tfa.layers.DeepRNN == tfa.layers.deep_rnn)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8054,6 +8133,14 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3 } })
   assert_true(not invalid_simple_rnn,
     "simple_rnn should reject rank-2 inputs")
+  local invalid_rnn_dispatch = pcall(tfa.layers.rnn, graph, input, 4,
+    { input_shape = { 1, 3, 3 }, cell = "unknown" })
+  assert_true(not invalid_rnn_dispatch,
+    "rnn should reject unknown cell types")
+  local invalid_deep_rnn = pcall(tfa.layers.deep_rnn, graph, input, 4,
+    { input_shape = { 1, 3, 3 }, layers = 0 })
+  assert_true(not invalid_deep_rnn,
+    "deep_rnn should reject non-positive layer counts")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
