@@ -1746,6 +1746,17 @@ function Layers.multi_head_attention(graph, query, key, value, options)
   scores = tf.mul(graph, scores, tf.constant(graph,
     1 / math.sqrt(key_dim), name .. "/scale", dtype), name .. "/scaled_scores",
     dtype)
+  local attention_mask = options.attention_mask or options.mask
+  if attention_mask ~= nil then
+    attention_mask = tf.cast(graph, attention_mask,
+      attention_mask.dtype or dtype, dtype, name .. "/mask")
+    if type(attention_mask.shape) == "table" and #attention_mask.shape == 3 then
+      attention_mask = tf.expand_dims(graph, attention_mask, 1,
+        name .. "/mask_expanded", dtype)
+    end
+    scores = tf.add(graph, scores, attention_mask, name .. "/masked_scores",
+      dtype)
+  end
   local attention = tf.nn.softmax(graph, scores, name .. "/attention", dtype)
   local context = tf.batch_matmul(graph, attention, v,
     name .. "/context_heads", dtype)
@@ -3984,5 +3995,156 @@ function Layers.token_position_embedding(graph, input, vocabulary, dimensions,
 end
 
 Layers.TokenPositionEmbedding = Layers.token_position_embedding
+
+function Layers.masked_multi_head_attention(graph, input, options)
+  options = options or {}
+  local name = options.name or "masked_multi_head_attention"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 3 then
+    error(name .. " requires a rank-3 input shape", 3)
+  end
+  local mask = options.attention_mask or options.mask or
+    Layers.causal_mask(graph, shape[2], { name = name .. "/causal_mask" })
+  local attention_options = {}
+  for key, value in pairs(options) do attention_options[key] = value end
+  attention_options.input_shape = shape
+  attention_options.attention_mask = mask
+  attention_options.name = name .. "/attention"
+  return Layers.multi_head_attention(graph, input, input, input,
+    attention_options)
+end
+
+Layers.MaskedMultiHeadAttention = Layers.masked_multi_head_attention
+
+function Layers.cross_attention(graph, query, key_value, options)
+  options = options or {}
+  local name = options.name or "cross_attention"
+  local query_shape = options.query_shape or options.input_shape or query.shape
+  local key_shape = options.key_shape or key_value.shape
+  if type(query_shape) ~= "table" or #query_shape ~= 3 or
+      type(key_shape) ~= "table" or #key_shape ~= 3 then
+    error(name .. " requires rank-3 query and key/value shapes", 3)
+  end
+  local attention_options = {}
+  for key, value in pairs(options) do attention_options[key] = value end
+  attention_options.query_shape = query_shape
+  attention_options.key_shape = key_shape
+  attention_options.value_shape = key_shape
+  attention_options.name = name .. "/attention"
+  return Layers.multi_head_attention(graph, query, key_value, key_value,
+    attention_options)
+end
+
+Layers.CrossAttention = Layers.cross_attention
+
+function Layers.transformer_decoder_block(graph, input, encoder_output, options)
+  options = options or {}
+  local name = options.name or "transformer_decoder_block"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = options.input_shape or input.shape
+  local encoder_shape = options.encoder_shape or encoder_output.shape
+  if type(shape) ~= "table" or #shape ~= 3 or type(encoder_shape) ~= "table" or
+      #encoder_shape ~= 3 then
+    error(name .. " requires rank-3 input and encoder shapes", 3)
+  end
+  local heads = options.num_heads or 1
+  local key_dim = options.key_dim or math.floor(shape[3] / heads)
+  local self_attention = Layers.masked_multi_head_attention(graph, input, {
+    input_shape = shape, num_heads = heads, key_dim = key_dim,
+    value_dim = options.value_dim, use_bias = options.use_bias,
+    name = name .. "/self_attention", dtype = dtype,
+  })
+  local self_residual = tf.add(graph, input, self_attention.output,
+    name .. "/self_residual", dtype)
+  local first_norm = Layers.layer_normalization(graph, self_residual,
+    { input_shape = shape, name = name .. "/norm1", dtype = dtype,
+      epsilon = options.epsilon })
+  local cross = Layers.cross_attention(graph, first_norm.output,
+    encoder_output, { query_shape = shape, key_shape = encoder_shape,
+      num_heads = heads, key_dim = key_dim, value_dim = options.value_dim,
+      use_bias = options.use_bias, name = name .. "/cross_attention",
+      dtype = dtype })
+  local cross_residual = tf.add(graph, first_norm.output, cross.output,
+    name .. "/cross_residual", dtype)
+  local second_norm = Layers.layer_normalization(graph, cross_residual,
+    { input_shape = shape, name = name .. "/norm2", dtype = dtype,
+      epsilon = options.epsilon })
+  local ff_dim = options.ff_dim or shape[3] * 4
+  local feed = Layers.feed_forward(graph, second_norm.output, ff_dim,
+    { input_shape = shape, activation = options.activation,
+      name = name .. "/feed_forward", dtype = dtype })
+  local feed_residual = tf.add(graph, second_norm.output, feed.output,
+    name .. "/feed_residual", dtype)
+  local third_norm = Layers.layer_normalization(graph, feed_residual,
+    { input_shape = shape, name = name .. "/norm3", dtype = dtype,
+      epsilon = options.epsilon })
+  local variables, initializers = {}, {}
+  for _, layer in ipairs({ self_attention, first_norm, cross, second_norm,
+      feed, third_norm }) do
+    extend_list(variables, layer.variables)
+    extend_list(initializers, layer.initializers)
+  end
+  return { output = third_norm.output, variables = variables,
+    initializers = initializers, self_attention = self_attention,
+    cross_attention = cross }
+end
+
+Layers.TransformerDecoderBlock = Layers.transformer_decoder_block
+
+function Layers.transformer_decoder(graph, input, encoder_output, options)
+  options = options or {}
+  local name = options.name or "transformer_decoder"
+  local layers = options.layers or 1
+  if type(layers) ~= "number" or layers % 1 ~= 0 or layers < 1 then
+    error(name .. " layers must be a positive integer", 3)
+  end
+  local output, variables, initializers = input, {}, {}
+  for index = 1, layers do
+    local block = Layers.transformer_decoder_block(graph, output,
+      encoder_output, { input_shape = options.input_shape,
+        encoder_shape = options.encoder_shape, num_heads = options.num_heads,
+        key_dim = options.key_dim, value_dim = options.value_dim,
+        use_bias = options.use_bias, ff_dim = options.ff_dim,
+        activation = options.activation, epsilon = options.epsilon,
+        name = name .. "/block_" .. index, dtype = options.dtype })
+    output = block.output
+    extend_list(variables, block.variables)
+    extend_list(initializers, block.initializers)
+  end
+  return { output = output, variables = variables,
+    initializers = initializers }
+end
+
+Layers.TransformerDecoder = Layers.transformer_decoder
+
+function Layers.transformer(graph, encoder_input, decoder_input, options)
+  options = options or {}
+  local name = options.name or "transformer"
+  local encoded = Layers.transformer_encoder(graph, encoder_input, {
+    input_shape = options.encoder_input_shape, num_heads = options.num_heads,
+    key_dim = options.key_dim, value_dim = options.value_dim,
+    use_bias = options.use_bias, ff_dim = options.ff_dim,
+    activation = options.activation, epsilon = options.epsilon,
+    layers = options.encoder_layers, name = name .. "/encoder",
+    dtype = options.dtype,
+  })
+  local decoded = Layers.transformer_decoder(graph, decoder_input,
+    encoded.output, { input_shape = options.decoder_input_shape,
+      encoder_shape = options.encoder_input_shape,
+      num_heads = options.num_heads, key_dim = options.key_dim,
+      value_dim = options.value_dim, use_bias = options.use_bias,
+      ff_dim = options.ff_dim, activation = options.activation,
+      epsilon = options.epsilon, layers = options.decoder_layers,
+      name = name .. "/decoder", dtype = options.dtype })
+  local variables, initializers = {}, {}
+  extend_list(variables, encoded.variables)
+  extend_list(variables, decoded.variables)
+  extend_list(initializers, encoded.initializers)
+  extend_list(initializers, decoded.initializers)
+  return { output = decoded.output, variables = variables,
+    initializers = initializers }
+end
+
+Layers.Transformer = Layers.transformer
 
 return Layers

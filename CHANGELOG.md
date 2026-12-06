@@ -111,7 +111,8 @@
 - Laplacian/Prewitt/Scharr edge filters plus high-pass and unsharp-mask helpers;
 - sinusoidal/learned positional encodings, padding masks, and relative biases;
 - feed-forward, transformer encoder blocks/stacks, and token-position embeddings;
-- 445 graph-mode tests.
+- masked/cross attention and transformer decoder/encoder-decoder stacks;
+- 450 graph-mode tests.
 
 ## 0.17.0
 

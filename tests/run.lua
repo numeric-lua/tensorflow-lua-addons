@@ -7201,6 +7201,95 @@ test("token_position_embedding combines tokens and positions", function()
   session:close()
 end)
 
+test("masked_multi_head_attention applies a causal mask", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "masked_attention_input", "float32")
+  local layer = tfa.layers.masked_multi_head_attention(graph, input,
+    { input_shape = { 1, 3, 4 }, num_heads = 2, name = "masked_attention" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output, layer.attention })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,3,4")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,2,3,3")
+  near(values[2]:totable()[1][1][1][3], 0, 1e-6, "masked future weight")
+  assert_true(tfa.layers.MaskedMultiHeadAttention ==
+    tfa.layers.masked_multi_head_attention)
+  session:close()
+end)
+
+test("cross_attention attends to encoder key/values", function()
+  local graph = tf.Graph.new()
+  local query = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "cross_query", "float32")
+  local key_value = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 }, { 1, 1, 1, 0 } } }, "cross_key_value", "float32")
+  local layer = tfa.layers.cross_attention(graph, query, key_value,
+    { query_shape = { 1, 3, 4 }, key_shape = { 1, 4, 4 }, num_heads = 2,
+      name = "cross_attention" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(tfa.layers.CrossAttention == tfa.layers.cross_attention)
+  session:close()
+end)
+
+test("transformer_decoder_block preserves decoder shape", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "decoder_block_input", "float32")
+  local encoder = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 }, { 1, 1, 1, 0 } } }, "decoder_block_encoder", "float32")
+  local layer = tfa.layers.transformer_decoder_block(graph, input, encoder,
+    { input_shape = { 1, 3, 4 }, encoder_shape = { 1, 4, 4 }, num_heads = 2,
+      name = "decoder_block" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(#layer.initializers > 0)
+  assert_true(tfa.layers.TransformerDecoderBlock ==
+    tfa.layers.transformer_decoder_block)
+  session:close()
+end)
+
+test("transformer_decoder stacks decoder blocks", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "decoder_input", "float32")
+  local encoder = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 }, { 1, 1, 1, 0 } } }, "decoder_encoder", "float32")
+  local layer = tfa.layers.transformer_decoder(graph, input, encoder,
+    { input_shape = { 1, 3, 4 }, encoder_shape = { 1, 4, 4 }, num_heads = 2,
+      layers = 2, name = "decoder" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(tfa.layers.TransformerDecoder == tfa.layers.transformer_decoder)
+  session:close()
+end)
+
+test("transformer combines encoder and decoder", function()
+  local graph = tf.Graph.new()
+  local encoder_input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 }, { 1, 1, 1, 0 } } }, "transformer_encoder_input",
+    "float32")
+  local decoder_input = tf.constant(graph, { { { 1, 0, 0, 0 }, { 0, 1, 0, 0 },
+    { 0, 0, 1, 0 } } }, "transformer_decoder_input", "float32")
+  local layer = tfa.layers.transformer(graph, encoder_input, decoder_input,
+    { encoder_input_shape = { 1, 4, 4 }, decoder_input_shape = { 1, 3, 4 },
+      num_heads = 2, encoder_layers = 1, decoder_layers = 1,
+      name = "transformer" })
+  local session = tf.Session.new(graph)
+  session:run({}, {}, layer.initializers)
+  local values = session:run({}, { layer.output })[1]
+  assert_eq(table.concat(values:shape(), ","), "1,3,4")
+  assert_true(tfa.layers.Transformer == tfa.layers.transformer)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -7811,6 +7900,11 @@ test("new parity options reject invalid values", function()
     { input_shape = { 2, 3, 4 }, layers = 0 })
   assert_true(not invalid_encoder,
     "transformer_encoder should reject non-positive layer counts")
+  local invalid_decoder = pcall(tfa.layers.transformer_decoder, graph, input,
+    input, { input_shape = { 2, 3, 4 }, encoder_shape = { 2, 3, 4 },
+      layers = 0 })
+  assert_true(not invalid_decoder,
+    "transformer_decoder should reject non-positive layer counts")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
