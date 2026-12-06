@@ -117,7 +117,8 @@
 - GRU, bidirectional, dispatcher, and stacked recurrent layers;
 - CIELUV color conversions for RGB, XYZ, and Lab;
 - sequence/padding masks with masked softmax, mean, and max layers;
-- 475 graph-mode tests.
+- MAE/RMSE, SAM, ERGAS, and SCC image similarity metrics;
+- 480 graph-mode tests.
 
 ## 0.17.0
 

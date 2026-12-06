@@ -7637,6 +7637,64 @@ test("masked_max ignores masked timesteps", function()
   assert_true(tfa.layers.MaskedMax == tfa.layers.masked_max)
 end)
 
+test("image mae measures absolute error", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { 0, 1 }, "mae_first", "float32")
+  local second = tf.constant(graph, { 0.5, 0.5 }, "mae_second", "float32")
+  local output = tfa.image.mae(graph, first, second, { name = "image_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "image MAE")
+  assert_true(tfa.image.MAE == tfa.image.mae)
+end)
+
+test("image rmse measures root error", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { 0, 1 }, "rmse_first", "float32")
+  local second = tf.constant(graph, { 0.5, 0.5 }, "rmse_second", "float32")
+  local output = tfa.image.rmse(graph, first, second, { name = "image_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "image RMSE")
+  assert_true(tfa.image.RMSE == tfa.image.rmse)
+end)
+
+test("image sam is zero for identical spectra", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { { { 1, 0 } } } }, "sam_first",
+    "float32")
+  local second = tf.constant(graph, { { { { 1, 0 } } } }, "sam_second",
+    "float32")
+  local output = tfa.image.sam(graph, first, second,
+    { input_shape = { 1, 1, 1, 2 }, name = "image_sam" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "image SAM")
+  assert_true(tfa.image.SAM == tfa.image.sam)
+end)
+
+test("image ergas is zero for identical images", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { { { 1, 2 } } } }, "ergas_first",
+    "float32")
+  local second = tf.constant(graph, { { { { 1, 2 } } } }, "ergas_second",
+    "float32")
+  local output = tfa.image.ergas(graph, first, second,
+    { input_shape = { 1, 1, 1, 2 }, name = "image_ergas" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "image ERGAS")
+  assert_true(tfa.image.ERGAS == tfa.image.ergas)
+end)
+
+test("image scc is one for identical images", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "scc_first", "float32")
+  local second = tf.constant(graph,
+    { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } }, "scc_second", "float32")
+  local output = tfa.image.scc(graph, first, second, { name = "image_scc" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "image SCC")
+  assert_true(tfa.image.SCC == tfa.image.scc)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8279,6 +8337,12 @@ test("new parity options reject invalid values", function()
     { input_shape = { 1, 3 } })
   assert_true(not invalid_masking,
     "masking should reject rank-2 inputs")
+  local invalid_sam = pcall(tfa.image.sam, graph, input, input)
+  assert_true(not invalid_sam,
+    "sam should require a static input_shape")
+  local invalid_ergas = pcall(tfa.image.ergas, graph, input, input)
+  assert_true(not invalid_ergas,
+    "ergas should require a static input_shape")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

@@ -3677,4 +3677,141 @@ end
 
 Image.LABToLUV = Image.lab_to_luv
 
+function Image.mae(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "mae"
+  local dtype = options.dtype or "float32"
+  first, second = quality_values(graph, first, second, name, dtype)
+  local absolute = tf.abs(graph, tf.sub(graph, first, second,
+    name .. "/difference", dtype), name .. "/absolute", dtype)
+  local flat = flatten_quality(graph, absolute, name .. "/flat", dtype)
+  return tf.reduce_mean(graph, flat, { 0 }, name .. "/mae", dtype, false)
+end
+
+Image.MAE = Image.mae
+
+function Image.rmse(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "rmse"
+  local dtype = options.dtype or "float32"
+  local error_value = Image.mse(graph, first, second, { name = name .. "/mse",
+    dtype = dtype })
+  return tf.sqrt(graph, error_value, name .. "/rmse", dtype)
+end
+
+Image.RMSE = Image.rmse
+
+local function acos(graph, input, name, dtype)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  return desc:finish()
+end
+
+function Image.sam(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "sam"
+  local dtype = options.dtype or "float32"
+  local shape = options.input_shape or first.shape
+  if type(shape) ~= "table" or #shape < 2 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local channels = shape[#shape]
+  first, second = quality_values(graph, first, second, name, dtype)
+  local flat_first = tf.reshape(graph, first, { -1, channels },
+    name .. "/first_flat", dtype)
+  local flat_second = tf.reshape(graph, second, { -1, channels },
+    name .. "/second_flat", dtype)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, flat_first, flat_second,
+    name .. "/product", dtype), { 1 }, name .. "/dot", dtype, false)
+  local first_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    flat_first, name .. "/first_squared", dtype), { 1 },
+    name .. "/first_norm", dtype, false), name .. "/first_length", dtype)
+  local second_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    flat_second, name .. "/second_squared", dtype), { 1 },
+    name .. "/second_norm", dtype, false), name .. "/second_length", dtype)
+  local denominator = tf.maximum(graph, tf.mul(graph, first_norm, second_norm,
+    name .. "/norm_product", dtype), tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_denominator", dtype)
+  local cosine = tf.div(graph, dot, denominator, name .. "/cosine", dtype)
+  cosine = tf.maximum(graph, tf.minimum(graph, cosine, tf.constant(graph, 1,
+    name .. "/one", dtype), name .. "/clipped_high", dtype),
+    tf.constant(graph, -1, name .. "/minus_one", dtype),
+    name .. "/clipped_low", dtype)
+  local angles = acos(graph, cosine, name .. "/angles", dtype)
+  return tf.reduce_mean(graph, angles, { 0 }, name .. "/sam", dtype, false)
+end
+
+Image.SAM = Image.sam
+
+function Image.ergas(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "ergas"
+  local dtype = options.dtype or "float32"
+  local shape = options.input_shape or first.shape
+  if type(shape) ~= "table" or #shape < 2 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local channels = shape[#shape]
+  local ratio = options.ratio or 1
+  first, second = quality_values(graph, first, second, name, dtype)
+  local flat_first = tf.reshape(graph, first, { -1, channels },
+    name .. "/first_flat", dtype)
+  local flat_second = tf.reshape(graph, second, { -1, channels },
+    name .. "/second_flat", dtype)
+  local difference = tf.sub(graph, flat_first, flat_second,
+    name .. "/difference", dtype)
+  local mse = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), { 0 }, name .. "/mse", dtype, false)
+  local means = tf.reduce_mean(graph, flat_first, { 0 }, name .. "/means",
+    dtype, false)
+  means = tf.maximum(graph, tf.abs(graph, means, name .. "/mean_absolute",
+    dtype), tf.constant(graph, 1e-12, name .. "/epsilon", dtype),
+    name .. "/safe_means", dtype)
+  local normalized = tf.div(graph, tf.sqrt(graph, mse, name .. "/rmse", dtype),
+    means, name .. "/normalized", dtype)
+  local average = tf.reduce_mean(graph, tf.square(graph, normalized,
+    name .. "/normalized_squared", dtype), { 0 }, name .. "/average", dtype,
+    false)
+  return tf.mul(graph, tf.constant(graph, 100 * ratio, name .. "/scale", dtype),
+    tf.sqrt(graph, average, name .. "/root", dtype), name .. "/ergas", dtype)
+end
+
+Image.ERGAS = Image.ergas
+
+function Image.scc(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "scc"
+  local dtype = options.dtype or "float32"
+  first, second = quality_values(graph, first, second, name, dtype)
+  local flat_first = flatten_quality(graph, first, name .. "/first_flat", dtype)
+  local flat_second = flatten_quality(graph, second, name .. "/second_flat",
+    dtype)
+  local mean_first = tf.reduce_mean(graph, flat_first, { 0 },
+    name .. "/mean_first", dtype, false)
+  local mean_second = tf.reduce_mean(graph, flat_second, { 0 },
+    name .. "/mean_second", dtype, false)
+  local centered_first = tf.sub(graph, flat_first, mean_first,
+    name .. "/centered_first", dtype)
+  local centered_second = tf.sub(graph, flat_second, mean_second,
+    name .. "/centered_second", dtype)
+  local covariance = tf.reduce_mean(graph, tf.mul(graph, centered_first,
+    centered_second, name .. "/covariance_product", dtype), { 0 },
+    name .. "/covariance", dtype, false)
+  local variance_first = tf.reduce_mean(graph, tf.square(graph,
+    centered_first, name .. "/variance_first_squared", dtype), { 0 },
+    name .. "/variance_first", dtype, false)
+  local variance_second = tf.reduce_mean(graph, tf.square(graph,
+    centered_second, name .. "/variance_second_squared", dtype), { 0 },
+    name .. "/variance_second", dtype, false)
+  local denominator = tf.sqrt(graph, tf.mul(graph, variance_first,
+    variance_second, name .. "/variance_product", dtype),
+    name .. "/denominator", dtype)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_denominator", dtype)
+  return tf.div(graph, covariance, denominator, name .. "/scc", dtype)
+end
+
+Image.SCC = Image.scc
+
 return Image
