@@ -7695,6 +7695,67 @@ test("image scc is one for identical images", function()
   assert_true(tfa.image.SCC == tfa.image.scc)
 end)
 
+test("precision_at_k measures top-k precision", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 4 }, "pak_labels")
+  local scores = tf.placeholder(graph, "float32", { 2, 4 }, "pak_scores")
+  local output = tfa.metrics.precision_at_k(graph, labels, scores, 2,
+    { input_shape = { 2, 4 }, name = "pak" })
+  local value = run(graph, { [labels] = { { 1, 0, 1, 0 }, { 0, 1, 0, 0 } },
+    [scores] = { { 0.9, 0.8, 0.7, 0.6 }, { 0.4, 0.9, 0.8, 0.7 } } }, output)
+  near(value, 0.5, 1e-6, "precision at k")
+  assert_true(tfa.metrics.PrecisionAtK == tfa.metrics.precision_at_k)
+end)
+
+test("recall_at_k measures top-k recall", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 4 }, "rak_labels")
+  local scores = tf.placeholder(graph, "float32", { 2, 4 }, "rak_scores")
+  local output = tfa.metrics.recall_at_k(graph, labels, scores, 2,
+    { input_shape = { 2, 4 }, name = "rak" })
+  local value = run(graph, { [labels] = { { 1, 0, 1, 0 }, { 0, 1, 0, 0 } },
+    [scores] = { { 0.9, 0.8, 0.7, 0.6 }, { 0.4, 0.9, 0.8, 0.7 } } }, output)
+  near(value, 0.75, 1e-6, "recall at k")
+  assert_true(tfa.metrics.RecallAtK == tfa.metrics.recall_at_k)
+end)
+
+test("hit_rate_at_k measures any relevant hit", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 4 }, "hrk_labels")
+  local scores = tf.placeholder(graph, "float32", { 2, 4 }, "hrk_scores")
+  local output = tfa.metrics.hit_rate_at_k(graph, labels, scores, 2,
+    { input_shape = { 2, 4 }, name = "hrk" })
+  local value = run(graph, { [labels] = { { 1, 0, 1, 0 }, { 0, 1, 0, 0 } },
+    [scores] = { { 0.9, 0.8, 0.7, 0.6 }, { 0.4, 0.9, 0.8, 0.7 } } }, output)
+  near(value, 1, 1e-6, "hit rate at k")
+  assert_true(tfa.metrics.HitRateAtK == tfa.metrics.hit_rate_at_k)
+end)
+
+test("average_precision accumulates top-k hits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 4 }, "ap_labels")
+  local scores = tf.placeholder(graph, "float32", { 2, 4 }, "ap_scores")
+  local output = tfa.metrics.average_precision(graph, labels, scores, 2,
+    { input_shape = { 2, 4 }, name = "ap" })
+  local value = run(graph, { [labels] = { { 1, 0, 1, 0 }, { 0, 1, 0, 0 } },
+    [scores] = { { 0.9, 0.8, 0.7, 0.6 }, { 0.4, 0.9, 0.8, 0.7 } } }, output)
+  near(value, 0.75, 1e-6, "average precision")
+  assert_true(tfa.metrics.AveragePrecision == tfa.metrics.average_precision)
+end)
+
+test("mean_reciprocal_rank scores first hits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2, 4 }, "mrr_labels")
+  local scores = tf.placeholder(graph, "float32", { 2, 4 }, "mrr_scores")
+  local output = tfa.metrics.mean_reciprocal_rank(graph, labels, scores, 2,
+    { input_shape = { 2, 4 }, name = "mrr" })
+  local value = run(graph, { [labels] = { { 1, 0, 1, 0 }, { 0, 1, 0, 0 } },
+    [scores] = { { 0.9, 0.8, 0.7, 0.6 }, { 0.4, 0.9, 0.8, 0.7 } } }, output)
+  near(value, 1, 1e-6, "mean reciprocal rank")
+  assert_true(tfa.metrics.MeanReciprocalRank ==
+    tfa.metrics.mean_reciprocal_rank)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8343,6 +8404,10 @@ test("new parity options reject invalid values", function()
   local invalid_ergas = pcall(tfa.image.ergas, graph, input, input)
   assert_true(not invalid_ergas,
     "ergas should require a static input_shape")
+  local invalid_precision_at_k = pcall(tfa.metrics.precision_at_k, graph,
+    input, input, 0, { input_shape = { 2, 4 } })
+  assert_true(not invalid_precision_at_k,
+    "precision_at_k should reject non-positive k")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

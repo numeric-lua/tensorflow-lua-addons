@@ -2171,4 +2171,128 @@ end
 
 Metrics.MultilabelJaccard = Metrics.multilabel_jaccard
 
+local function ranking_inputs(graph, labels, scores, k, name, options)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  if type(k) ~= "number" or k % 1 ~= 0 or k < 1 or k > shape[2] then
+    error(name .. " k must be an integer in [1, num_items]", 3)
+  end
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  scores = tf.cast(graph, scores, scores.dtype or "float32", "float32",
+    name .. "/scores")
+  local top = tf.top_k(graph, scores, k, name .. "/top_k", "float32", true)
+  local indices = top[2]
+  local batch = {}
+  for row = 1, shape[1] do
+    batch[row] = {}
+    for column = 1, k do batch[row][column] = row - 1 end
+  end
+  local batch_values = tf.constant(graph, batch, name .. "/batch", "int32")
+  local gathered = tf.stack(graph, { batch_values, indices }, 2,
+    name .. "/indices", "int32")
+  local relevance = tf.gather_nd(graph, labels, gathered, name .. "/relevance",
+    "float32", "int32")
+  return relevance, labels, shape, k
+end
+
+function Metrics.precision_at_k(graph, labels, scores, k, options)
+  options = options or {}
+  local name = options.name or "precision_at_k"
+  local relevance = ranking_inputs(graph, labels, scores, k, name, options)
+  local total = tf.reduce_sum(graph, relevance, { 1 }, name .. "/hits",
+    "float32", false)
+  local values = tf.div(graph, total, tf.constant(graph, k, name .. "/k",
+    "float32"), name .. "/values", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.PrecisionAtK = Metrics.precision_at_k
+
+function Metrics.recall_at_k(graph, labels, scores, k, options)
+  options = options or {}
+  local name = options.name or "recall_at_k"
+  local relevance, all_labels = ranking_inputs(graph, labels, scores, k, name,
+    options)
+  local hits = tf.reduce_sum(graph, relevance, { 1 }, name .. "/hits",
+    "float32", false)
+  local totals = tf.reduce_sum(graph, all_labels, { 1 }, name .. "/totals",
+    "float32", false)
+  totals = tf.maximum(graph, totals, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_totals", "float32")
+  local values = tf.div(graph, hits, totals, name .. "/values", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.RecallAtK = Metrics.recall_at_k
+
+function Metrics.hit_rate_at_k(graph, labels, scores, k, options)
+  options = options or {}
+  local name = options.name or "hit_rate_at_k"
+  local relevance = ranking_inputs(graph, labels, scores, k, name, options)
+  local maximum = tf.reduce_max(graph, relevance, { 1 }, name .. "/maximum",
+    "float32", false)
+  local hits = tf.cast(graph, tf.greater(graph, maximum, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/positive", "float32"), "bool",
+    "float32", name .. "/hits")
+  return tf.reduce_mean(graph, hits, { 0 }, name, "float32", false)
+end
+
+Metrics.HitRateAtK = Metrics.hit_rate_at_k
+
+function Metrics.average_precision(graph, labels, scores, k, options)
+  options = options or {}
+  local name = options.name or "average_precision"
+  local relevance, all_labels, shape = ranking_inputs(graph, labels, scores, k,
+    name, options)
+  local cumulative = tf.zeros(graph, { shape[1] },
+    name .. "/initial_cumulative", "float32")
+  local average = tf.zeros(graph, { shape[1] }, name .. "/initial_average",
+    "float32")
+  for index = 1, k do
+    local column = tf.reshape(graph, tf.slice(graph, relevance,
+      { 0, index - 1 }, { shape[1], 1 }, name .. "/column_" .. index,
+      "float32"), { shape[1] }, name .. "/column_vector_" .. index, "float32")
+    cumulative = tf.add(graph, cumulative, column,
+      name .. "/cumulative_" .. index, "float32")
+    local precision = tf.div(graph, cumulative, tf.constant(graph, index,
+      name .. "/index_" .. index, "float32"), name .. "/precision_" .. index,
+      "float32")
+    average = tf.add(graph, average, tf.mul(graph, precision, column,
+      name .. "/weighted_" .. index, "float32"), name .. "/average_" .. index,
+      "float32")
+  end
+  local totals = tf.reduce_sum(graph, all_labels, { 1 }, name .. "/totals",
+    "float32", false)
+  totals = tf.maximum(graph, totals, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_totals", "float32")
+  local values = tf.div(graph, average, totals, name .. "/values", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.AveragePrecision = Metrics.average_precision
+
+function Metrics.mean_reciprocal_rank(graph, labels, scores, k, options)
+  options = options or {}
+  local name = options.name or "mean_reciprocal_rank"
+  local relevance = ranking_inputs(graph, labels, scores, k, name, options)
+  local maximum = tf.reduce_max(graph, relevance, { 1 }, name .. "/maximum",
+    "float32", false)
+  local positions = tf.argmax(graph, relevance, 1, name .. "/positions",
+    "float32", "int32")
+  local reciprocal = tf.div(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), tf.cast(graph, tf.add(graph, positions, tf.constant(graph, 1,
+    name .. "/one_position", "int32"), name .. "/rank", "int32"), "int32",
+    "float32", name .. "/rank_float"), name .. "/reciprocal", "float32")
+  reciprocal = tf.where(graph, tf.greater(graph, maximum, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/positive", "float32"), reciprocal,
+    tf.constant(graph, 0, name .. "/zero_reciprocal", "float32"),
+    name .. "/masked_reciprocal", "float32")
+  return tf.reduce_mean(graph, reciprocal, { 0 }, name, "float32", false)
+end
+
+Metrics.MeanReciprocalRank = Metrics.mean_reciprocal_rank
+
 return Metrics

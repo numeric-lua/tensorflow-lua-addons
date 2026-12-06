@@ -118,7 +118,8 @@
 - CIELUV color conversions for RGB, XYZ, and Lab;
 - sequence/padding masks with masked softmax, mean, and max layers;
 - MAE/RMSE, SAM, ERGAS, and SCC image similarity metrics;
-- 480 graph-mode tests.
+- precision/recall/hit-rate/AP/MRR retrieval metrics;
+- 485 graph-mode tests.
 
 ## 0.17.0
 
