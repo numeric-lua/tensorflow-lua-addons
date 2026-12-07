@@ -119,7 +119,8 @@
 - sequence/padding masks with masked softmax, mean, and max layers;
 - MAE/RMSE, SAM, ERGAS, and SCC image similarity metrics;
 - precision/recall/hit-rate/AP/MRR retrieval metrics;
-- 485 graph-mode tests.
+- Brier/NLL and expected/maximum calibration error metrics with curves;
+- 490 graph-mode tests.
 
 ## 0.17.0
 

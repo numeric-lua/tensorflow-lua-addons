@@ -7756,6 +7756,79 @@ test("mean_reciprocal_rank scores first hits", function()
     tfa.metrics.mean_reciprocal_rank)
 end)
 
+test("brier_score measures probability error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "brier_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "brier_predictions")
+  local output = tfa.metrics.brier_score(graph, labels, predictions,
+    { name = "brier" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, 0.01, 1e-6, "Brier score")
+  assert_true(tfa.metrics.BrierScore == tfa.metrics.brier_score)
+end)
+
+test("negative_log_likelihood scores probabilities", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "nll_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "nll_predictions")
+  local output = tfa.metrics.negative_log_likelihood(graph, labels,
+    predictions, { name = "nll" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, -math.log(0.9), 1e-6, "NLL")
+  assert_true(tfa.metrics.NegativeLogLikelihood ==
+    tfa.metrics.negative_log_likelihood)
+end)
+
+test("expected_calibration_error averages bin gaps", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "ece_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "ece_predictions")
+  local output = tfa.metrics.expected_calibration_error(graph, labels,
+    predictions, { bins = 10, name = "ece" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, 0.1, 1e-6, "ECE")
+  assert_true(tfa.metrics.ExpectedCalibrationError ==
+    tfa.metrics.expected_calibration_error)
+end)
+
+test("maximum_calibration_error reports the worst bin", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "mce_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "mce_predictions")
+  local output = tfa.metrics.maximum_calibration_error(graph, labels,
+    predictions, { bins = 10, name = "mce" })
+  local value = run(graph, { [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, output)
+  near(value, 0.1, 1e-6, "MCE")
+  assert_true(tfa.metrics.MaximumCalibrationError ==
+    tfa.metrics.maximum_calibration_error)
+end)
+
+test("calibration_curve returns per-bin statistics", function()
+  local graph = tf.Graph.new()
+  local labels = tf.placeholder(graph, "float32", { 2 }, "curve_labels")
+  local predictions = tf.placeholder(graph, "float32", { 2 },
+    "curve_predictions")
+  local curve = tfa.metrics.calibration_curve(graph, labels, predictions,
+    { bins = 10, name = "curve" })
+  local session = tf.Session.new(graph)
+  local values = session:run({ [labels] = { 1, 0 },
+    [predictions] = { 0.9, 0.1 } }, { curve.confidence, curve.accuracy,
+    curve.counts })
+  assert_eq(table.concat(values[1]:shape(), ","), "10")
+  near(values[3]:totable()[2], 1, 0, "calibration bin count")
+  near(values[3]:totable()[10], 1, 0, "calibration last count")
+  assert_true(tfa.metrics.CalibrationCurve == tfa.metrics.calibration_curve)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8408,6 +8481,10 @@ test("new parity options reject invalid values", function()
     input, input, 0, { input_shape = { 2, 4 } })
   assert_true(not invalid_precision_at_k,
     "precision_at_k should reject non-positive k")
+  local invalid_ece = pcall(tfa.metrics.expected_calibration_error, graph,
+    input, input, { bins = 0 })
+  assert_true(not invalid_ece,
+    "expected_calibration_error should reject non-positive bins")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

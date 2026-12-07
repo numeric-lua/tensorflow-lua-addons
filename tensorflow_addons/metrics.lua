@@ -2295,4 +2295,141 @@ end
 
 Metrics.MeanReciprocalRank = Metrics.mean_reciprocal_rank
 
+local function binary_probabilities(graph, labels, predictions, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  return Ops.flatten(graph, labels, name .. "/labels_flat", "float32"),
+    Ops.flatten(graph, predictions, name .. "/predictions_flat", "float32")
+end
+
+function Metrics.brier_score(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "brier_score"
+  local target, probability = binary_probabilities(graph, labels, predictions,
+    name)
+  local difference = tf.sub(graph, probability, target,
+    name .. "/difference", "float32")
+  local values = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.BrierScore = Metrics.brier_score
+
+function Metrics.negative_log_likelihood(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "negative_log_likelihood"
+  local target, probability = binary_probabilities(graph, labels, predictions,
+    name)
+  probability = tf.clip_by_value(graph, probability, 1e-7, 1 - 1e-7,
+    name .. "/clipped", "float32")
+  local one_minus = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), probability, name .. "/one_minus", "float32")
+  local positive = tf.mul(graph, target, tf.log(graph, probability,
+    name .. "/log_probability", "float32"), name .. "/positive", "float32")
+  local negative = tf.mul(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_negative", "float32"), target, name .. "/one_minus_target",
+    "float32"), tf.log(graph, one_minus, name .. "/log_one_minus", "float32"),
+    name .. "/negative", "float32")
+  local values = tf.mul(graph, tf.add(graph, positive, negative,
+    name .. "/log_likelihood", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/values", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.NegativeLogLikelihood = Metrics.negative_log_likelihood
+
+local function calibration_curve_values(graph, labels, predictions, bins, name)
+  local target, probability = binary_probabilities(graph, labels, predictions,
+    name)
+  if type(bins) ~= "number" or bins % 1 ~= 0 or bins < 1 then
+    error(name .. " bins must be a positive integer", 3)
+  end
+  local confidence, accuracy, counts = {}, {}, {}
+  for index = 1, bins do
+    local lower = (index - 1) / bins
+    local upper = index / bins
+    local lower_mask = tf.cast(graph, tf.greater_equal(graph, probability,
+      tf.constant(graph, lower, name .. "/lower_" .. index, "float32"),
+      name .. "/lower_mask_" .. index, "float32"), "bool", "float32",
+      name .. "/lower_mask_float_" .. index)
+    local upper_mask
+    if index == bins then
+      upper_mask = tf.cast(graph, tf.less_equal(graph, probability,
+        tf.constant(graph, 1, name .. "/upper_one", "float32"),
+        name .. "/upper_mask_" .. index, "float32"), "bool", "float32",
+        name .. "/upper_mask_float_" .. index)
+    else
+      upper_mask = tf.cast(graph, tf.less(graph, probability,
+        tf.constant(graph, upper, name .. "/upper_" .. index, "float32"),
+        name .. "/upper_mask_" .. index, "float32"), "bool", "float32",
+        name .. "/upper_mask_float_" .. index)
+    end
+    local mask = tf.mul(graph, lower_mask, upper_mask,
+      name .. "/mask_" .. index, "float32")
+    local count = tf.reduce_sum(graph, mask, { 0 },
+      name .. "/count_" .. index, "float32", false)
+    local safe_count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+      name .. "/epsilon_" .. index, "float32"), name .. "/safe_count_" .. index,
+      "float32")
+    confidence[index] = tf.div(graph, tf.reduce_sum(graph, tf.mul(graph,
+      probability, mask, name .. "/confidence_product_" .. index, "float32"),
+      { 0 }, name .. "/confidence_sum_" .. index, "float32", false),
+      safe_count, name .. "/confidence_" .. index, "float32")
+    accuracy[index] = tf.div(graph, tf.reduce_sum(graph, tf.mul(graph, target,
+      mask, name .. "/accuracy_product_" .. index, "float32"), { 0 },
+      name .. "/accuracy_sum_" .. index, "float32", false), safe_count,
+      name .. "/accuracy_" .. index, "float32")
+    counts[index] = count
+  end
+  return tf.stack(graph, confidence, 0, name .. "/confidence", "float32"),
+    tf.stack(graph, accuracy, 0, name .. "/accuracy", "float32"),
+    tf.stack(graph, counts, 0, name .. "/counts", "float32")
+end
+
+function Metrics.expected_calibration_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "expected_calibration_error"
+  local bins = options.bins or 10
+  local confidence, accuracy, counts = calibration_curve_values(graph, labels,
+    predictions, bins, name)
+  local total = tf.reduce_sum(graph, counts, { 0 }, name .. "/total", "float32",
+    false)
+  total = tf.maximum(graph, total, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_total", "float32")
+  local gaps = tf.abs(graph, tf.sub(graph, accuracy, confidence,
+    name .. "/gaps", "float32"), name .. "/absolute_gaps", "float32")
+  local weighted = tf.mul(graph, counts, tf.div(graph, gaps, total,
+    name .. "/normalized_gaps", "float32"), name .. "/weighted", "float32")
+  return tf.reduce_sum(graph, weighted, { 0 }, name, "float32", false)
+end
+
+Metrics.ExpectedCalibrationError = Metrics.expected_calibration_error
+
+function Metrics.maximum_calibration_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "maximum_calibration_error"
+  local bins = options.bins or 10
+  local confidence, accuracy = calibration_curve_values(graph, labels,
+    predictions, bins, name)
+  local gaps = tf.abs(graph, tf.sub(graph, accuracy, confidence,
+    name .. "/gaps", "float32"), name .. "/absolute_gaps", "float32")
+  return tf.reduce_max(graph, gaps, { 0 }, name, "float32", false)
+end
+
+Metrics.MaximumCalibrationError = Metrics.maximum_calibration_error
+
+function Metrics.calibration_curve(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "calibration_curve"
+  local bins = options.bins or 10
+  local confidence, accuracy, counts = calibration_curve_values(graph, labels,
+    predictions, bins, name)
+  return { confidence = confidence, accuracy = accuracy, counts = counts,
+    bins = bins }
+end
+
+Metrics.CalibrationCurve = Metrics.calibration_curve
+
 return Metrics
