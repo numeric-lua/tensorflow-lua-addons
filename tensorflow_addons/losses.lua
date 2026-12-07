@@ -1683,4 +1683,203 @@ end
 
 Losses.GradientDifference = Losses.gradient_difference
 
+local function iou_components(graph, labels, predictions, name, dtype)
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local true_boxes = Ops.split(graph, labels, 4, -1, name .. "/true_boxes",
+    dtype)
+  local pred_boxes = Ops.split(graph, predictions, 4, -1,
+    name .. "/pred_boxes", dtype)
+  local zero = tf.constant(graph, 0, name .. "/zero", dtype)
+  local function ordered(boxes, prefix)
+    local x1 = Ops.minimum(graph, boxes[1], boxes[3], prefix .. "/x1", dtype)
+    local y1 = Ops.minimum(graph, boxes[2], boxes[4], prefix .. "/y1", dtype)
+    local x2 = Ops.maximum(graph, boxes[1], boxes[3], prefix .. "/x2", dtype)
+    local y2 = Ops.maximum(graph, boxes[2], boxes[4], prefix .. "/y2", dtype)
+    return x1, y1, x2, y2
+  end
+  local tx1, ty1, tx2, ty2 = ordered(true_boxes, name .. "/true")
+  local px1, py1, px2, py2 = ordered(pred_boxes, name .. "/pred")
+  local true_width = tf.sub(graph, tx2, tx1, name .. "/true_width", dtype)
+  local true_height = tf.sub(graph, ty2, ty1, name .. "/true_height", dtype)
+  local pred_width = tf.sub(graph, px2, px1, name .. "/pred_width", dtype)
+  local pred_height = tf.sub(graph, py2, py1, name .. "/pred_height", dtype)
+  local true_area = tf.mul(graph, true_width, true_height,
+    name .. "/true_area", dtype)
+  local pred_area = tf.mul(graph, pred_width, pred_height,
+    name .. "/pred_area", dtype)
+  local intersection_width = Ops.maximum(graph, tf.sub(graph, Ops.minimum(graph,
+    tx2, px2, name .. "/intersect_x2", dtype), Ops.maximum(graph, tx1, px1,
+    name .. "/intersect_x1", dtype), name .. "/intersect_width_raw", dtype),
+    zero, name .. "/intersect_width", dtype)
+  local intersection_height = Ops.maximum(graph, tf.sub(graph, Ops.minimum(graph,
+    ty2, py2, name .. "/intersect_y2", dtype), Ops.maximum(graph, ty1, py1,
+    name .. "/intersect_y1", dtype), name .. "/intersect_height_raw", dtype),
+    zero, name .. "/intersect_height", dtype)
+  local intersection = tf.mul(graph, intersection_width, intersection_height,
+    name .. "/intersection", dtype)
+  local union = tf.sub(graph, tf.add(graph, true_area, pred_area,
+    name .. "/area_sum", dtype), intersection, name .. "/union", dtype)
+  union = tf.maximum(graph, union, tf.constant(graph, 1e-7,
+    name .. "/union_epsilon", dtype), name .. "/safe_union", dtype)
+  local iou = tf.div(graph, intersection, union, name .. "/iou", dtype)
+  local true_center_x = tf.div(graph, tf.add(graph, tx1, tx2,
+    name .. "/true_center_x_sum", dtype), tf.constant(graph, 2,
+    name .. "/two_x", dtype), name .. "/true_center_x", dtype)
+  local true_center_y = tf.div(graph, tf.add(graph, ty1, ty2,
+    name .. "/true_center_y_sum", dtype), tf.constant(graph, 2,
+    name .. "/two_y", dtype), name .. "/true_center_y", dtype)
+  local pred_center_x = tf.div(graph, tf.add(graph, px1, px2,
+    name .. "/pred_center_x_sum", dtype), tf.constant(graph, 2,
+    name .. "/two_pred_x", dtype), name .. "/pred_center_x", dtype)
+  local pred_center_y = tf.div(graph, tf.add(graph, py1, py2,
+    name .. "/pred_center_y_sum", dtype), tf.constant(graph, 2,
+    name .. "/two_pred_y", dtype), name .. "/pred_center_y", dtype)
+  local center_distance = tf.add(graph, tf.square(graph, tf.sub(graph,
+    true_center_x, pred_center_x, name .. "/center_x_difference", dtype),
+    name .. "/center_x_squared", dtype), tf.square(graph, tf.sub(graph,
+      true_center_y, pred_center_y, name .. "/center_y_difference", dtype),
+    name .. "/center_y_squared", dtype), name .. "/center_distance", dtype)
+  local enclose_width = tf.sub(graph, Ops.maximum(graph, tx2, px2,
+    name .. "/enclose_x2", dtype), Ops.minimum(graph, tx1, px1,
+    name .. "/enclose_x1", dtype), name .. "/enclose_width", dtype)
+  local enclose_height = tf.sub(graph, Ops.maximum(graph, ty2, py2,
+    name .. "/enclose_y2", dtype), Ops.minimum(graph, ty1, py1,
+    name .. "/enclose_y1", dtype), name .. "/enclose_height", dtype)
+  local diagonal = tf.add(graph, tf.square(graph, enclose_width,
+    name .. "/enclose_width_squared", dtype), tf.square(graph, enclose_height,
+    name .. "/enclose_height_squared", dtype), name .. "/diagonal", dtype)
+  diagonal = tf.maximum(graph, diagonal, tf.constant(graph, 1e-7,
+    name .. "/diagonal_epsilon", dtype), name .. "/safe_diagonal", dtype)
+  return { iou = iou, center_distance = center_distance, diagonal = diagonal,
+    true_width = true_width, true_height = true_height,
+    pred_width = pred_width, pred_height = pred_height,
+    enclose_width = enclose_width, enclose_height = enclose_height }
+end
+
+local function atan(graph, input, name, dtype)
+  local desc = graph:new_operation("Atan", name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  return desc:finish()
+end
+
+function Losses.iou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "iou_loss"
+  local dtype = options.dtype or "float32"
+  local values = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    iou_components(graph, labels, predictions, name, dtype).iou,
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.IOU = Losses.iou
+
+function Losses.alpha_iou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "alpha_iou_loss"
+  local dtype = options.dtype or "float32"
+  local alpha = options.alpha or 1
+  if type(alpha) ~= "number" or alpha <= 0 then
+    error(name .. " alpha must be positive", 3)
+  end
+  local iou = iou_components(graph, labels, predictions, name, dtype).iou
+  local powered = tf.pow(graph, iou, tf.constant(graph, alpha,
+    name .. "/alpha", dtype), name .. "/powered", dtype)
+  local values = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    powered, name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.AlphaIOU = Losses.alpha_iou
+
+function Losses.diou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "diou_loss"
+  local dtype = options.dtype or "float32"
+  local parts = iou_components(graph, labels, predictions, name, dtype)
+  local distance = tf.div(graph, parts.center_distance, parts.diagonal,
+    name .. "/distance_penalty", dtype)
+  local values = tf.add(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), parts.iou, name .. "/iou_term", dtype), distance,
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.DIOU = Losses.diou
+
+function Losses.ciou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "ciou_loss"
+  local dtype = options.dtype or "float32"
+  local parts = iou_components(graph, labels, predictions, name, dtype)
+  local true_ratio = atan(graph, tf.div(graph, parts.true_width,
+    tf.maximum(graph, parts.true_height, tf.constant(graph, 1e-7,
+      name .. "/height_epsilon", dtype), name .. "/safe_true_height", dtype),
+    name .. "/true_ratio", dtype), name .. "/true_angle", dtype)
+  local pred_ratio = atan(graph, tf.div(graph, parts.pred_width,
+    tf.maximum(graph, parts.pred_height, tf.constant(graph, 1e-7,
+      name .. "/pred_epsilon", dtype), name .. "/safe_pred_height", dtype),
+    name .. "/pred_ratio", dtype), name .. "/pred_angle", dtype)
+  local ratio_penalty = tf.mul(graph, tf.constant(graph, 4 / (math.pi * math.pi),
+    name .. "/four_over_pi_squared", dtype), tf.square(graph, tf.sub(graph,
+      true_ratio, pred_ratio, name .. "/angle_difference", dtype),
+    name .. "/angle_squared", dtype), name .. "/ratio_penalty", dtype)
+  local one_minus_iou = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_minus_iou_one", dtype), parts.iou,
+    name .. "/one_minus_iou", dtype)
+  local alpha_denominator = tf.add(graph, one_minus_iou, ratio_penalty,
+    name .. "/alpha_sum", dtype)
+  alpha_denominator = tf.add(graph, alpha_denominator, tf.constant(graph,
+    1e-7, name .. "/alpha_epsilon", dtype), name .. "/alpha_denominator",
+    dtype)
+  local alpha = tf.div(graph, ratio_penalty, alpha_denominator,
+    name .. "/alpha", dtype)
+  local distance = tf.div(graph, parts.center_distance, parts.diagonal,
+    name .. "/distance_penalty", dtype)
+  local values = tf.add(graph, tf.add(graph, one_minus_iou, distance,
+    name .. "/base", dtype), tf.mul(graph, alpha, ratio_penalty,
+    name .. "/aspect_penalty", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.CIOU = Losses.ciou
+
+function Losses.eiou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "eiou_loss"
+  local dtype = options.dtype or "float32"
+  local parts = iou_components(graph, labels, predictions, name, dtype)
+  local distance = tf.div(graph, parts.center_distance, parts.diagonal,
+    name .. "/distance_penalty", dtype)
+  local width_penalty = tf.div(graph, tf.square(graph, tf.sub(graph,
+    parts.true_width, parts.pred_width, name .. "/width_difference", dtype),
+    name .. "/width_squared", dtype), tf.maximum(graph, tf.square(graph,
+      parts.enclose_width, name .. "/width_enclose_squared", dtype),
+    tf.constant(graph, 1e-7, name .. "/width_epsilon", dtype),
+    name .. "/safe_width", dtype), name .. "/width_penalty", dtype)
+  local height_penalty = tf.div(graph, tf.square(graph, tf.sub(graph,
+    parts.true_height, parts.pred_height, name .. "/height_difference", dtype),
+    name .. "/height_squared", dtype), tf.maximum(graph, tf.square(graph,
+      parts.enclose_height, name .. "/height_enclose_squared", dtype),
+    tf.constant(graph, 1e-7, name .. "/height_epsilon", dtype),
+    name .. "/safe_height", dtype), name .. "/height_penalty", dtype)
+  local values = tf.add(graph, tf.add(graph, tf.add(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one", dtype), parts.iou,
+    name .. "/iou_term", dtype), distance, name .. "/distance_sum", dtype),
+    width_penalty, name .. "/width_sum", dtype), height_penalty,
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.EIOU = Losses.eiou
+
 return Losses

@@ -7829,6 +7829,67 @@ test("calibration_curve returns per-bin statistics", function()
   session:close()
 end)
 
+test("iou loss is zero for identical boxes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 1, 1 } }, "iou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 1, 1 } },
+    "iou_predictions", "float32")
+  local output = tfa.losses.iou(graph, labels, predictions, { name = "iou" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "IoU loss")
+  assert_true(tfa.losses.IOU == tfa.losses.iou)
+end)
+
+test("alpha_iou loss is zero for identical boxes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 1, 1 } }, "alpha_iou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 1, 1 } },
+    "alpha_iou_predictions", "float32")
+  local output = tfa.losses.alpha_iou(graph, labels, predictions,
+    { alpha = 2, name = "alpha_iou" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Alpha IoU loss")
+  assert_true(tfa.losses.AlphaIOU == tfa.losses.alpha_iou)
+end)
+
+test("diou loss penalizes center distance", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 1, 1 } }, "diou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 2, 2, 3, 3 } },
+    "diou_predictions", "float32")
+  local output = tfa.losses.diou(graph, labels, predictions, { name = "diou" })
+  local value = run(graph, {}, output)
+  near(value, 1.4444444, 1e-5, "DIoU loss")
+  assert_true(tfa.losses.DIOU == tfa.losses.diou)
+end)
+
+test("ciou loss penalizes aspect ratio", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 2, 1 } }, "ciou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 2, 2, 3, 4 } },
+    "ciou_predictions", "float32")
+  local output = tfa.losses.ciou(graph, labels, predictions, { name = "ciou" })
+  local value = run(graph, {}, output)
+  assert_true(value > 1, "CIoU should exceed one for disjoint boxes")
+  assert_true(tfa.losses.CIOU == tfa.losses.ciou)
+end)
+
+test("eiou loss penalizes box dimensions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 1, 1 } }, "eiou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 2, 2, 3, 3 } },
+    "eiou_predictions", "float32")
+  local output = tfa.losses.eiou(graph, labels, predictions, { name = "eiou" })
+  local value = run(graph, {}, output)
+  near(value, 1.4444444, 1e-5, "EIoU loss")
+  assert_true(tfa.losses.EIOU == tfa.losses.eiou)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8485,6 +8546,10 @@ test("new parity options reject invalid values", function()
     input, input, { bins = 0 })
   assert_true(not invalid_ece,
     "expected_calibration_error should reject non-positive bins")
+  local invalid_alpha_iou = pcall(tfa.losses.alpha_iou, graph, input, input,
+    { alpha = 0 })
+  assert_true(not invalid_alpha_iou,
+    "alpha_iou should reject non-positive alpha")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

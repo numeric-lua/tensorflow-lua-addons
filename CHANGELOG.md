@@ -120,7 +120,8 @@
 - MAE/RMSE, SAM, ERGAS, and SCC image similarity metrics;
 - precision/recall/hit-rate/AP/MRR retrieval metrics;
 - Brier/NLL and expected/maximum calibration error metrics with curves;
-- 490 graph-mode tests.
+- IoU, Alpha-IoU, DIoU, CIoU, and EIoU bounding-box losses;
+- 495 graph-mode tests.
 
 ## 0.17.0
 
