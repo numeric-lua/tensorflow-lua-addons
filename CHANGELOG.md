@@ -121,7 +121,8 @@
 - precision/recall/hit-rate/AP/MRR retrieval metrics;
 - Brier/NLL and expected/maximum calibration error metrics with curves;
 - IoU, Alpha-IoU, DIoU, CIoU, and EIoU bounding-box losses;
-- 495 graph-mode tests.
+- pixel/mean accuracy, mean dice, frequency-weighted IoU, and specificity metrics;
+- 500 graph-mode tests.
 
 ## 0.17.0
 

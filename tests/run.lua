@@ -7890,6 +7890,69 @@ test("eiou loss penalizes box dimensions", function()
   assert_true(tfa.losses.EIOU == tfa.losses.eiou)
 end)
 
+test("pixel_accuracy measures correct class ids", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "pixel_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "pixel_predictions", "int32")
+  local output = tfa.metrics.pixel_accuracy(graph, labels, predictions,
+    { num_classes = 2, name = "pixel_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "pixel accuracy")
+  assert_true(tfa.metrics.PixelAccuracy == tfa.metrics.pixel_accuracy)
+end)
+
+test("mean_pixel_accuracy averages class recalls", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "mpa_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "mpa_predictions", "int32")
+  local output = tfa.metrics.mean_pixel_accuracy(graph, labels, predictions,
+    { num_classes = 2, name = "mean_pixel_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "mean pixel accuracy")
+  assert_true(tfa.metrics.MeanPixelAccuracy ==
+    tfa.metrics.mean_pixel_accuracy)
+end)
+
+test("mean_dice averages class dice scores", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "dice_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "dice_predictions", "int32")
+  local output = tfa.metrics.mean_dice(graph, labels, predictions,
+    { num_classes = 2, name = "mean_dice" })
+  local value = run(graph, {}, output)
+  near(value, 11 / 15, 1e-6, "mean dice")
+  assert_true(tfa.metrics.MeanDice == tfa.metrics.mean_dice)
+end)
+
+test("frequency_weighted_iou weights classes by frequency", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "fwiou_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "fwiou_predictions", "int32")
+  local output = tfa.metrics.frequency_weighted_iou(graph, labels, predictions,
+    { num_classes = 2, name = "fwiou" })
+  local value = run(graph, {}, output)
+  near(value, 7 / 12, 1e-6, "frequency weighted IoU")
+  assert_true(tfa.metrics.FrequencyWeightedIOU ==
+    tfa.metrics.frequency_weighted_iou)
+end)
+
+test("mean_specificity averages class specificities", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "specificity_labels",
+    "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "specificity_predictions", "int32")
+  local output = tfa.metrics.mean_specificity(graph, labels, predictions,
+    { num_classes = 2, name = "mean_specificity" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "mean specificity")
+  assert_true(tfa.metrics.MeanSpecificity == tfa.metrics.mean_specificity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8550,6 +8613,10 @@ test("new parity options reject invalid values", function()
     { alpha = 0 })
   assert_true(not invalid_alpha_iou,
     "alpha_iou should reject non-positive alpha")
+  local invalid_pixel_accuracy = pcall(tfa.metrics.pixel_accuracy, graph,
+    input, input, { num_classes = 0 })
+  assert_true(not invalid_pixel_accuracy,
+    "pixel_accuracy should reject non-positive class counts")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

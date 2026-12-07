@@ -85,6 +85,8 @@ local retrieval_score = tfa.metrics.precision_at_k(graph, relevance, scores, 10,
   { input_shape = { 16, 100 } })
 local calibration = tfa.metrics.expected_calibration_error(graph, labels,
   probabilities, { bins = 15 })
+local segmentation_score = tfa.metrics.mean_dice(graph, masks, predictions,
+  { num_classes = 21 })
 local dice = tfa.metrics.dice_coefficient(graph, predictions, labels)
 local bce_metric = tfa.metrics.binary_crossentropy(graph, labels, predictions)
 local categorical_acc = tfa.metrics.categorical_accuracy(graph, predictions,
@@ -723,7 +725,9 @@ fit, percentage-error, and rank metrics. `multilabel_accuracy`,
 `mean_reciprocal_rank` add retrieval/ranking metrics. `brier_score`,
 `negative_log_likelihood`, `expected_calibration_error`,
 `maximum_calibration_error`, and `calibration_curve` cover probability
-calibration. Their capitalized aliases are available.
+calibration. `pixel_accuracy`, `mean_pixel_accuracy`, `mean_dice`,
+`frequency_weighted_iou`, and `mean_specificity` add segmentation metrics. Their
+capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -1511,7 +1515,9 @@ fit, percentage-error, and rank metrics. `multilabel_accuracy`,
 `mean_reciprocal_rank` add retrieval/ranking metrics. `brier_score`,
 `negative_log_likelihood`, `expected_calibration_error`,
 `maximum_calibration_error`, and `calibration_curve` cover probability
-calibration. Their capitalized aliases are available.
+calibration. `pixel_accuracy`, `mean_pixel_accuracy`, `mean_dice`,
+`frequency_weighted_iou`, and `mean_specificity` add segmentation metrics. Their
+capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

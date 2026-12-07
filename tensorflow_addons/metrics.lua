@@ -2432,4 +2432,143 @@ end
 
 Metrics.CalibrationCurve = Metrics.calibration_curve
 
+local function segmentation_counts(graph, labels, predictions, options, name)
+  local classes = options.num_classes
+  if type(classes) ~= "number" or classes % 1 ~= 0 or classes < 1 then
+    error(name .. " requires a positive num_classes", 3)
+  end
+  labels = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/labels_flat")
+  predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, predictions,
+    predictions.dtype or "int32", "int32", name .. "/predictions_int"),
+    name .. "/predictions", "int32"), "int32", "int32",
+    name .. "/predictions_flat")
+  local true_positive, false_positive, false_negative, true_negative = {}, {}, {}, {}
+  for index = 1, classes do
+    local label_mask = tf.cast(graph, tf.equal(graph, labels, tf.constant(graph,
+      index - 1, name .. "/class_" .. index, "int32"),
+      name .. "/label_mask_" .. index, "int32"), "bool", "float32",
+      name .. "/label_float_" .. index)
+    local prediction_mask = tf.cast(graph, tf.equal(graph, predictions,
+      tf.constant(graph, index - 1, name .. "/prediction_class_" .. index,
+        "int32"), name .. "/prediction_mask_" .. index, "int32"), "bool",
+      "float32", name .. "/prediction_float_" .. index)
+    local label_negative = tf.sub(graph, tf.constant(graph, 1,
+      name .. "/one_label_" .. index, "float32"), label_mask,
+      name .. "/label_negative_" .. index, "float32")
+    local prediction_negative = tf.sub(graph, tf.constant(graph, 1,
+      name .. "/one_prediction_" .. index, "float32"), prediction_mask,
+      name .. "/prediction_negative_" .. index, "float32")
+    true_positive[index] = tf.reduce_sum(graph, tf.mul(graph, label_mask,
+      prediction_mask, name .. "/true_positive_product_" .. index, "float32"),
+      { 0 }, name .. "/true_positive_" .. index, "float32", false)
+    false_positive[index] = tf.reduce_sum(graph, tf.mul(graph, label_negative,
+      prediction_mask, name .. "/false_positive_product_" .. index, "float32"),
+      { 0 }, name .. "/false_positive_" .. index, "float32", false)
+    false_negative[index] = tf.reduce_sum(graph, tf.mul(graph, label_mask,
+      prediction_negative, name .. "/false_negative_product_" .. index,
+      "float32"), { 0 }, name .. "/false_negative_" .. index, "float32", false)
+    true_negative[index] = tf.reduce_sum(graph, tf.mul(graph, label_negative,
+      prediction_negative, name .. "/true_negative_product_" .. index,
+      "float32"), { 0 }, name .. "/true_negative_" .. index, "float32", false)
+  end
+  return {
+    true_positive = tf.stack(graph, true_positive, 0,
+      name .. "/true_positive", "float32"),
+    false_positive = tf.stack(graph, false_positive, 0,
+      name .. "/false_positive", "float32"),
+    false_negative = tf.stack(graph, false_negative, 0,
+      name .. "/false_negative", "float32"),
+    true_negative = tf.stack(graph, true_negative, 0,
+      name .. "/true_negative", "float32"),
+  }
+end
+
+local function safe_segmentation_ratio(graph, numerator, denominator, name)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+function Metrics.pixel_accuracy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "pixel_accuracy"
+  local counts = segmentation_counts(graph, labels, predictions, options, name)
+  local total_correct = tf.reduce_sum(graph, counts.true_positive, { 0 },
+    name .. "/correct", "float32", false)
+  local total = tf.add(graph, total_correct, tf.reduce_sum(graph,
+    counts.false_negative, { 0 }, name .. "/missed", "float32", false),
+    name .. "/total", "float32")
+  return safe_segmentation_ratio(graph, total_correct, total, name .. "/output")
+end
+
+Metrics.PixelAccuracy = Metrics.pixel_accuracy
+
+function Metrics.mean_pixel_accuracy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_pixel_accuracy"
+  local counts = segmentation_counts(graph, labels, predictions, options, name)
+  local actual = tf.add(graph, counts.true_positive, counts.false_negative,
+    name .. "/actual", "float32")
+  local per_class = safe_segmentation_ratio(graph, counts.true_positive, actual,
+    name .. "/per_class")
+  return tf.reduce_mean(graph, per_class, { 0 }, name .. "/output", "float32",
+    false)
+end
+
+Metrics.MeanPixelAccuracy = Metrics.mean_pixel_accuracy
+
+function Metrics.mean_dice(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_dice"
+  local counts = segmentation_counts(graph, labels, predictions, options, name)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), counts.true_positive, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph,
+    counts.false_positive, counts.false_negative, name .. "/errors", "float32"),
+    name .. "/denominator", "float32")
+  local per_class = safe_segmentation_ratio(graph, numerator, denominator,
+    name .. "/per_class")
+  return tf.reduce_mean(graph, per_class, { 0 }, name .. "/output", "float32",
+    false)
+end
+
+Metrics.MeanDice = Metrics.mean_dice
+
+function Metrics.frequency_weighted_iou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "frequency_weighted_iou"
+  local counts = segmentation_counts(graph, labels, predictions, options, name)
+  local union = tf.add(graph, counts.true_positive, tf.add(graph,
+    counts.false_positive, counts.false_negative, name .. "/union_errors",
+    "float32"), name .. "/union", "float32")
+  local iou = safe_segmentation_ratio(graph, counts.true_positive, union,
+    name .. "/per_class")
+  local actual = tf.add(graph, counts.true_positive, counts.false_negative,
+    name .. "/actual", "float32")
+  local weighted = tf.reduce_sum(graph, tf.mul(graph, actual, iou,
+    name .. "/weighted", "float32"), { 0 }, name .. "/weighted_sum", "float32",
+    false)
+  local total = tf.reduce_sum(graph, actual, { 0 }, name .. "/total", "float32",
+    false)
+  return safe_segmentation_ratio(graph, weighted, total, name .. "/output")
+end
+
+Metrics.FrequencyWeightedIOU = Metrics.frequency_weighted_iou
+
+function Metrics.mean_specificity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "mean_specificity"
+  local counts = segmentation_counts(graph, labels, predictions, options, name)
+  local negative = tf.add(graph, counts.true_negative,
+    counts.false_positive, name .. "/negative", "float32")
+  local per_class = safe_segmentation_ratio(graph, counts.true_negative,
+    negative, name .. "/per_class")
+  return tf.reduce_mean(graph, per_class, { 0 }, name .. "/output", "float32",
+    false)
+end
+
+Metrics.MeanSpecificity = Metrics.mean_specificity
+
 return Metrics
