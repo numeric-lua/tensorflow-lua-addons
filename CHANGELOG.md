@@ -1,6 +1,24 @@
 # Changelog
 
-## Unreleased
+## [0.21.0] — 2026-12-07
+
+### Added
+
+- image color-space conversions (RGB/HSL/Lab/XYZ/Luv) and image-quality
+  metrics (MAE/RMSE/SAM/ERGAS/SCC);
+- Transformer building blocks: positional encodings, masking, feed-forward,
+  encoder/decoder blocks, multi-head/cross attention, and a full transformer;
+- recurrent cells and layers: RNN/LSTM/GRU cells, simple RNN/LSTM/GRU,
+  deep and bidirectional variants;
+- sequence masking helpers and masked softmax/mean/max;
+- IoU-family losses (IoU, alpha-IoU, DIoU, CIoU, EIoU);
+- retrieval/calibration/segmentation metrics: precision/recall/hit-rate at k,
+  average precision, MRR, Brier/NLL, ECE/MCE/calibration curves, pixel
+  accuracy, mean Dice, frequency-weighted IoU, and mean specificity.
+
+### Tests
+
+- 500 addons tests passing.
 
 ## [0.20.0] — 2026-12-05
 

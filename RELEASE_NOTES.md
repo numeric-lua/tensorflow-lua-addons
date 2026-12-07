@@ -1,3 +1,14 @@
+# tensorflow-lua-addons 0.21.0
+
+- image color-space conversions (RGB/HSL/Lab/XYZ/Luv) and quality metrics
+  (MAE, RMSE, SAM, ERGAS, SCC);
+- Transformer layers: positional encodings, masks, feed-forward blocks,
+  encoder/decoder stacks, multi-head/cross attention and a combined model;
+- RNN/LSTM/GRU cells, simple/deep/bidirectional recurrent layers;
+- sequence masking and masked softmax/mean/max;
+- IoU-family losses and retrieval/calibration/segmentation metrics;
+- 500 addons tests passing.
+
 # tensorflow-lua-addons 0.20.0
 
 Architecture release: pooling, convolution, attention, normalization, and
