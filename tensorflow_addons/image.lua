@@ -3903,4 +3903,99 @@ end
 
 Image.CropToSize = Image.crop_to_size
 
+local function padding_table(top, bottom, left, right, name)
+  for label, value in pairs({ top = top, bottom = bottom, left = left,
+      right = right }) do
+    if type(value) ~= "number" or value % 1 ~= 0 or value < 0 then
+      error(name .. " " .. label .. " padding must be non-negative", 3)
+    end
+  end
+  return { { 0, 0 }, { top, bottom }, { left, right }, { 0, 0 } }
+end
+
+local function spatial_pad(graph, input, top, bottom, left, right, mode,
+    options, name)
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  return tf.pad(graph, input, padding_table(top, bottom, left, right, name),
+    mode, name, dtype)
+end
+
+function Image.pad_constant(graph, input, top, bottom, left, right, options)
+  options = options or {}
+  local name = options.name or "pad_constant"
+  return spatial_pad(graph, input, top, bottom, left, right, "CONSTANT",
+    options, name)
+end
+
+Image.PadConstant = Image.pad_constant
+
+function Image.pad_reflect(graph, input, top, bottom, left, right, options)
+  options = options or {}
+  local name = options.name or "pad_reflect"
+  return spatial_pad(graph, input, top, bottom, left, right, "REFLECT",
+    options, name)
+end
+
+Image.PadReflect = Image.pad_reflect
+
+function Image.pad_symmetric(graph, input, top, bottom, left, right, options)
+  options = options or {}
+  local name = options.name or "pad_symmetric"
+  return spatial_pad(graph, input, top, bottom, left, right, "SYMMETRIC",
+    options, name)
+end
+
+Image.PadSymmetric = Image.pad_symmetric
+
+function Image.pad_to_size(graph, input, height, width, options)
+  options = options or {}
+  local name = options.name or "pad_to_size"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  if type(height) ~= "number" or type(width) ~= "number" or height < shape[2] or
+      width < shape[3] then
+    error(name .. " target size must contain the image", 3)
+  end
+  local extra_height = height - shape[2]
+  local extra_width = width - shape[3]
+  local top = math.floor(extra_height / 2)
+  local left = math.floor(extra_width / 2)
+  return spatial_pad(graph, input, top, extra_height - top, left,
+    extra_width - left, "CONSTANT", {
+      name = name, dtype = options.dtype, input_shape = shape,
+    }, name)
+end
+
+Image.PadToSize = Image.pad_to_size
+
+function Image.pad_to_aspect_ratio(graph, input, ratio, options)
+  options = options or {}
+  local name = options.name or "pad_to_aspect_ratio"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  if type(ratio) ~= "number" or ratio <= 0 then
+    error(name .. " ratio must be positive", 3)
+  end
+  local current = shape[3] / shape[2]
+  local height, width = shape[2], shape[3]
+  if current < ratio then
+    width = math.ceil(height * ratio)
+  else
+    height = math.ceil(width / ratio)
+  end
+  return Image.pad_to_size(graph, input, height, width, {
+    name = name, dtype = options.dtype, input_shape = shape,
+  })
+end
+
+Image.PadToAspectRatio = Image.pad_to_aspect_ratio
+
 return Image

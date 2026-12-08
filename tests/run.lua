@@ -8503,6 +8503,68 @@ test("box_diou is one for identical boxes", function()
   assert_true(tfa.metrics.BoxDIoU == tfa.metrics.box_diou)
 end)
 
+test("pad_constant adds zero borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "pad_constant_input", "float32")
+  local output = tfa.image.pad_constant(graph, input, 1, 1, 1, 1,
+    { input_shape = { 1, 2, 2, 1 }, name = "pad_constant" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  near(values[1][1][1][1], 0, 1e-6, "constant border")
+  near(values[1][2][2][1], 1, 1e-6, "constant center")
+  assert_true(tfa.image.PadConstant == tfa.image.pad_constant)
+end)
+
+test("pad_reflect reflects borders", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "pad_reflect_input", "float32")
+  local output = tfa.image.pad_reflect(graph, input, 1, 1, 1, 1,
+    { input_shape = { 1, 2, 2, 1 }, name = "pad_reflect" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  near(values[1][1][1][1], 4, 1e-6, "reflect corner")
+  assert_true(tfa.image.PadReflect == tfa.image.pad_reflect)
+end)
+
+test("pad_symmetric repeats edges", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "pad_symmetric_input", "float32")
+  local output = tfa.image.pad_symmetric(graph, input, 1, 1, 1, 1,
+    { input_shape = { 1, 2, 2, 1 }, name = "pad_symmetric" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  near(values[1][1][1][1], 1, 1e-6, "symmetric corner")
+  assert_true(tfa.image.PadSymmetric == tfa.image.pad_symmetric)
+end)
+
+test("pad_to_size centers the image", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "pad_size_input", "float32")
+  local output = tfa.image.pad_to_size(graph, input, 4, 4,
+    { input_shape = { 1, 2, 2, 1 }, name = "pad_size" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  assert_eq(#values[1][1], 4)
+  near(values[1][2][2][1], 1, 1e-6, "padded center")
+  assert_true(tfa.image.PadToSize == tfa.image.pad_to_size)
+end)
+
+test("pad_to_aspect_ratio expands width", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "pad_ratio_input", "float32")
+  local output = tfa.image.pad_to_aspect_ratio(graph, input, 2,
+    { input_shape = { 1, 2, 2, 1 }, name = "pad_ratio" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 2)
+  assert_eq(#values[1][1], 4)
+  assert_true(tfa.image.PadToAspectRatio == tfa.image.pad_to_aspect_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -9198,6 +9260,10 @@ test("new parity options reject invalid values", function()
     { method = "unknown" })
   assert_true(not invalid_ctc_decode,
     "ctc_decode should reject unsupported methods")
+  local invalid_constant_pad = pcall(tfa.image.pad_constant, graph, input,
+    -1, 0, 0, 0, { input_shape = { 1, 2, 2, 1 } })
+  assert_true(not invalid_constant_pad,
+    "pad_constant should reject negative padding")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

@@ -148,7 +148,8 @@
 - CTC loss/greedy decoding plus edit-distance/error-rate metrics;
 - CTC beam search/decode dispatcher and normalized/thresholded sequence metrics;
 - box IoU/accuracy/center/corner/DIoU metrics;
-- 540 graph-mode tests.
+- constant/reflect/symmetric padding plus size/aspect-ratio padding;
+- 545 graph-mode tests.
 
 ## 0.17.0
 
