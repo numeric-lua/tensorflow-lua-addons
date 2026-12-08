@@ -2761,4 +2761,78 @@ end
 
 Metrics.BitsPerToken = Metrics.bits_per_token
 
+local function sparse_sequence(graph, input, shape, name)
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 shape", 3)
+  end
+  local indices = {}
+  for batch = 1, shape[1] do
+    for step = 1, shape[2] do
+      indices[#indices + 1] = { batch - 1, step - 1 }
+    end
+  end
+  return tf.constant(graph, indices, name .. "/indices", "int64"),
+    tf.reshape(graph, input, { -1 }, name .. "/values", "int32"),
+    tf.constant(graph, shape, name .. "/shape", "int64")
+end
+
+local function edit_distance_values(graph, hypothesis, truth, options, name)
+  local shape = options.input_shape or hypothesis.shape
+  local truth_shape = options.truth_shape or truth.shape
+  if type(shape) ~= "table" or #shape ~= 2 or type(truth_shape) ~= "table" or
+      #truth_shape ~= 2 then
+    error(name .. " requires rank-2 input_shape and truth_shape", 3)
+  end
+  hypothesis = tf.cast(graph, hypothesis, hypothesis.dtype or "int32", "int32",
+    name .. "/hypothesis")
+  truth = tf.cast(graph, truth, truth.dtype or "int32", "int32",
+    name .. "/truth")
+  local hypothesis_indices, hypothesis_values, hypothesis_sparse_shape =
+    sparse_sequence(graph, hypothesis, shape, name .. "/hypothesis")
+  local truth_indices, truth_values, truth_sparse_shape = sparse_sequence(graph,
+    truth, truth_shape, name .. "/truth")
+  local desc = graph:new_operation("EditDistance", name .. "/distance")
+  desc:add_input(hypothesis_indices)
+  desc:add_input(hypothesis_values)
+  desc:add_input(hypothesis_sparse_shape)
+  desc:add_input(truth_indices)
+  desc:add_input(truth_values)
+  desc:add_input(truth_sparse_shape)
+  desc:set_bool("normalize", false)
+  return desc:finish(), shape, truth_shape
+end
+
+function Metrics.edit_distance(graph, hypothesis, truth, options)
+  options = options or {}
+  local name = options.name or "edit_distance"
+  local values, _, _ = edit_distance_values(graph, hypothesis, truth, options,
+    name)
+  return values
+end
+
+Metrics.EditDistance = Metrics.edit_distance
+
+function Metrics.word_error_rate(graph, hypothesis, truth, options)
+  options = options or {}
+  local name = options.name or "word_error_rate"
+  local values, _, truth_shape = edit_distance_values(graph, hypothesis, truth,
+    options, name)
+  return tf.div(graph, values, tf.constant(graph, truth_shape[2],
+    name .. "/length", "float32"), name, "float32")
+end
+
+Metrics.WordErrorRate = Metrics.word_error_rate
+
+function Metrics.character_error_rate(graph, hypothesis, truth, options)
+  options = options or {}
+  local name = options.name or "character_error_rate"
+  local values, shape, truth_shape = edit_distance_values(graph, hypothesis,
+    truth, options, name)
+  local length = math.max(shape[2], truth_shape[2])
+  return tf.div(graph, values, tf.constant(graph, length,
+    name .. "/length", "float32"), name, "float32")
+end
+
+Metrics.CharacterErrorRate = Metrics.character_error_rate
+
 return Metrics

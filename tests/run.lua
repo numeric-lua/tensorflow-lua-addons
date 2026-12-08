@@ -8291,6 +8291,75 @@ test("geman_mcclure is zero for perfect predictions", function()
   assert_true(tfa.losses.GemanMcClure == tfa.losses.geman_mcclure)
 end)
 
+test("ctc loss scores time-major logits", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 0.1, 0.8, 0.1 } },
+    { { 0.1, 0.8, 0.1 } }, { { 0.1, 0.1, 0.8 } } }, "ctc_inputs",
+    "float32")
+  local indices = tf.constant(graph, { { 0, 0 } }, "ctc_indices", "int64")
+  local values = tf.constant(graph, { 1 }, "ctc_values", "int32")
+  local lengths = tf.constant(graph, { 3 }, "ctc_lengths", "int32")
+  local result = tfa.losses.ctc(graph, inputs, indices, values, lengths,
+    { name = "ctc" })
+  local loss_values = run(graph, {}, result.loss)
+  near(loss_values[1], 1.0187747, 1e-5, "CTC loss")
+  assert_true(tfa.losses.CTC == tfa.losses.ctc)
+end)
+
+test("ctc_greedy_decode collapses repeats", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 0.1, 0.8, 0.1 } },
+    { { 0.1, 0.1, 0.8 } }, { { 0.8, 0.1, 0.1 } } }, "greedy_inputs",
+    "float32")
+  local lengths = tf.constant(graph, { 3 }, "greedy_lengths", "int32")
+  local result = tfa.text.ctc_greedy_decode(graph, inputs, lengths,
+    { name = "greedy" })
+  local session = tf.Session.new(graph)
+  local fetched = session:run({}, { result.values, result.shape })
+  local shape_values = fetched[2]:totable()
+  near(shape_values[1], 1, 0, "greedy batch")
+  near(shape_values[2], 2, 0, "greedy steps")
+  assert_true(tfa.text.CTCGreedyDecode == tfa.text.ctc_greedy_decode)
+  session:close()
+end)
+
+test("edit_distance counts substitutions", function()
+  local graph = tf.Graph.new()
+  local hypothesis = tf.constant(graph, { { 1, 2 } }, "edit_hypothesis",
+    "int32")
+  local truth = tf.constant(graph, { { 1, 3 } }, "edit_truth", "int32")
+  local output = tfa.metrics.edit_distance(graph, hypothesis, truth,
+    { input_shape = { 1, 2 }, truth_shape = { 1, 2 }, name = "edit_distance" })
+  local values = run(graph, {}, output)
+  near(values[1], 1, 0, "edit distance")
+  assert_true(tfa.metrics.EditDistance == tfa.metrics.edit_distance)
+end)
+
+test("word_error_rate normalizes by reference length", function()
+  local graph = tf.Graph.new()
+  local hypothesis = tf.constant(graph, { { 1, 2 } }, "wer_hypothesis",
+    "int32")
+  local truth = tf.constant(graph, { { 1, 3 } }, "wer_truth", "int32")
+  local output = tfa.metrics.word_error_rate(graph, hypothesis, truth,
+    { input_shape = { 1, 2 }, truth_shape = { 1, 2 }, name = "wer" })
+  local values = run(graph, {}, output)
+  near(values[1], 0.5, 1e-6, "word error rate")
+  assert_true(tfa.metrics.WordErrorRate == tfa.metrics.word_error_rate)
+end)
+
+test("character_error_rate normalizes by max length", function()
+  local graph = tf.Graph.new()
+  local hypothesis = tf.constant(graph, { { 1, 2 } }, "cer_hypothesis",
+    "int32")
+  local truth = tf.constant(graph, { { 1, 3 } }, "cer_truth", "int32")
+  local output = tfa.metrics.character_error_rate(graph, hypothesis, truth,
+    { input_shape = { 1, 2 }, truth_shape = { 1, 2 }, name = "cer" })
+  local values = run(graph, {}, output)
+  near(values[1], 0.5, 1e-6, "character error rate")
+  assert_true(tfa.metrics.CharacterErrorRate ==
+    tfa.metrics.character_error_rate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8978,6 +9047,10 @@ test("new parity options reject invalid values", function()
     { c = 0 })
   assert_true(not invalid_tukey,
     "tukey_biweight should reject non-positive scale")
+  local invalid_edit_distance = pcall(tfa.metrics.edit_distance, graph, input,
+    input)
+  assert_true(not invalid_edit_distance,
+    "edit_distance should require static shapes")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

@@ -344,4 +344,26 @@ function Text.crf_constrained_decode(graph, inputs, transition_params,
     { name = name, dtype = dtype, input_shape = options.input_shape })
 end
 
+function Text.ctc_greedy_decode(graph, inputs, sequence_length, options)
+  options = options or {}
+  local name = options.name or "ctc_greedy_decode"
+  local desc = graph:new_operation("CTCGreedyDecoder", name)
+  desc:add_input(inputs)
+  desc:add_input(sequence_length)
+  desc:set_bool("merge_repeated", options.merge_repeated ~= false)
+  local result = desc:finish()
+  return {
+    indices = { oper = result.oper, index = 0, name = name .. ":0",
+      dtype = "int64" },
+    values = { oper = result.oper, index = 1, name = name .. ":1",
+      dtype = "int64" },
+    shape = { oper = result.oper, index = 2, name = name .. ":2",
+      dtype = "int64" },
+    log_probability = { oper = result.oper, index = 3, name = name .. ":3",
+      dtype = "float32" },
+  }
+end
+
+Text.CTCGreedyDecode = Text.ctc_greedy_decode
+
 return Text

@@ -2215,4 +2215,29 @@ end
 
 Losses.GemanMcClure = Losses.geman_mcclure
 
+function Losses.ctc(graph, inputs, labels_indices, labels_values,
+    sequence_length, options)
+  options = options or {}
+  local name = options.name or "ctc"
+  local dtype = options.dtype or inputs.dtype or "float32"
+  local desc = graph:new_operation("CTCLoss", name)
+  desc:add_input(inputs)
+  desc:add_input(labels_indices)
+  desc:add_input(labels_values)
+  desc:add_input(sequence_length)
+  desc:set_bool("preprocess_collapse_repeated",
+    options.preprocess_collapse_repeated == true)
+  desc:set_bool("ctc_merge_repeated", options.ctc_merge_repeated ~= false)
+  desc:set_bool("ignore_longer_outputs_than_inputs",
+    options.ignore_longer_outputs_than_inputs == true)
+  local result = desc:finish()
+  local loss = { oper = result.oper, index = 0, name = name .. ":0",
+    dtype = dtype }
+  local gradient = { oper = result.oper, index = 1, name = name .. ":1",
+    dtype = dtype }
+  return { loss = loss, gradient = gradient }
+end
+
+Losses.CTC = Losses.ctc
+
 return Losses
