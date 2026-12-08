@@ -147,7 +147,8 @@
 - Tukey, Andrews, Fair, Cauchy, and Geman-McClure robust losses;
 - CTC loss/greedy decoding plus edit-distance/error-rate metrics;
 - CTC beam search/decode dispatcher and normalized/thresholded sequence metrics;
-- 535 graph-mode tests.
+- box IoU/accuracy/center/corner/DIoU metrics;
+- 540 graph-mode tests.
 
 ## 0.17.0
 

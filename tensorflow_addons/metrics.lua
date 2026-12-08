@@ -2869,4 +2869,141 @@ end
 
 Metrics.AccuracyAtEditDistance = Metrics.accuracy_at_edit_distance
 
+local function box_components(graph, labels, predictions, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  local true_boxes = Ops.split(graph, labels, 4, -1, name .. "/true_boxes",
+    "float32")
+  local pred_boxes = Ops.split(graph, predictions, 4, -1,
+    name .. "/pred_boxes", "float32")
+  local zero = tf.constant(graph, 0, name .. "/zero", "float32")
+  local function ordered(boxes, prefix)
+    local x1 = Ops.minimum(graph, boxes[1], boxes[3], prefix .. "/x1",
+      "float32")
+    local y1 = Ops.minimum(graph, boxes[2], boxes[4], prefix .. "/y1",
+      "float32")
+    local x2 = Ops.maximum(graph, boxes[1], boxes[3], prefix .. "/x2",
+      "float32")
+    local y2 = Ops.maximum(graph, boxes[2], boxes[4], prefix .. "/y2",
+      "float32")
+    return x1, y1, x2, y2
+  end
+  local tx1, ty1, tx2, ty2 = ordered(true_boxes, name .. "/true")
+  local px1, py1, px2, py2 = ordered(pred_boxes, name .. "/pred")
+  local true_width = tf.sub(graph, tx2, tx1, name .. "/true_width", "float32")
+  local true_height = tf.sub(graph, ty2, ty1, name .. "/true_height", "float32")
+  local pred_width = tf.sub(graph, px2, px1, name .. "/pred_width", "float32")
+  local pred_height = tf.sub(graph, py2, py1, name .. "/pred_height", "float32")
+  local true_area = tf.mul(graph, true_width, true_height,
+    name .. "/true_area", "float32")
+  local pred_area = tf.mul(graph, pred_width, pred_height,
+    name .. "/pred_area", "float32")
+  local intersection_width = Ops.maximum(graph, tf.sub(graph, Ops.minimum(graph,
+    tx2, px2, name .. "/intersect_x2", "float32"), Ops.maximum(graph, tx1, px1,
+    name .. "/intersect_x1", "float32"), name .. "/intersect_width_raw",
+    "float32"), zero, name .. "/intersect_width", "float32")
+  local intersection_height = Ops.maximum(graph, tf.sub(graph, Ops.minimum(graph,
+    ty2, py2, name .. "/intersect_y2", "float32"), Ops.maximum(graph, ty1, py1,
+    name .. "/intersect_y1", "float32"), name .. "/intersect_height_raw",
+    "float32"), zero, name .. "/intersect_height", "float32")
+  local intersection = tf.mul(graph, intersection_width, intersection_height,
+    name .. "/intersection", "float32")
+  local union = tf.sub(graph, tf.add(graph, true_area, pred_area,
+    name .. "/area_sum", "float32"), intersection, name .. "/union", "float32")
+  union = tf.maximum(graph, union, tf.constant(graph, 1e-7,
+    name .. "/union_epsilon", "float32"), name .. "/safe_union", "float32")
+  local iou = tf.div(graph, intersection, union, name .. "/iou", "float32")
+  local true_center_x = tf.div(graph, tf.add(graph, tx1, tx2,
+    name .. "/true_center_x_sum", "float32"), tf.constant(graph, 2,
+    name .. "/two_x", "float32"), name .. "/true_center_x", "float32")
+  local true_center_y = tf.div(graph, tf.add(graph, ty1, ty2,
+    name .. "/true_center_y_sum", "float32"), tf.constant(graph, 2,
+    name .. "/two_y", "float32"), name .. "/true_center_y", "float32")
+  local pred_center_x = tf.div(graph, tf.add(graph, px1, px2,
+    name .. "/pred_center_x_sum", "float32"), tf.constant(graph, 2,
+    name .. "/two_pred_x", "float32"), name .. "/pred_center_x", "float32")
+  local pred_center_y = tf.div(graph, tf.add(graph, py1, py2,
+    name .. "/pred_center_y_sum", "float32"), tf.constant(graph, 2,
+    name .. "/two_pred_y", "float32"), name .. "/pred_center_y", "float32")
+  local center_distance = tf.add(graph, tf.square(graph, tf.sub(graph,
+    true_center_x, pred_center_x, name .. "/center_x_difference", "float32"),
+    name .. "/center_x_squared", "float32"), tf.square(graph, tf.sub(graph,
+      true_center_y, pred_center_y, name .. "/center_y_difference", "float32"),
+    name .. "/center_y_squared", "float32"), name .. "/center_distance",
+    "float32")
+  local enclose_width = tf.sub(graph, Ops.maximum(graph, tx2, px2,
+    name .. "/enclose_x2", "float32"), Ops.minimum(graph, tx1, px1,
+    name .. "/enclose_x1", "float32"), name .. "/enclose_width", "float32")
+  local enclose_height = tf.sub(graph, Ops.maximum(graph, ty2, py2,
+    name .. "/enclose_y2", "float32"), Ops.minimum(graph, ty1, py1,
+    name .. "/enclose_y1", "float32"), name .. "/enclose_height", "float32")
+  local diagonal = tf.add(graph, tf.square(graph, enclose_width,
+    name .. "/width_squared", "float32"), tf.square(graph, enclose_height,
+    name .. "/height_squared", "float32"), name .. "/diagonal", "float32")
+  diagonal = tf.maximum(graph, diagonal, tf.constant(graph, 1e-7,
+    name .. "/diagonal_epsilon", "float32"), name .. "/safe_diagonal",
+    "float32")
+  return { iou = iou, center_distance = center_distance, diagonal = diagonal,
+    labels = labels, predictions = predictions }
+end
+
+function Metrics.box_iou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "box_iou"
+  local parts = box_components(graph, labels, predictions, name)
+  return tf.reduce_mean(graph, parts.iou, { 0 }, name, "float32", false)
+end
+
+Metrics.BoxIOU = Metrics.box_iou
+
+function Metrics.box_accuracy_at_iou(graph, labels, predictions, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box_accuracy_at_iou"
+  local parts = box_components(graph, labels, predictions, name)
+  local correct = tf.cast(graph, tf.greater_equal(graph, parts.iou,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.BoxAccuracyAtIOU = Metrics.box_accuracy_at_iou
+
+function Metrics.box_center_distance(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "box_center_distance"
+  local parts = box_components(graph, labels, predictions, name)
+  return tf.reduce_mean(graph, tf.sqrt(graph, parts.center_distance,
+    name .. "/distance", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.BoxCenterDistance = Metrics.box_center_distance
+
+function Metrics.box_corner_error(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "box_corner_error"
+  local parts = box_components(graph, labels, predictions, name)
+  local error_value = tf.abs(graph, tf.sub(graph, parts.labels,
+    parts.predictions, name .. "/difference", "float32"),
+    name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, error_value,
+    name .. "/flat", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.BoxCornerError = Metrics.box_corner_error
+
+function Metrics.box_diou(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "box_diou"
+  local parts = box_components(graph, labels, predictions, name)
+  local penalty = tf.div(graph, parts.center_distance, parts.diagonal,
+    name .. "/penalty", "float32")
+  local values = tf.sub(graph, parts.iou, penalty, name .. "/diou", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.BoxDIoU = Metrics.box_diou
+
 return Metrics

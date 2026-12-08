@@ -8437,6 +8437,72 @@ test("accuracy_at_edit_distance applies a threshold", function()
   session:close()
 end)
 
+test("box_iou is one for identical boxes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 2, 2 } }, "box_iou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 2, 2 } },
+    "box_iou_predictions", "float32")
+  local output = tfa.metrics.box_iou(graph, labels, predictions,
+    { name = "box_iou" })
+  local values = run(graph, {}, output)
+  near(values[1], 1, 1e-6, "box IoU")
+  assert_true(tfa.metrics.BoxIOU == tfa.metrics.box_iou)
+end)
+
+test("box_accuracy_at_iou applies a threshold", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 2, 2 } }, "box_acc_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 2, 2 } },
+    "box_acc_predictions", "float32")
+  local output = tfa.metrics.box_accuracy_at_iou(graph, labels, predictions,
+    0.5, { name = "box_accuracy" })
+  local values = run(graph, {}, output)
+  near(values[1], 1, 1e-6, "box accuracy")
+  assert_true(tfa.metrics.BoxAccuracyAtIOU == tfa.metrics.box_accuracy_at_iou)
+end)
+
+test("box_center_distance is zero for identical boxes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 2, 2 } }, "box_dist_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 2, 2 } },
+    "box_dist_predictions", "float32")
+  local output = tfa.metrics.box_center_distance(graph, labels, predictions,
+    { name = "box_distance" })
+  local values = run(graph, {}, output)
+  near(values[1], 0, 1e-6, "box center distance")
+  assert_true(tfa.metrics.BoxCenterDistance ==
+    tfa.metrics.box_center_distance)
+end)
+
+test("box_corner_error is zero for identical boxes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 2, 2 } }, "box_error_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 2, 2 } },
+    "box_error_predictions", "float32")
+  local output = tfa.metrics.box_corner_error(graph, labels, predictions,
+    { name = "box_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "box corner error")
+  assert_true(tfa.metrics.BoxCornerError == tfa.metrics.box_corner_error)
+end)
+
+test("box_diou is one for identical boxes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 0, 2, 2 } }, "box_diou_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 0, 0, 2, 2 } },
+    "box_diou_predictions", "float32")
+  local output = tfa.metrics.box_diou(graph, labels, predictions,
+    { name = "box_diou" })
+  local values = run(graph, {}, output)
+  near(values[1], 1, 1e-6, "box DIoU")
+  assert_true(tfa.metrics.BoxDIoU == tfa.metrics.box_diou)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
