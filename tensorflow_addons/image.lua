@@ -3814,4 +3814,93 @@ end
 
 Image.SCC = Image.scc
 
+function Image.zoom(graph, input, factor, options)
+  options = options or {}
+  local name = options.name or "zoom"
+  local dtype = options.dtype or input.dtype or "float32"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  if type(factor) ~= "number" or factor <= 0 then
+    error(name .. " factor must be positive", 3)
+  end
+  if factor >= 1 then
+    local fraction = 1 / factor
+    local offset = (1 - fraction) / 2
+    local boxes = tf.constant(graph, { { offset, offset, 1 - offset,
+      1 - offset } }, name .. "/boxes", dtype)
+    local box_ind = tf.constant(graph, { 0 }, name .. "/box_ind", "int32")
+    return Image.crop_and_resize(graph, input, boxes, box_ind,
+      { shape[2], shape[3] }, { name = name .. "/crop", dtype = dtype })
+  end
+  local new_height = math.max(1, math.floor(shape[2] * factor))
+  local new_width = math.max(1, math.floor(shape[3] * factor))
+  local resized = Image.bilinear_resize(graph, input, new_height, new_width,
+    name .. "/resize", { dtype = dtype })
+  local offset_height = math.floor((shape[2] - new_height) / 2)
+  local offset_width = math.floor((shape[3] - new_width) / 2)
+  return Image.pad_to_bounding_box(graph, resized, offset_height, offset_width,
+    shape[2], shape[3], { name = name .. "/pad", dtype = dtype,
+      input_shape = { shape[1], new_height, new_width, shape[4] } })
+end
+
+Image.Zoom = Image.zoom
+
+function Image.zoom_to_fit(graph, input, height, width, options)
+  options = options or {}
+  return Image.resize_with_pad(graph, input, height, width,
+    { name = options.name or "zoom_to_fit", dtype = options.dtype,
+      input_shape = options.input_shape })
+end
+
+Image.ZoomToFit = Image.zoom_to_fit
+
+function Image.pad_to_square(graph, input, options)
+  options = options or {}
+  local name = options.name or "pad_to_square"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  local size = math.max(shape[2], shape[3])
+  return Image.resize_with_pad(graph, input, size, size, { name = name,
+    dtype = options.dtype, input_shape = shape })
+end
+
+Image.PadToSquare = Image.pad_to_square
+
+function Image.center_crop_to_size(graph, input, height, width, options)
+  options = options or {}
+  local name = options.name or "center_crop_to_size"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  if type(height) ~= "number" or type(width) ~= "number" or height < 1 or
+      width < 1 or height > shape[2] or width > shape[3] then
+    error(name .. " crop size must fit inside the image", 3)
+  end
+  local offset_height = math.floor((shape[2] - height) / 2)
+  local offset_width = math.floor((shape[3] - width) / 2)
+  return Image.crop_to_bounding_box(graph, input, offset_height, offset_width,
+    height, width, { name = name, input_shape = shape, dtype = options.dtype })
+end
+
+Image.CenterCropToSize = Image.center_crop_to_size
+
+function Image.crop_to_size(graph, input, height, width, options)
+  options = options or {}
+  local name = options.name or "crop_to_size"
+  local shape = options.input_shape or input.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  return Image.crop_to_bounding_box(graph, input, options.offset_height or 0,
+    options.offset_width or 0, height, width, { name = name,
+      input_shape = shape, dtype = options.dtype })
+end
+
+Image.CropToSize = Image.crop_to_size
+
 return Image

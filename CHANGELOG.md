@@ -143,7 +143,8 @@
 - Jaccard, focal Tversky, sensitivity/specificity, and balanced BCE losses;
 - token/sequence/masked/balanced/top-k token accuracy metrics;
 - cross-entropy/perplexity/bits-per-token and label-smoothed losses;
-- 515 graph-mode tests.
+- zoom, fit, square-pad, and explicit crop helpers;
+- 520 graph-mode tests.
 
 ## 0.17.0
 

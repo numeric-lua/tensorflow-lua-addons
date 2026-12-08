@@ -8150,6 +8150,85 @@ test("sparse_label_smoothed_crossentropy accepts ids", function()
     tfa.losses.sparse_label_smoothed_crossentropy)
 end)
 
+test("zoom keeps image size for in and out factors", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { {
+    { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } },
+    { { 9 }, { 10 }, { 11 }, { 12 } },
+    { { 13 }, { 14 }, { 15 }, { 16 } },
+  } }, "zoom_input", "float32")
+  local zoomed_in = tfa.image.zoom(graph, input, 2,
+    { input_shape = { 1, 4, 4, 1 }, name = "zoom_in" })
+  local zoomed_out = tfa.image.zoom(graph, input, 0.5,
+    { input_shape = { 1, 4, 4, 1 }, name = "zoom_out" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { zoomed_in, zoomed_out })
+  assert_eq(table.concat(values[1]:shape(), ","), "1,4,4,1")
+  assert_eq(table.concat(values[2]:shape(), ","), "1,4,4,1")
+  assert_true(tfa.image.Zoom == tfa.image.zoom)
+  session:close()
+end)
+
+test("zoom_to_fit pads to target size", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } }, { { 9 }, { 10 }, { 11 }, { 12 } },
+    { { 13 }, { 14 }, { 15 }, { 16 } } } }, "zoom_fit_input", "float32")
+  local output = tfa.image.zoom_to_fit(graph, input, 3, 3,
+    { input_shape = { 1, 4, 4, 1 }, name = "zoom_fit" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 3)
+  assert_eq(#values[1][1], 3)
+  assert_true(tfa.image.ZoomToFit == tfa.image.zoom_to_fit)
+end)
+
+test("pad_to_square pads rectangular images", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { {
+    { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } },
+  } }, "square_input", "float32")
+  local output = tfa.image.pad_to_square(graph, input,
+    { input_shape = { 1, 2, 4, 1 }, name = "pad_square" })
+  local values = run(graph, {}, output)
+  assert_eq(#values[1], 4)
+  assert_eq(#values[1][1], 4)
+  assert_true(tfa.image.PadToSquare == tfa.image.pad_to_square)
+end)
+
+test("center_crop_to_size extracts the center", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { {
+    { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } },
+    { { 9 }, { 10 }, { 11 }, { 12 } },
+    { { 13 }, { 14 }, { 15 }, { 16 } },
+  } }, "center_crop_input", "float32")
+  local output = tfa.image.center_crop_to_size(graph, input, 2, 2,
+    { input_shape = { 1, 4, 4, 1 }, name = "center_crop_size" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 6, 1e-6, "center crop first")
+  near(values[1][2][2][1], 11, 1e-6, "center crop last")
+  assert_true(tfa.image.CenterCropToSize == tfa.image.center_crop_to_size)
+end)
+
+test("crop_to_size extracts from an offset", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { {
+    { { 1 }, { 2 }, { 3 }, { 4 } },
+    { { 5 }, { 6 }, { 7 }, { 8 } },
+    { { 9 }, { 10 }, { 11 }, { 12 } },
+    { { 13 }, { 14 }, { 15 }, { 16 } },
+  } }, "crop_size_input", "float32")
+  local output = tfa.image.crop_to_size(graph, input, 2, 2,
+    { input_shape = { 1, 4, 4, 1 }, name = "crop_size" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "crop size first")
+  near(values[1][2][2][1], 6, 1e-6, "crop size last")
+  assert_true(tfa.image.CropToSize == tfa.image.crop_to_size)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8825,6 +8904,14 @@ test("new parity options reject invalid values", function()
     graph, input, input, { input_shape = { 2, 2 }, smoothing = 1 })
   assert_true(not invalid_smoothing,
     "label_smoothed_crossentropy should reject smoothing >= 1")
+  local invalid_zoom = pcall(tfa.image.zoom, graph, input, 0,
+    { input_shape = { 1, 4, 4, 1 } })
+  assert_true(not invalid_zoom,
+    "zoom should reject non-positive factors")
+  local invalid_crop_size = pcall(tfa.image.center_crop_to_size, graph, input,
+    5, 5, { input_shape = { 1, 4, 4, 1 } })
+  assert_true(not invalid_crop_size,
+    "center_crop_to_size should reject oversized crops")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,
