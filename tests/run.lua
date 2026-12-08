@@ -8019,6 +8019,73 @@ test("balanced_crossentropy is near zero for confident masks", function()
     tfa.losses.balanced_crossentropy)
 end)
 
+test("token_accuracy measures argmax correctness", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "token_labels", "int32")
+  local logits = tf.constant(graph, { { 0.9, 0.1, 0 }, { 0.1, 0.8, 0.1 },
+    { 0.1, 0.7, 0.2 } }, "token_logits", "float32")
+  local output = tfa.metrics.token_accuracy(graph, labels, logits,
+    { input_shape = { 3, 3 }, name = "token_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 2 / 3, 1e-6, "token accuracy")
+  assert_true(tfa.metrics.TokenAccuracy == tfa.metrics.token_accuracy)
+end)
+
+test("sequence_accuracy requires all tokens correct", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 0, 1, 2 } }, "sequence_labels",
+    "int32")
+  local logits = tf.constant(graph, { { { 0.9, 0.1, 0 }, { 0.1, 0.8, 0.1 },
+    { 0.1, 0.7, 0.2 } } }, "sequence_logits", "float32")
+  local output = tfa.metrics.sequence_accuracy(graph, labels, logits,
+    { input_shape = { 1, 3, 3 }, name = "sequence_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "sequence accuracy")
+  assert_true(tfa.metrics.SequenceAccuracy ==
+    tfa.metrics.sequence_accuracy)
+end)
+
+test("masked_token_accuracy ignores masked tokens", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "masked_labels", "int32")
+  local logits = tf.constant(graph, { { 0.9, 0.1, 0 }, { 0.1, 0.8, 0.1 },
+    { 0.1, 0.7, 0.2 } }, "masked_logits", "float32")
+  local mask = tf.constant(graph, { true, false, true }, "token_mask", "bool")
+  local output = tfa.metrics.masked_token_accuracy(graph, labels, logits, mask,
+    { input_shape = { 3, 3 }, name = "masked_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "masked token accuracy")
+  assert_true(tfa.metrics.MaskedTokenAccuracy ==
+    tfa.metrics.masked_token_accuracy)
+end)
+
+test("balanced_token_accuracy averages class recalls", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "balanced_token_labels",
+    "int32")
+  local logits = tf.constant(graph, { { 0.9, 0.1, 0 }, { 0.1, 0.8, 0.1 },
+    { 0.1, 0.7, 0.2 } }, "balanced_token_logits", "float32")
+  local output = tfa.metrics.balanced_token_accuracy(graph, labels, logits,
+    { input_shape = { 3, 3 }, num_classes = 3, name = "balanced_token" })
+  local value = run(graph, {}, output)
+  near(value, 2 / 3, 1e-6, "balanced token accuracy")
+  assert_true(tfa.metrics.BalancedTokenAccuracy ==
+    tfa.metrics.balanced_token_accuracy)
+end)
+
+test("top_k_token_accuracy accepts hits in top k", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "top_k_labels", "int32")
+  local logits = tf.constant(graph, { { 0.9, 0.1, 0 }, { 0.1, 0.8, 0.1 },
+    { 0.1, 0.7, 0.2 } }, "top_k_logits", "float32")
+  local output = tfa.metrics.top_k_token_accuracy(graph, labels, logits, 2,
+    { input_shape = { 3, 3 }, name = "top_k_token" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "top-k token accuracy")
+  assert_true(tfa.metrics.TopKTokenAccuracy ==
+    tfa.metrics.top_k_token_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8687,6 +8754,9 @@ test("new parity options reject invalid values", function()
     input, input, { weights = { 1 } })
   assert_true(not invalid_balanced,
     "balanced_crossentropy should require two class weights")
+  local invalid_token = pcall(tfa.metrics.token_accuracy, graph, input, input)
+  assert_true(not invalid_token,
+    "token_accuracy should require an input_shape")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

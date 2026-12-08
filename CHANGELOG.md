@@ -141,7 +141,8 @@
 - IoU, Alpha-IoU, DIoU, CIoU, and EIoU bounding-box losses;
 - pixel/mean accuracy, mean dice, frequency-weighted IoU, and specificity metrics;
 - Jaccard, focal Tversky, sensitivity/specificity, and balanced BCE losses;
-- 505 graph-mode tests.
+- token/sequence/masked/balanced/top-k token accuracy metrics;
+- 510 graph-mode tests.
 
 ## 0.17.0
 

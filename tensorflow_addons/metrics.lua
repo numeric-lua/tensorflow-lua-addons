@@ -2571,4 +2571,130 @@ end
 
 Metrics.MeanSpecificity = Metrics.mean_specificity
 
+local function token_values(graph, labels, predictions, options, name)
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or (#shape ~= 2 and #shape ~= 3) then
+    error(name .. " requires a rank-2 or rank-3 input_shape", 3)
+  end
+  local classes = shape[#shape]
+  local logits = tf.reshape(graph, predictions, { -1, classes },
+    name .. "/logits", predictions.dtype or "float32")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  return logits, targets, shape, classes
+end
+
+function Metrics.token_accuracy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "token_accuracy"
+  local logits, targets = token_values(graph, labels, predictions, options,
+    name)
+  local predicted = tf.argmax(graph, logits, 1, name .. "/predicted",
+    "float32", "int32")
+  local correct = tf.cast(graph, tf.equal(graph, predicted, targets,
+    name .. "/correct", "int32"), "bool", "float32", name .. "/correct_float")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.TokenAccuracy = Metrics.token_accuracy
+
+function Metrics.sequence_accuracy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "sequence_accuracy"
+  local logits, targets, shape = token_values(graph, labels, predictions,
+    options, name)
+  if #shape ~= 3 then
+    error(name .. " requires a rank-3 input_shape", 3)
+  end
+  local predicted = tf.argmax(graph, logits, 1, name .. "/predicted",
+    "float32", "int32")
+  local correct = tf.cast(graph, tf.equal(graph, predicted, targets,
+    name .. "/correct", "int32"), "bool", "float32", name .. "/correct_float")
+  correct = tf.reshape(graph, correct, { shape[1], shape[2] },
+    name .. "/correct_steps", "float32")
+  local per_sequence = tf.reduce_min(graph, correct, { 1 },
+    name .. "/per_sequence", "float32", false)
+  return tf.reduce_mean(graph, per_sequence, { 0 }, name, "float32", false)
+end
+
+Metrics.SequenceAccuracy = Metrics.sequence_accuracy
+
+function Metrics.masked_token_accuracy(graph, labels, predictions, mask, options)
+  options = options or {}
+  local name = options.name or "masked_token_accuracy"
+  local logits, targets = token_values(graph, labels, predictions, options,
+    name)
+  local mask_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, mask,
+    mask.dtype or "bool", "bool", name .. "/mask_bool"), name .. "/mask",
+    "bool"), "bool", "float32", name .. "/mask_float")
+  local predicted = tf.argmax(graph, logits, 1, name .. "/predicted",
+    "float32", "int32")
+  local correct = tf.cast(graph, tf.equal(graph, predicted, targets,
+    name .. "/correct", "int32"), "bool", "float32", name .. "/correct_float")
+  local numerator = tf.reduce_sum(graph, tf.mul(graph, correct, mask_values,
+    name .. "/correct_masked", "float32"), { 0 }, name .. "/numerator",
+    "float32", false)
+  local denominator = tf.reduce_sum(graph, mask_values, { 0 },
+    name .. "/denominator", "float32", false)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.MaskedTokenAccuracy = Metrics.masked_token_accuracy
+
+function Metrics.balanced_token_accuracy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "balanced_token_accuracy"
+  local classes = options.num_classes
+  if type(classes) ~= "number" or classes % 1 ~= 0 or classes < 1 then
+    error(name .. " requires a positive num_classes", 3)
+  end
+  local logits, targets = token_values(graph, labels, predictions, options,
+    name)
+  local predicted = tf.argmax(graph, logits, 1, name .. "/predicted",
+    "float32", "int32")
+  local recalls = {}
+  for index = 1, classes do
+    local target_mask = tf.cast(graph, tf.equal(graph, targets,
+      tf.constant(graph, index - 1, name .. "/class_" .. index, "int32"),
+      name .. "/target_mask_" .. index, "int32"), "bool", "float32",
+      name .. "/target_float_" .. index)
+    local predicted_mask = tf.cast(graph, tf.equal(graph, predicted,
+      tf.constant(graph, index - 1, name .. "/predicted_class_" .. index,
+        "int32"), name .. "/predicted_mask_" .. index, "int32"), "bool",
+      "float32", name .. "/predicted_float_" .. index)
+    local correct = tf.reduce_sum(graph, tf.mul(graph, target_mask,
+      predicted_mask, name .. "/correct_product_" .. index, "float32"), { 0 },
+      name .. "/correct_" .. index, "float32", false)
+    local actual = tf.reduce_sum(graph, target_mask, { 0 },
+      name .. "/actual_" .. index, "float32", false)
+    actual = tf.maximum(graph, actual, tf.constant(graph, 1e-12,
+      name .. "/epsilon_" .. index, "float32"), name .. "/safe_actual_" .. index,
+      "float32")
+    recalls[index] = tf.div(graph, correct, actual,
+      name .. "/recall_" .. index, "float32")
+  end
+  local per_class = tf.stack(graph, recalls, 0, name .. "/per_class",
+    "float32")
+  return tf.reduce_mean(graph, per_class, { 0 }, name, "float32", false)
+end
+
+Metrics.BalancedTokenAccuracy = Metrics.balanced_token_accuracy
+
+function Metrics.top_k_token_accuracy(graph, labels, predictions, k, options)
+  options = options or {}
+  local name = options.name or "top_k_token_accuracy"
+  local logits, targets = token_values(graph, labels, predictions, options,
+    name)
+  local correct = tf.in_top_k(graph, logits, targets, k,
+    name .. "/in_top_k", "int32")
+  local values = tf.cast(graph, correct, "bool", "float32",
+    name .. "/correct_float")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.TopKTokenAccuracy = Metrics.top_k_token_accuracy
+
 return Metrics
