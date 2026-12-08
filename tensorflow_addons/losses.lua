@@ -2078,4 +2078,141 @@ end
 Losses.SparseLabelSmoothedCrossentropy =
   Losses.sparse_label_smoothed_crossentropy
 
+local function robust_values(graph, labels, predictions, name, dtype)
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  return tf.sub(graph, labels, predictions, name .. "/residual", dtype)
+end
+
+local function robust_scale(options, name)
+  local scale = options.c or options.scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error(name .. " scale must be positive", 3)
+  end
+  return scale
+end
+
+local function cosine(graph, input, name, dtype)
+  local desc = graph:new_operation("Cos", name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  return desc:finish()
+end
+
+function Losses.tukey_biweight(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "tukey_biweight"
+  local dtype = options.dtype or "float32"
+  local scale = robust_scale(options, name)
+  local residual = robust_values(graph, labels, predictions, name, dtype)
+  local ratio = tf.div(graph, residual, tf.constant(graph, scale,
+    name .. "/scale", dtype), name .. "/ratio", dtype)
+  local squared = tf.square(graph, ratio, name .. "/squared", dtype)
+  local inside = tf.mul(graph, tf.constant(graph, scale * scale / 6,
+    name .. "/scale_factor", dtype), tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), tf.pow(graph, tf.sub(graph, tf.constant(graph, 1,
+      name .. "/one_cube", dtype), squared, name .. "/one_minus_squared",
+    dtype), tf.constant(graph, 3, name .. "/three", dtype),
+    name .. "/cube", dtype), name .. "/inside", dtype), name .. "/products",
+    dtype)
+  local outside = tf.constant(graph, scale * scale / 6,
+    name .. "/outside", dtype)
+  local condition = tf.less_equal(graph, tf.abs(graph, residual,
+    name .. "/absolute", dtype), tf.constant(graph, scale,
+    name .. "/threshold", dtype), name .. "/within", dtype)
+  local values = tf.where(graph, condition, inside, outside,
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.TukeyBiweight = Losses.tukey_biweight
+
+function Losses.andrews_wave(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "andrews_wave"
+  local dtype = options.dtype or "float32"
+  local scale = robust_scale(options, name)
+  local residual = robust_values(graph, labels, predictions, name, dtype)
+  local threshold = scale * math.pi
+  local angle = tf.div(graph, tf.mul(graph, residual, tf.constant(graph,
+    math.pi, name .. "/pi", dtype), name .. "/pi_residual", dtype),
+    tf.constant(graph, scale, name .. "/scale", dtype), name .. "/angle", dtype)
+  local inside = tf.mul(graph, tf.constant(graph, scale * scale /
+    (math.pi * math.pi), name .. "/scale_factor", dtype), tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one", dtype), cosine(graph, angle,
+      name .. "/cosine", dtype), name .. "/inside", dtype),
+    name .. "/products", dtype)
+  local outside = tf.constant(graph, 2 * scale * scale / (math.pi * math.pi),
+    name .. "/outside", dtype)
+  local condition = tf.less_equal(graph, tf.abs(graph, residual,
+    name .. "/absolute", dtype), tf.constant(graph, threshold,
+    name .. "/threshold", dtype), name .. "/within", dtype)
+  local values = tf.where(graph, condition, inside, outside,
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.AndrewsWave = Losses.andrews_wave
+
+function Losses.fair(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "fair"
+  local dtype = options.dtype or "float32"
+  local scale = robust_scale(options, name)
+  local residual = robust_values(graph, labels, predictions, name, dtype)
+  local ratio = tf.div(graph, tf.abs(graph, residual, name .. "/absolute",
+    dtype), tf.constant(graph, scale, name .. "/scale", dtype),
+    name .. "/ratio", dtype)
+  local values = tf.mul(graph, tf.constant(graph, scale * scale,
+    name .. "/scale_squared", dtype), tf.sub(graph, ratio, tf.log(graph,
+    tf.add(graph, tf.constant(graph, 1, name .. "/one", dtype), ratio,
+      name .. "/log_argument", dtype), name .. "/log", dtype),
+    name .. "/values", dtype), name .. "/scaled", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Fair = Losses.fair
+
+function Losses.cauchy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "cauchy_loss"
+  local dtype = options.dtype or "float32"
+  local scale = robust_scale(options, name)
+  local residual = robust_values(graph, labels, predictions, name, dtype)
+  local ratio = tf.div(graph, residual, tf.constant(graph, scale,
+    name .. "/scale", dtype), name .. "/ratio", dtype)
+  local values = tf.mul(graph, tf.constant(graph, scale * scale / 2,
+    name .. "/scale_factor", dtype), tf.log(graph, tf.add(graph,
+    tf.constant(graph, 1, name .. "/one", dtype), tf.square(graph, ratio,
+      name .. "/squared", dtype), name .. "/log_argument", dtype),
+    name .. "/log", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Cauchy = Losses.cauchy
+
+function Losses.geman_mcclure(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "geman_mcclure"
+  local dtype = options.dtype or "float32"
+  local scale = robust_scale(options, name)
+  local residual = robust_values(graph, labels, predictions, name, dtype)
+  local squared = tf.square(graph, residual, name .. "/squared", dtype)
+  local numerator = tf.mul(graph, tf.constant(graph, scale * scale / 2,
+    name .. "/scale_factor", dtype), squared, name .. "/numerator", dtype)
+  local denominator = tf.add(graph, squared, tf.constant(graph, scale * scale,
+    name .. "/scale_squared", dtype), name .. "/denominator", dtype)
+  local values = tf.div(graph, numerator, denominator, name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.GemanMcClure = Losses.geman_mcclure
+
 return Losses

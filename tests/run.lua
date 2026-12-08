@@ -8229,6 +8229,68 @@ test("crop_to_size extracts from an offset", function()
   assert_true(tfa.image.CropToSize == tfa.image.crop_to_size)
 end)
 
+test("tukey_biweight is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "tukey_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 2, 3 }, "tukey_predictions",
+    "float32")
+  local output = tfa.losses.tukey_biweight(graph, labels, predictions,
+    { c = 1, name = "tukey" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Tukey biweight")
+  assert_true(tfa.losses.TukeyBiweight == tfa.losses.tukey_biweight)
+end)
+
+test("andrews_wave is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "andrews_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 2, 3 }, "andrews_predictions",
+    "float32")
+  local output = tfa.losses.andrews_wave(graph, labels, predictions,
+    { c = 1, name = "andrews" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Andrews wave")
+  assert_true(tfa.losses.AndrewsWave == tfa.losses.andrews_wave)
+end)
+
+test("fair loss is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "fair_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 2, 3 }, "fair_predictions",
+    "float32")
+  local output = tfa.losses.fair(graph, labels, predictions,
+    { c = 1, name = "fair" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Fair loss")
+  assert_true(tfa.losses.Fair == tfa.losses.fair)
+end)
+
+test("cauchy loss is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "robust_cauchy_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 2, 3 },
+    "robust_cauchy_predictions", "float32")
+  local output = tfa.losses.cauchy(graph, labels, predictions,
+    { c = 1, name = "cauchy" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Cauchy loss")
+  assert_true(tfa.losses.Cauchy == tfa.losses.cauchy)
+end)
+
+test("geman_mcclure is zero for perfect predictions", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "geman_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 2, 3 }, "geman_predictions",
+    "float32")
+  local output = tfa.losses.geman_mcclure(graph, labels, predictions,
+    { c = 1, name = "geman" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Geman-McClure")
+  assert_true(tfa.losses.GemanMcClure == tfa.losses.geman_mcclure)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8912,6 +8974,10 @@ test("new parity options reject invalid values", function()
     5, 5, { input_shape = { 1, 4, 4, 1 } })
   assert_true(not invalid_crop_size,
     "center_crop_to_size should reject oversized crops")
+  local invalid_tukey = pcall(tfa.losses.tukey_biweight, graph, input, input,
+    { c = 0 })
+  assert_true(not invalid_tukey,
+    "tukey_biweight should reject non-positive scale")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

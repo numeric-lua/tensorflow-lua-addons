@@ -144,7 +144,8 @@
 - token/sequence/masked/balanced/top-k token accuracy metrics;
 - cross-entropy/perplexity/bits-per-token and label-smoothed losses;
 - zoom, fit, square-pad, and explicit crop helpers;
-- 520 graph-mode tests.
+- Tukey, Andrews, Fair, Cauchy, and Geman-McClure robust losses;
+- 525 graph-mode tests.
 
 ## 0.17.0
 
