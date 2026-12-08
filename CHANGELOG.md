@@ -142,7 +142,8 @@
 - pixel/mean accuracy, mean dice, frequency-weighted IoU, and specificity metrics;
 - Jaccard, focal Tversky, sensitivity/specificity, and balanced BCE losses;
 - token/sequence/masked/balanced/top-k token accuracy metrics;
-- 510 graph-mode tests.
+- cross-entropy/perplexity/bits-per-token and label-smoothed losses;
+- 515 graph-mode tests.
 
 ## 0.17.0
 

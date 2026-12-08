@@ -8086,6 +8086,70 @@ test("top_k_token_accuracy accepts hits in top k", function()
     tfa.metrics.top_k_token_accuracy)
 end)
 
+test("cross_entropy measures sparse log loss", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "ce_labels", "int32")
+  local logits = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "ce_logits",
+    "float32")
+  local output = tfa.metrics.cross_entropy(graph, labels, logits,
+    { input_shape = { 2, 2 }, name = "cross_entropy" })
+  local value = run(graph, {}, output)
+  near(value, 0.126928, 1e-6, "cross entropy")
+  assert_true(tfa.metrics.CrossEntropy == tfa.metrics.cross_entropy)
+end)
+
+test("perplexity exponentiates cross entropy", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "ppl_labels", "int32")
+  local logits = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "ppl_logits",
+    "float32")
+  local output = tfa.metrics.perplexity(graph, labels, logits,
+    { input_shape = { 2, 2 }, name = "perplexity" })
+  local value = run(graph, {}, output)
+  near(value, 1.135335, 1e-6, "perplexity")
+  assert_true(tfa.metrics.Perplexity == tfa.metrics.perplexity)
+end)
+
+test("bits_per_token converts nats to bits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "bits_labels", "int32")
+  local logits = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "bits_logits",
+    "float32")
+  local output = tfa.metrics.bits_per_token(graph, labels, logits,
+    { input_shape = { 2, 2 }, name = "bits_per_token" })
+  local value = run(graph, {}, output)
+  near(value, 0.183118, 1e-6, "bits per token")
+  assert_true(tfa.metrics.BitsPerToken == tfa.metrics.bits_per_token)
+end)
+
+test("label_smoothed_crossentropy smooths targets", function()
+  local graph = tf.Graph.new()
+  local one_hot = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "smooth_labels",
+    "float32")
+  local logits = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "smooth_logits",
+    "float32")
+  local output = tfa.losses.label_smoothed_crossentropy(graph, one_hot, logits,
+    { input_shape = { 2, 2 }, smoothing = 0.1, name = "smooth_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.226928, 1e-6, "label smoothing")
+  assert_true(tfa.losses.LabelSmoothedCrossentropy ==
+    tfa.losses.label_smoothed_crossentropy)
+end)
+
+test("sparse_label_smoothed_crossentropy accepts ids", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "sparse_smooth_labels", "int32")
+  local logits = tf.constant(graph, { { 2, 0 }, { 0, 2 } },
+    "sparse_smooth_logits", "float32")
+  local output = tfa.losses.sparse_label_smoothed_crossentropy(graph, labels,
+    logits, { input_shape = { 2, 2 }, smoothing = 0.1,
+      name = "sparse_smooth_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.226928, 1e-6, "sparse label smoothing")
+  assert_true(tfa.losses.SparseLabelSmoothedCrossentropy ==
+    tfa.losses.sparse_label_smoothed_crossentropy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8757,6 +8821,10 @@ test("new parity options reject invalid values", function()
   local invalid_token = pcall(tfa.metrics.token_accuracy, graph, input, input)
   assert_true(not invalid_token,
     "token_accuracy should require an input_shape")
+  local invalid_smoothing = pcall(tfa.losses.label_smoothed_crossentropy,
+    graph, input, input, { input_shape = { 2, 2 }, smoothing = 1 })
+  assert_true(not invalid_smoothing,
+    "label_smoothed_crossentropy should reject smoothing >= 1")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

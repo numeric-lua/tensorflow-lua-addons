@@ -2697,4 +2697,68 @@ end
 
 Metrics.TopKTokenAccuracy = Metrics.top_k_token_accuracy
 
+local function sparse_cross_entropy_values(graph, labels, predictions, options,
+    name)
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  local batch = shape[1]
+  local logits = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/logits")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local log_probabilities = tf.nn.log_softmax(graph, logits,
+    name .. "/log_probabilities", "float32")
+  local batch_values = {}
+  for index = 1, batch do batch_values[index] = index - 1 end
+  local batch_indices = tf.expand_dims(graph, tf.constant(graph, batch_values,
+    name .. "/batch", "int32"), 1, name .. "/batch_expanded", "int32")
+  local indices = tf.concat(graph, { batch_indices, tf.expand_dims(graph,
+    targets, 1, name .. "/targets_expanded", "int32") }, 1,
+    name .. "/indices", "int32")
+  local selected = tf.gather_nd(graph, log_probabilities, indices,
+    name .. "/selected", "float32", "int32")
+  selected = tf.reshape(graph, selected, { batch }, name .. "/selected_flat",
+    "float32")
+  return tf.mul(graph, selected, tf.constant(graph, -1, name .. "/minus_one",
+    "float32"), name .. "/values", "float32")
+end
+
+function Metrics.cross_entropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "cross_entropy"
+  local values = sparse_cross_entropy_values(graph, labels, predictions,
+    options, name)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CrossEntropy = Metrics.cross_entropy
+
+function Metrics.perplexity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "perplexity"
+  local values = sparse_cross_entropy_values(graph, labels, predictions,
+    options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.exp(graph, mean, name, "float32")
+end
+
+Metrics.Perplexity = Metrics.perplexity
+
+function Metrics.bits_per_token(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "bits_per_token"
+  local values = sparse_cross_entropy_values(graph, labels, predictions,
+    options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.div(graph, mean, tf.constant(graph, math.log(2),
+    name .. "/log_two", "float32"), name, "float32")
+end
+
+Metrics.BitsPerToken = Metrics.bits_per_token
+
 return Metrics

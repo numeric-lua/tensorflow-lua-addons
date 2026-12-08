@@ -2022,4 +2022,60 @@ end
 
 Losses.BalancedCrossentropy = Losses.balanced_crossentropy
 
+function Losses.label_smoothed_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "label_smoothed_crossentropy"
+  local dtype = options.dtype or "float32"
+  local smoothing = options.smoothing or options.label_smoothing or 0.1
+  if type(smoothing) ~= "number" or smoothing < 0 or smoothing >= 1 then
+    error(name .. " smoothing must be in [0, 1)", 3)
+  end
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  local classes = shape[2]
+  local log_probabilities = tf.nn.log_softmax(graph, predictions,
+    name .. "/log_probabilities", dtype)
+  local uniform = tf.constant(graph, smoothing / classes,
+    name .. "/uniform", dtype)
+  local smoothed = tf.add(graph, tf.mul(graph, labels, tf.constant(graph,
+    1 - smoothing, name .. "/one_minus_smoothing", dtype),
+    name .. "/labels_scaled", dtype), uniform, name .. "/smoothed", dtype)
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, smoothed,
+    log_probabilities, name .. "/product", dtype), { 1 },
+    name .. "/sum", dtype, false), tf.constant(graph, -1,
+    name .. "/minus_one", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.LabelSmoothedCrossentropy = Losses.label_smoothed_crossentropy
+
+function Losses.sparse_label_smoothed_crossentropy(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "sparse_label_smoothed_crossentropy"
+  local dtype = options.dtype or "float32"
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  local targets = tf.cast(graph, labels, labels.dtype or "int32", "int32",
+    name .. "/targets")
+  local one_hot = tf.one_hot(graph, targets, shape[2],
+    { name = name .. "/one_hot", dtype = dtype })
+  return Losses.label_smoothed_crossentropy(graph, one_hot, predictions,
+    { input_shape = shape, smoothing = options.smoothing,
+      label_smoothing = options.label_smoothing, reduction = options.reduction,
+      name = name, dtype = dtype })
+end
+
+Losses.SparseLabelSmoothedCrossentropy =
+  Losses.sparse_label_smoothed_crossentropy
+
 return Losses
