@@ -2835,4 +2835,38 @@ end
 
 Metrics.CharacterErrorRate = Metrics.character_error_rate
 
+function Metrics.normalized_edit_distance(graph, hypothesis, truth, options)
+  options = options or {}
+  local name = options.name or "normalized_edit_distance"
+  local values, shape, truth_shape = edit_distance_values(graph, hypothesis,
+    truth, options, name)
+  local length = math.max(shape[2], truth_shape[2])
+  return tf.div(graph, values, tf.constant(graph, length,
+    name .. "/length", "float32"), name, "float32")
+end
+
+Metrics.NormalizedEditDistance = Metrics.normalized_edit_distance
+
+function Metrics.sequence_error_rate(graph, hypothesis, truth, options)
+  return Metrics.word_error_rate(graph, hypothesis, truth, options)
+end
+
+Metrics.SequenceErrorRate = Metrics.sequence_error_rate
+
+function Metrics.accuracy_at_edit_distance(graph, hypothesis, truth, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "accuracy_at_edit_distance"
+  if type(threshold) ~= "number" or threshold < 0 then
+    error(name .. " threshold must be non-negative", 3)
+  end
+  local values = Metrics.edit_distance(graph, hypothesis, truth, options)
+  local correct = tf.cast(graph, tf.less_equal(graph, values,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.AccuracyAtEditDistance = Metrics.accuracy_at_edit_distance
+
 return Metrics

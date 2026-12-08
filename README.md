@@ -758,8 +758,9 @@ calibration. `pixel_accuracy`, `mean_pixel_accuracy`, `mean_dice`,
 `balanced_token_accuracy`, and `top_k_token_accuracy` cover token
 classification. `cross_entropy`, `perplexity`, and `bits_per_token` cover
 language-model scoring. `edit_distance`, `word_error_rate`, and
-`character_error_rate` cover sequence errors. Their capitalized aliases are
-available.
+`character_error_rate` cover sequence errors. `normalized_edit_distance`,
+`sequence_error_rate`, and `accuracy_at_edit_distance` add normalized and
+thresholded sequence metrics. Their capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -1499,6 +1500,8 @@ It never imports Python or an external tqdm package.
 - `reverse_sequence`
 - `pad_sequences`
 - `ctc_greedy_decode`
+- `ctc_beam_search_decode`
+- `ctc_decode`
 
 The CRF helpers operate on static `[batch, time, tags]` inputs, integer tag
 paths, sequence lengths, and a `[tags, tags]` transition matrix.
@@ -1560,8 +1563,9 @@ calibration. `pixel_accuracy`, `mean_pixel_accuracy`, `mean_dice`,
 `balanced_token_accuracy`, and `top_k_token_accuracy` cover token
 classification. `cross_entropy`, `perplexity`, and `bits_per_token` cover
 language-model scoring. `edit_distance`, `word_error_rate`, and
-`character_error_rate` cover sequence errors. Their capitalized aliases are
-available.
+`character_error_rate` cover sequence errors. `normalized_edit_distance`,
+`sequence_error_rate`, and `accuracy_at_edit_distance` add normalized and
+thresholded sequence metrics. Their capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

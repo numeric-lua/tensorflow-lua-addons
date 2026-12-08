@@ -8360,6 +8360,83 @@ test("character_error_rate normalizes by max length", function()
     tfa.metrics.character_error_rate)
 end)
 
+test("ctc_beam_search_decode returns path scores", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 0.1, 0.8, 0.1 } },
+    { { 0.1, 0.1, 0.8 } }, { { 0.8, 0.1, 0.1 } } }, "beam_inputs",
+    "float32")
+  local lengths = tf.constant(graph, { 3 }, "beam_lengths", "int32")
+  local result = tfa.text.ctc_beam_search_decode(graph, inputs, lengths,
+    { beam_width = 2, top_paths = 2, name = "beam" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { result.log_probability, result.shape })
+  assert_true(values[1] ~= nil and values[2] ~= nil, "beam outputs")
+  assert_eq(result.top_paths, 2)
+  assert_true(tfa.text.CTCBeamSearchDecode ==
+    tfa.text.ctc_beam_search_decode)
+  session:close()
+end)
+
+test("ctc_decode dispatches greedy decoding", function()
+  local graph = tf.Graph.new()
+  local inputs = tf.constant(graph, { { { 0.1, 0.8, 0.1 } },
+    { { 0.1, 0.1, 0.8 } }, { { 0.8, 0.1, 0.1 } } }, "decode_inputs",
+    "float32")
+  local lengths = tf.constant(graph, { 3 }, "decode_lengths", "int32")
+  local result = tfa.text.ctc_decode(graph, inputs, lengths,
+    { method = "greedy", name = "decode" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { result.shape })
+  assert_true(values[1] ~= nil, "decoded shape")
+  assert_true(tfa.text.CTCDecode == tfa.text.ctc_decode)
+  session:close()
+end)
+
+test("normalized_edit_distance divides by max length", function()
+  local graph = tf.Graph.new()
+  local hypothesis = tf.constant(graph, { { 1, 2 } }, "ned_hypothesis",
+    "int32")
+  local truth = tf.constant(graph, { { 1, 3 } }, "ned_truth", "int32")
+  local output = tfa.metrics.normalized_edit_distance(graph, hypothesis, truth,
+    { input_shape = { 1, 2 }, truth_shape = { 1, 2 }, name = "ned" })
+  local values = run(graph, {}, output)
+  near(values[1], 0.5, 1e-6, "normalized edit distance")
+  assert_true(tfa.metrics.NormalizedEditDistance ==
+    tfa.metrics.normalized_edit_distance)
+end)
+
+test("sequence_error_rate aliases word error rate", function()
+  local graph = tf.Graph.new()
+  local hypothesis = tf.constant(graph, { { 1, 2 } }, "ser_hypothesis",
+    "int32")
+  local truth = tf.constant(graph, { { 1, 3 } }, "ser_truth", "int32")
+  local output = tfa.metrics.sequence_error_rate(graph, hypothesis, truth,
+    { input_shape = { 1, 2 }, truth_shape = { 1, 2 }, name = "ser" })
+  local values = run(graph, {}, output)
+  near(values[1], 0.5, 1e-6, "sequence error rate")
+  assert_true(tfa.metrics.SequenceErrorRate ==
+    tfa.metrics.sequence_error_rate)
+end)
+
+test("accuracy_at_edit_distance applies a threshold", function()
+  local graph = tf.Graph.new()
+  local hypothesis = tf.constant(graph, { { 1, 2 } }, "aed_hypothesis",
+    "int32")
+  local truth = tf.constant(graph, { { 1, 3 } }, "aed_truth", "int32")
+  local within = tfa.metrics.accuracy_at_edit_distance(graph, hypothesis,
+    truth, 1, { input_shape = { 1, 2 }, truth_shape = { 1, 2 }, name = "aed" })
+  local outside = tfa.metrics.accuracy_at_edit_distance(graph, hypothesis,
+    truth, 0, { input_shape = { 1, 2 }, truth_shape = { 1, 2 },
+      name = "aed_zero" })
+  local session = tf.Session.new(graph)
+  local values = session:run({}, { within, outside })
+  near(values[1]:totable(), 1, 1e-6, "within threshold")
+  near(values[2]:totable(), 0, 1e-6, "outside threshold")
+  assert_true(tfa.metrics.AccuracyAtEditDistance ==
+    tfa.metrics.accuracy_at_edit_distance)
+  session:close()
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -9051,6 +9128,10 @@ test("new parity options reject invalid values", function()
     input)
   assert_true(not invalid_edit_distance,
     "edit_distance should require static shapes")
+  local invalid_ctc_decode = pcall(tfa.text.ctc_decode, graph, input, input,
+    { method = "unknown" })
+  assert_true(not invalid_ctc_decode,
+    "ctc_decode should reject unsupported methods")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

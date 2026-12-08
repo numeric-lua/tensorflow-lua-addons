@@ -146,7 +146,8 @@
 - zoom, fit, square-pad, and explicit crop helpers;
 - Tukey, Andrews, Fair, Cauchy, and Geman-McClure robust losses;
 - CTC loss/greedy decoding plus edit-distance/error-rate metrics;
-- 530 graph-mode tests.
+- CTC beam search/decode dispatcher and normalized/thresholded sequence metrics;
+- 535 graph-mode tests.
 
 ## 0.17.0
 

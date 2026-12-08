@@ -366,4 +366,46 @@ end
 
 Text.CTCGreedyDecode = Text.ctc_greedy_decode
 
+function Text.ctc_beam_search_decode(graph, inputs, sequence_length, options)
+  options = options or {}
+  local name = options.name or "ctc_beam_search_decode"
+  local beam_width = options.beam_width or 100
+  local top_paths = options.top_paths or 1
+  local desc = graph:new_operation("CTCBeamSearchDecoder", name)
+  desc:add_input(inputs)
+  desc:add_input(sequence_length)
+  desc:set_int("beam_width", beam_width)
+  desc:set_int("top_paths", top_paths)
+  desc:set_bool("merge_repeated", options.merge_repeated ~= false)
+  local result = desc:finish()
+  return {
+    indices = { oper = result.oper, index = 0, name = name .. ":0",
+      dtype = "int64" },
+    values = { oper = result.oper, index = 1, name = name .. ":1",
+      dtype = "int64" },
+    shape = { oper = result.oper, index = 2, name = name .. ":2",
+      dtype = "int64" },
+    log_probability = { oper = result.oper, index = 3, name = name .. ":3",
+      dtype = "float32" },
+    beam_width = beam_width,
+    top_paths = top_paths,
+  }
+end
+
+Text.CTCBeamSearchDecode = Text.ctc_beam_search_decode
+
+function Text.ctc_decode(graph, inputs, sequence_length, options)
+  options = options or {}
+  local method = options.method or "greedy"
+  if method == "greedy" then
+    return Text.ctc_greedy_decode(graph, inputs, sequence_length, options)
+  elseif method == "beam" or method == "beam_search" then
+    return Text.ctc_beam_search_decode(graph, inputs, sequence_length, options)
+  end
+  error((options.name or "ctc_decode") .. " unsupported method " ..
+    tostring(method), 3)
+end
+
+Text.CTCDecode = Text.ctc_decode
+
 return Text
