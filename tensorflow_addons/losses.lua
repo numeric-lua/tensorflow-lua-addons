@@ -1882,4 +1882,144 @@ end
 
 Losses.EIOU = Losses.eiou
 
+local function mask_values(graph, labels, predictions, name, dtype)
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local intersection = Ops.sum_all(graph, tf.mul(graph, labels, predictions,
+    name .. "/intersection_product", dtype), name .. "/intersection", dtype)
+  local label_sum = Ops.sum_all(graph, labels, name .. "/label_sum", dtype)
+  local prediction_sum = Ops.sum_all(graph, predictions,
+    name .. "/prediction_sum", dtype)
+  local false_positive = Ops.sum_all(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_fp", dtype), labels,
+    name .. "/label_negative", dtype), predictions,
+    name .. "/false_positive_product", dtype), name .. "/false_positive",
+    dtype)
+  local false_negative = Ops.sum_all(graph, tf.mul(graph, labels, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_fn", dtype), predictions,
+    name .. "/prediction_negative", dtype), name .. "/false_negative_product",
+    dtype), name .. "/false_negative", dtype)
+  local true_negative = Ops.sum_all(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_tn", dtype), labels,
+    name .. "/label_negative_tn", dtype), tf.sub(graph, tf.constant(graph, 1,
+      name .. "/one_tn_prediction", dtype), predictions,
+    name .. "/prediction_negative_tn", dtype), name .. "/true_negative_product",
+    dtype), name .. "/true_negative", dtype)
+  return { intersection = intersection, label_sum = label_sum,
+    prediction_sum = prediction_sum, false_positive = false_positive,
+    false_negative = false_negative, true_negative = true_negative }
+end
+
+function Losses.jaccard(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "jaccard_loss"
+  local dtype = options.dtype or "float32"
+  local parts = mask_values(graph, labels, predictions, name, dtype)
+  local union = tf.sub(graph, tf.add(graph, parts.label_sum,
+    parts.prediction_sum, name .. "/sum", dtype), parts.intersection,
+    name .. "/union", dtype)
+  union = tf.maximum(graph, union, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_union", dtype)
+  local intersection = tf.maximum(graph, parts.intersection,
+    tf.constant(graph, 0, name .. "/zero", dtype), name .. "/safe_intersection",
+    dtype)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    tf.div(graph, intersection, union, name .. "/iou", dtype), name,
+    dtype)
+end
+
+Losses.Jaccard = Losses.jaccard
+
+function Losses.focal_tversky(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "focal_tversky"
+  local dtype = options.dtype or "float32"
+  local alpha = options.alpha or 0.7
+  local beta = options.beta or 0.3
+  local gamma = options.gamma or 0.75
+  local parts = mask_values(graph, labels, predictions, name, dtype)
+  local numerator = tf.add(graph, parts.intersection, tf.constant(graph,
+    1e-7, name .. "/numerator_epsilon", dtype), name .. "/numerator", dtype)
+  local denominator = tf.add(graph, numerator, tf.add(graph, tf.mul(graph,
+    tf.constant(graph, alpha, name .. "/alpha", dtype), parts.false_positive,
+    name .. "/alpha_fp", dtype), tf.mul(graph, tf.constant(graph, beta,
+      name .. "/beta", dtype), parts.false_negative, name .. "/beta_fn", dtype),
+    name .. "/denominator_errors", dtype), name .. "/denominator", dtype)
+  local score = tf.div(graph, numerator, denominator, name .. "/score", dtype)
+  local one_minus = tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    score, name .. "/one_minus", dtype)
+  return tf.pow(graph, one_minus, tf.constant(graph, gamma, name .. "/gamma",
+    dtype), name, dtype)
+end
+
+Losses.FocalTversky = Losses.focal_tversky
+
+function Losses.sensitivity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "sensitivity_loss"
+  local dtype = options.dtype or "float32"
+  local parts = mask_values(graph, labels, predictions, name, dtype)
+  local actual = tf.add(graph, parts.intersection, parts.false_negative,
+    name .. "/actual", dtype)
+  actual = tf.maximum(graph, actual, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_actual", dtype)
+  local recall = tf.div(graph, parts.intersection, actual, name .. "/recall",
+    dtype)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype), recall,
+    name, dtype)
+end
+
+Losses.Sensitivity = Losses.sensitivity
+
+function Losses.specificity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "specificity_loss"
+  local dtype = options.dtype or "float32"
+  local parts = mask_values(graph, labels, predictions, name, dtype)
+  local negative = tf.add(graph, parts.true_negative, parts.false_positive,
+    name .. "/negative", dtype)
+  negative = tf.maximum(graph, negative, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_negative", dtype)
+  local specificity = tf.div(graph, parts.true_negative, negative,
+    name .. "/specificity", dtype)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", dtype),
+    specificity, name, dtype)
+end
+
+Losses.Specificity = Losses.specificity
+
+function Losses.balanced_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "balanced_crossentropy"
+  local dtype = options.dtype or "float32"
+  local weights = options.weights or { 1, 1 }
+  if type(weights) ~= "table" or #weights ~= 2 then
+    error(name .. " weights must be {negative, positive}", 3)
+  end
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.clip_by_value(graph, predictions, 1e-7, 1 - 1e-7,
+    name .. "/clipped", dtype)
+  local positive = tf.mul(graph, tf.mul(graph, labels, tf.constant(graph,
+    weights[2], name .. "/positive_weight", dtype), name .. "/positive_weighted",
+    dtype), tf.log(graph, predictions, name .. "/positive_log", dtype),
+    name .. "/positive", dtype)
+  local negative = tf.mul(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one", dtype), labels,
+    name .. "/negative_labels", dtype), tf.constant(graph, weights[1],
+    name .. "/negative_weight", dtype), name .. "/negative_weighted", dtype),
+    tf.log(graph, tf.sub(graph, tf.constant(graph, 1, name .. "/one_log", dtype),
+      predictions, name .. "/negative_probability", dtype),
+    name .. "/negative_log", dtype), name .. "/negative", dtype)
+  local values = tf.mul(graph, tf.add(graph, positive, negative,
+    name .. "/combined", dtype), tf.constant(graph, -1, name .. "/minus_one",
+    dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.BalancedCrossentropy = Losses.balanced_crossentropy
+
 return Losses

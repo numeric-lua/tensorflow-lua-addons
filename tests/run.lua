@@ -7953,6 +7953,72 @@ test("mean_specificity averages class specificities", function()
   assert_true(tfa.metrics.MeanSpecificity == tfa.metrics.mean_specificity)
 end)
 
+test("jaccard loss is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 0, 1, 0 }, "jaccard_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 0, 1, 0 },
+    "jaccard_predictions", "float32")
+  local output = tfa.losses.jaccard(graph, labels, predictions,
+    { name = "jaccard" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Jaccard loss")
+  assert_true(tfa.losses.Jaccard == tfa.losses.jaccard)
+end)
+
+test("focal_tversky is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 0, 1, 0 }, "tversky_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 0, 1, 0 },
+    "tversky_predictions", "float32")
+  local output = tfa.losses.focal_tversky(graph, labels, predictions,
+    { name = "focal_tversky" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Focal Tversky loss")
+  assert_true(tfa.losses.FocalTversky == tfa.losses.focal_tversky)
+end)
+
+test("sensitivity loss is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 0, 1, 0 }, "sensitivity_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 0, 1, 0 },
+    "sensitivity_predictions", "float32")
+  local output = tfa.losses.sensitivity(graph, labels, predictions,
+    { name = "sensitivity" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Sensitivity loss")
+  assert_true(tfa.losses.Sensitivity == tfa.losses.sensitivity)
+end)
+
+test("specificity loss is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 0, 1, 0 }, "specificity_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 0, 1, 0 },
+    "specificity_predictions", "float32")
+  local output = tfa.losses.specificity(graph, labels, predictions,
+    { name = "specificity" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Specificity loss")
+  assert_true(tfa.losses.Specificity == tfa.losses.specificity)
+end)
+
+test("balanced_crossentropy is near zero for confident masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 0, 1, 0 }, "balanced_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 0, 1, 0 },
+    "balanced_predictions", "float32")
+  local output = tfa.losses.balanced_crossentropy(graph, labels, predictions,
+    { weights = { 1, 2 }, name = "balanced" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Balanced crossentropy")
+  assert_true(tfa.losses.BalancedCrossentropy ==
+    tfa.losses.balanced_crossentropy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
@@ -8617,6 +8683,10 @@ test("new parity options reject invalid values", function()
     input, input, { num_classes = 0 })
   assert_true(not invalid_pixel_accuracy,
     "pixel_accuracy should reject non-positive class counts")
+  local invalid_balanced = pcall(tfa.losses.balanced_crossentropy, graph,
+    input, input, { weights = { 1 } })
+  assert_true(not invalid_balanced,
+    "balanced_crossentropy should require two class weights")
   local invalid_crf = pcall(tfa.text.crf_unary_score, graph, input, input,
     input)
   assert_true(not invalid_crf,

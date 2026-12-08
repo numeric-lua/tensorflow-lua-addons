@@ -497,6 +497,11 @@ normalizes rank-2 rows to unit length. `min_norm` scales rows up to a minimum,
 - `diou`
 - `ciou`
 - `eiou`
+- `jaccard`
+- `focal_tversky`
+- `sensitivity`
+- `specificity`
+- `balanced_crossentropy`
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, and `mean_squared_logarithmic_error` provide
@@ -520,7 +525,9 @@ to class-balanced focal loss. `gaussian_nll`, `laplace_nll`, and `cauchy_nll`
 score probabilistic regression; `tweedie` and `gamma` provide deviance losses.
 `charbonnier`, `ssim`, `psnr`, `total_variation`, and `gradient_difference`
 provide image reconstruction and regularization losses. `iou`, `alpha_iou`,
-`diou`, `ciou`, and `eiou` add bounding-box regression variants.
+`diou`, `ciou`, and `eiou` add bounding-box regression variants. `jaccard`,
+`focal_tversky`, `sensitivity`, `specificity`, and `balanced_crossentropy`
+cover binary segmentation masks.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 
@@ -1482,7 +1489,7 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 | Regularizers | `l1`, `l2`, `l1_l2`, `orthogonal`, `total_variation`, `elastic_net`, `group_lasso`, `unit_norm_penalty`, `max_norm_penalty`, `smoothness` | further weight penalties |
 | Initializers | `zeros`, `ones`, `constant`, `random_normal`, `truncated_normal`, `glorot_uniform`, `glorot_normal`, `he_uniform`, `he_normal`, `lecun_uniform`, `lecun_normal`, `random_uniform`, `identity`, `orthogonal`, `variance_scaling` | further initializer distributions |
 | Constraints | `max_norm`, `unit_norm`, `non_neg`, `min_max_norm`, `radial`, `min_norm`, `max_abs`, `non_pos`, `clip`, `project_l2_ball` | further weight constraints |
-| Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy`, `gaussian_nll`, `laplace_nll`, `cauchy_nll`, `tweedie`, `gamma`, `charbonnier`, `ssim`, `psnr`, `total_variation`, `gradient_difference`, `iou`, `alpha_iou`, `diou`, `ciou`, `eiou` | hard triplet and further specialized losses |
+| Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy`, `gaussian_nll`, `laplace_nll`, `cauchy_nll`, `tweedie`, `gamma`, `charbonnier`, `ssim`, `psnr`, `total_variation`, `gradient_difference`, `iou`, `alpha_iou`, `diou`, `ciou`, `eiou`, `jaccard`, `focal_tversky`, `sensitivity`, `specificity`, `balanced_crossentropy` | hard triplet and further specialized losses |
 | Metrics | `true_positives`, `true_negatives`, `false_positives`, and `false_negatives`
 return binary confusion counts using `options.threshold` or `options.class_id`;
 `specificity` returns the true-negative rate. `true_positive_rate`,
