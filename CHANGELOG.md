@@ -152,7 +152,8 @@
 - exponential/cosine/polynomial/inverse-time/piecewise learning-rate schedules;
 - learning-rate, plateau, warmup, cosine, and CSV TensorBoard callbacks;
 - forecast bias/Theil U/Durbin-Watson/lag autocorrelation/tracking-signal metrics;
-- 560 graph-mode tests.
+- distillation, soft-target, feature, attention, and relational losses;
+- 565 graph-mode tests.
 
 ## 0.17.0
 

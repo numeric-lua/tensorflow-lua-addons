@@ -8733,6 +8733,75 @@ test("tracking_signal sums residuals over mae", function()
   assert_true(tfa.metrics.TrackingSignal == tfa.metrics.tracking_signal)
 end)
 
+test("distillation is zero for matching logits", function()
+  local graph = tf.Graph.new()
+  local teacher = tf.constant(graph, { { 2, 0 }, { 0, 2 } },
+    "distill_teacher", "float32")
+  local student = tf.constant(graph, { { 2, 0 }, { 0, 2 } },
+    "distill_student", "float32")
+  local output = tfa.losses.distillation(graph, teacher, student,
+    { temperature = 2, name = "distillation" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "distillation")
+  assert_true(tfa.losses.Distillation == tfa.losses.distillation)
+end)
+
+test("soft_target_crossentropy scores soft labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "soft_labels",
+    "float32")
+  local logits = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "soft_logits",
+    "float32")
+  local output = tfa.losses.soft_target_crossentropy(graph, labels, logits,
+    { name = "soft_target" })
+  local value = run(graph, {}, output)
+  near(value, 0.126928, 1e-6, "soft target crossentropy")
+  assert_true(tfa.losses.SoftTargetCrossentropy ==
+    tfa.losses.soft_target_crossentropy)
+end)
+
+test("feature_distillation is zero for equal features", function()
+  local graph = tf.Graph.new()
+  local teacher = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "feature_teacher", "float32")
+  local student = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "feature_student", "float32")
+  local output = tfa.losses.feature_distillation(graph, teacher, student,
+    { name = "feature_distillation" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "feature distillation")
+  assert_true(tfa.losses.FeatureDistillation ==
+    tfa.losses.feature_distillation)
+end)
+
+test("attention_transfer is zero for equal maps", function()
+  local graph = tf.Graph.new()
+  local teacher = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "attention_teacher", "float32")
+  local student = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "attention_student", "float32")
+  local output = tfa.losses.attention_transfer(graph, teacher, student,
+    { input_shape = { 1, 2, 2, 1 }, name = "attention_transfer" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "attention transfer")
+  assert_true(tfa.losses.AttentionTransfer ==
+    tfa.losses.attention_transfer)
+end)
+
+test("relational_distillation is zero for equal relations", function()
+  local graph = tf.Graph.new()
+  local teacher = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "relation_teacher", "float32")
+  local student = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "relation_student", "float32")
+  local output = tfa.losses.relational_distillation(graph, teacher, student,
+    { input_shape = { 2, 2 }, name = "relational_distillation" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "relational distillation")
+  assert_true(tfa.losses.RelationalDistillation ==
+    tfa.losses.relational_distillation)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

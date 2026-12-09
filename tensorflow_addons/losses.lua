@@ -2240,4 +2240,152 @@ end
 
 Losses.CTC = Losses.ctc
 
+function Losses.distillation(graph, teacher, student, options)
+  options = options or {}
+  local name = options.name or "distillation"
+  local dtype = options.dtype or "float32"
+  local temperature = options.temperature or 1
+  if type(temperature) ~= "number" or temperature <= 0 then
+    error(name .. " temperature must be positive", 3)
+  end
+  teacher = tf.cast(graph, teacher, teacher.dtype or dtype, dtype,
+    name .. "/teacher")
+  student = tf.cast(graph, student, student.dtype or dtype, dtype,
+    name .. "/student")
+  local scaled_teacher = tf.div(graph, teacher, tf.constant(graph, temperature,
+    name .. "/temperature", dtype), name .. "/scaled_teacher", dtype)
+  local scaled_student = tf.div(graph, student, tf.constant(graph, temperature,
+    name .. "/temperature_student", dtype), name .. "/scaled_student", dtype)
+  local teacher_probabilities = tf.nn.softmax(graph, scaled_teacher,
+    name .. "/teacher_probabilities", dtype)
+  local teacher_log = tf.nn.log_softmax(graph, scaled_teacher,
+    name .. "/teacher_log", dtype)
+  local student_log = tf.nn.log_softmax(graph, scaled_student,
+    name .. "/student_log", dtype)
+  local divergence = tf.reduce_sum(graph, tf.mul(graph, teacher_probabilities,
+    tf.sub(graph, teacher_log, student_log, name .. "/log_difference", dtype),
+    name .. "/products", dtype), { 1 }, name .. "/divergence", dtype, false)
+  local values = tf.mul(graph, divergence, tf.constant(graph,
+    temperature * temperature, name .. "/temperature_squared", dtype),
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.Distillation = Losses.distillation
+
+function Losses.soft_target_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "soft_target_crossentropy"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or dtype, dtype,
+    name .. "/predictions")
+  local log_probabilities = tf.nn.log_softmax(graph, predictions,
+    name .. "/log_probabilities", dtype)
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, labels,
+    log_probabilities, name .. "/products", dtype), { 1 },
+    name .. "/sum", dtype, false), tf.constant(graph, -1,
+    name .. "/minus_one", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.SoftTargetCrossentropy = Losses.soft_target_crossentropy
+
+function Losses.feature_distillation(graph, teacher, student, options)
+  options = options or {}
+  local name = options.name or "feature_distillation"
+  local dtype = options.dtype or "float32"
+  teacher = tf.cast(graph, teacher, teacher.dtype or dtype, dtype,
+    name .. "/teacher")
+  student = tf.cast(graph, student, student.dtype or dtype, dtype,
+    name .. "/student")
+  if teacher.shape ~= nil and student.shape ~= nil and
+      #teacher.shape ~= #student.shape then
+    error(name .. " teacher and student shapes must match", 3)
+  end
+  local difference = tf.sub(graph, teacher, student, name .. "/difference",
+    dtype)
+  return tf.reduce_mean(graph, Ops.flatten(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), name .. "/flat", dtype), { 0 }, name, dtype,
+    false)
+end
+
+Losses.FeatureDistillation = Losses.feature_distillation
+
+local function attention_map(graph, input, shape, name, dtype)
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires a rank-4 input_shape", 3)
+  end
+  local flattened = tf.reshape(graph, input, { shape[1], shape[2] * shape[3],
+    shape[4] }, name .. "/flattened", dtype)
+  local energy = tf.square(graph, flattened, name .. "/energy", dtype)
+  local total = tf.reduce_sum(graph, energy, { 1 }, name .. "/total", dtype,
+    true)
+  total = tf.maximum(graph, total, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_total", dtype)
+  return tf.div(graph, energy, total, name .. "/attention", dtype)
+end
+
+function Losses.attention_transfer(graph, teacher, student, options)
+  options = options or {}
+  local name = options.name or "attention_transfer"
+  local dtype = options.dtype or "float32"
+  local shape = options.input_shape or teacher.shape
+  if type(shape) ~= "table" or #shape ~= 4 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  teacher = tf.cast(graph, teacher, teacher.dtype or dtype, dtype,
+    name .. "/teacher")
+  student = tf.cast(graph, student, student.dtype or dtype, dtype,
+    name .. "/student")
+  local teacher_map = attention_map(graph, teacher, shape,
+    name .. "/teacher_map", dtype)
+  local student_map = attention_map(graph, student, shape,
+    name .. "/student_map", dtype)
+  local difference = tf.sub(graph, teacher_map, student_map,
+    name .. "/difference", dtype)
+  return tf.reduce_mean(graph, Ops.flatten(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), name .. "/flat", dtype), { 0 }, name, dtype,
+    false)
+end
+
+Losses.AttentionTransfer = Losses.attention_transfer
+
+local function pairwise_distances(graph, input, name, dtype)
+  local column = tf.expand_dims(graph, input, 1, name .. "/column", dtype)
+  local row = tf.expand_dims(graph, input, 0, name .. "/row", dtype)
+  local difference = tf.sub(graph, column, row, name .. "/difference", dtype)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), { 2 }, name .. "/squared_sum", dtype, false),
+    name .. "/distances", dtype)
+end
+
+function Losses.relational_distillation(graph, teacher, student, options)
+  options = options or {}
+  local name = options.name or "relational_distillation"
+  local dtype = options.dtype or "float32"
+  local shape = options.input_shape or teacher.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  teacher = tf.reshape(graph, tf.cast(graph, teacher, teacher.dtype or dtype,
+    dtype, name .. "/teacher"), shape, name .. "/teacher_reshaped", dtype)
+  student = tf.reshape(graph, tf.cast(graph, student, student.dtype or dtype,
+    dtype, name .. "/student"), shape, name .. "/student_reshaped", dtype)
+  local teacher_distances = pairwise_distances(graph, teacher,
+    name .. "/teacher", dtype)
+  local student_distances = pairwise_distances(graph, student,
+    name .. "/student", dtype)
+  local difference = tf.sub(graph, teacher_distances, student_distances,
+    name .. "/difference", dtype)
+  return tf.reduce_mean(graph, Ops.flatten(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), name .. "/flat", dtype), { 0 }, name, dtype,
+    false)
+end
+
+Losses.RelationalDistillation = Losses.relational_distillation
+
 return Losses
