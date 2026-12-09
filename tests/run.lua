@@ -8565,6 +8565,51 @@ test("pad_to_aspect_ratio expands width", function()
   assert_true(tfa.image.PadToAspectRatio == tfa.image.pad_to_aspect_ratio)
 end)
 
+test("exponential_decay halves learning rate", function()
+  local graph = tf.Graph.new()
+  local step = tf.constant(graph, 2, "exp_step", "float32")
+  local output = tfa.optimizers.exponential_decay(graph, 1, step, 2, 0.5,
+    { name = "exp_decay" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "exponential decay")
+end)
+
+test("cosine_decay reaches its minimum", function()
+  local graph = tf.Graph.new()
+  local step = tf.constant(graph, 2, "cosine_step", "float32")
+  local output = tfa.optimizers.cosine_decay(graph, 1, step, 2,
+    { name = "cosine_decay" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "cosine decay")
+end)
+
+test("polynomial_decay interpolates to the end rate", function()
+  local graph = tf.Graph.new()
+  local step = tf.constant(graph, 1, "polynomial_step", "float32")
+  local output = tfa.optimizers.polynomial_decay(graph, 1, step, 2,
+    { name = "polynomial_decay" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "polynomial decay")
+end)
+
+test("inverse_time_decay divides by step rate", function()
+  local graph = tf.Graph.new()
+  local step = tf.constant(graph, 1, "inverse_step", "float32")
+  local output = tfa.optimizers.inverse_time_decay(graph, 1, step, 1, 1,
+    { name = "inverse_decay" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "inverse time decay")
+end)
+
+test("piecewise_constant selects value ranges", function()
+  local graph = tf.Graph.new()
+  local step = tf.constant(graph, 3, "piecewise_step", "float32")
+  local output = tfa.optimizers.piecewise_constant(graph, step, { 2, 4 },
+    { 1, 0.5, 0.1 }, { name = "piecewise" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "piecewise constant")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

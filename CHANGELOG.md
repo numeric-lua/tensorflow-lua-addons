@@ -149,7 +149,8 @@
 - CTC beam search/decode dispatcher and normalized/thresholded sequence metrics;
 - box IoU/accuracy/center/corner/DIoU metrics;
 - constant/reflect/symmetric padding plus size/aspect-ratio padding;
-- 545 graph-mode tests.
+- exponential/cosine/polynomial/inverse-time/piecewise learning-rate schedules;
+- 550 graph-mode tests.
 
 ## 0.17.0
 

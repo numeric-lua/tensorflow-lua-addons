@@ -1445,5 +1445,139 @@ function Optimizers.WeightDecay(base_optimizer, options)
   end
 end
 
+local function schedule_value(graph, value, name, dtype)
+  if type(value) == "number" then
+    return tf.constant(graph, value, name, dtype)
+  end
+  return tf.cast(graph, value, value.dtype or dtype, dtype, name)
+end
+
+local function cosine(graph, input, name, dtype)
+  local desc = graph:new_operation("Cos", name)
+  desc:add_input(input)
+  desc:set_type("T", dtype)
+  return desc:finish()
+end
+
+function Optimizers.exponential_decay(graph, learning_rate, global_step,
+    decay_steps, decay_rate, options)
+  options = options or {}
+  local name = options.name or "exponential_decay"
+  local dtype = options.dtype or "float32"
+  if type(decay_steps) ~= "number" or decay_steps <= 0 or
+      type(decay_rate) ~= "number" or decay_rate <= 0 then
+    error(name .. " requires positive decay_steps and decay_rate", 3)
+  end
+  local rate = schedule_value(graph, learning_rate, name .. "/learning_rate",
+    dtype)
+  local step = schedule_value(graph, global_step, name .. "/step", dtype)
+  local ratio = tf.div(graph, step, tf.constant(graph, decay_steps,
+    name .. "/decay_steps", dtype), name .. "/ratio", dtype)
+  if options.staircase then
+    ratio = tf.floor(graph, ratio, name .. "/staircase", dtype)
+  end
+  local decayed = tf.pow(graph, tf.constant(graph, decay_rate,
+    name .. "/decay_rate", dtype), ratio, name .. "/decay", dtype)
+  return tf.mul(graph, rate, decayed, name, dtype)
+end
+
+function Optimizers.cosine_decay(graph, learning_rate, global_step, decay_steps,
+    options)
+  options = options or {}
+  local name = options.name or "cosine_decay"
+  local dtype = options.dtype or "float32"
+  local minimum = options.minimum or options.min_learning_rate or 0
+  if type(decay_steps) ~= "number" or decay_steps <= 0 then
+    error(name .. " decay_steps must be positive", 3)
+  end
+  local rate = schedule_value(graph, learning_rate, name .. "/learning_rate",
+    dtype)
+  local step = schedule_value(graph, global_step, name .. "/step", dtype)
+  local ratio = tf.div(graph, step, tf.constant(graph, decay_steps,
+    name .. "/decay_steps", dtype), name .. "/ratio", dtype)
+  ratio = tf.minimum(graph, ratio, tf.constant(graph, 1, name .. "/one", dtype),
+    name .. "/clamped", dtype)
+  local angle = tf.mul(graph, ratio, tf.constant(graph, math.pi,
+    name .. "/pi", dtype), name .. "/angle", dtype)
+  local wave = cosine(graph, angle, name .. "/cosine", dtype)
+  local factor = tf.mul(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one_factor", dtype), wave, name .. "/wave_sum", dtype),
+    tf.constant(graph, 0.5, name .. "/half", dtype), name .. "/factor", dtype)
+  local span = tf.sub(graph, rate, tf.constant(graph, minimum,
+    name .. "/minimum", dtype), name .. "/span", dtype)
+  return tf.add(graph, tf.constant(graph, minimum, name .. "/minimum_value",
+    dtype), tf.mul(graph, span, factor, name .. "/scaled", dtype), name,
+    dtype)
+end
+
+function Optimizers.polynomial_decay(graph, learning_rate, global_step,
+    decay_steps, options)
+  options = options or {}
+  local name = options.name or "polynomial_decay"
+  local dtype = options.dtype or "float32"
+  local end_learning_rate = options.end_learning_rate or 0
+  local power = options.power or 1
+  if type(decay_steps) ~= "number" or decay_steps <= 0 then
+    error(name .. " decay_steps must be positive", 3)
+  end
+  local rate = schedule_value(graph, learning_rate, name .. "/learning_rate",
+    dtype)
+  local step = schedule_value(graph, global_step, name .. "/step", dtype)
+  local ratio = tf.div(graph, step, tf.constant(graph, decay_steps,
+    name .. "/decay_steps", dtype), name .. "/ratio", dtype)
+  ratio = tf.minimum(graph, ratio, tf.constant(graph, 1, name .. "/one", dtype),
+    name .. "/clamped", dtype)
+  local remaining = tf.pow(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_remaining", dtype), ratio, name .. "/remaining", dtype),
+    tf.constant(graph, power, name .. "/power", dtype), name .. "/powered",
+    dtype)
+  local span = tf.sub(graph, rate, tf.constant(graph, end_learning_rate,
+    name .. "/end", dtype), name .. "/span", dtype)
+  return tf.add(graph, tf.constant(graph, end_learning_rate,
+    name .. "/end_value", dtype), tf.mul(graph, span, remaining,
+    name .. "/scaled", dtype), name, dtype)
+end
+
+function Optimizers.inverse_time_decay(graph, learning_rate, global_step,
+    decay_steps, decay_rate, options)
+  options = options or {}
+  local name = options.name or "inverse_time_decay"
+  local dtype = options.dtype or "float32"
+  if type(decay_steps) ~= "number" or decay_steps <= 0 then
+    error(name .. " decay_steps must be positive", 3)
+  end
+  local rate = schedule_value(graph, learning_rate, name .. "/learning_rate",
+    dtype)
+  local step = schedule_value(graph, global_step, name .. "/step", dtype)
+  local ratio = tf.div(graph, step, tf.constant(graph, decay_steps,
+    name .. "/decay_steps", dtype), name .. "/ratio", dtype)
+  local scaled = tf.mul(graph, ratio, tf.constant(graph, decay_rate,
+    name .. "/decay_rate", dtype), name .. "/scaled_rate", dtype)
+  local denominator = tf.add(graph, tf.constant(graph, 1, name .. "/one",
+    dtype), scaled, name .. "/denominator", dtype)
+  return tf.div(graph, rate, denominator, name, dtype)
+end
+
+function Optimizers.piecewise_constant(graph, global_step, boundaries, values,
+    options)
+  options = options or {}
+  local name = options.name or "piecewise_constant"
+  local dtype = options.dtype or "float32"
+  if type(boundaries) ~= "table" or type(values) ~= "table" or
+      #values ~= #boundaries + 1 then
+    error(name .. " requires values with one more entry than boundaries", 3)
+  end
+  local step = schedule_value(graph, global_step, name .. "/step", dtype)
+  local result = tf.constant(graph, values[1], name .. "/value_1", dtype)
+  for index, boundary in ipairs(boundaries) do
+    local condition = tf.less(graph, step, tf.constant(graph, boundary,
+      name .. "/boundary_" .. index, dtype), name .. "/condition_" .. index,
+      dtype)
+    result = tf.where(graph, condition, result, tf.constant(graph,
+      values[index + 1], name .. "/value_" .. (index + 1), dtype),
+      name .. "/value_" .. index .. "_selected", dtype)
+  end
+  return result
+end
 
 return Optimizers
