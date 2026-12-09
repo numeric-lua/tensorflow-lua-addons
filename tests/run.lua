@@ -8672,6 +8672,67 @@ test("CosineAnnealingScheduler reaches the minimum", function()
   near(callback.learning_rate, 0, 1e-9, "cosine annealing")
 end)
 
+test("forecast_bias averages residuals", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "bias_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 1, 1 }, "bias_predictions",
+    "float32")
+  local output = tfa.metrics.forecast_bias(graph, labels, predictions,
+    { input_shape = { 3 }, name = "forecast_bias" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "forecast bias")
+  assert_true(tfa.metrics.ForecastBias == tfa.metrics.forecast_bias)
+end)
+
+test("theil_u compares rmse to scale", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "theil_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 1, 1 }, "theil_predictions",
+    "float32")
+  local output = tfa.metrics.theil_u(graph, labels, predictions,
+    { input_shape = { 3 }, name = "theil_u" })
+  local value = run(graph, {}, output)
+  near(value, 0.4085106, 1e-6, "Theil U")
+  assert_true(tfa.metrics.TheilU == tfa.metrics.theil_u)
+end)
+
+test("durbin_watson measures residual autocorrelation", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "dw_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 1, 1 }, "dw_predictions",
+    "float32")
+  local output = tfa.metrics.durbin_watson(graph, labels, predictions,
+    { input_shape = { 3 }, name = "durbin_watson" })
+  local value = run(graph, {}, output)
+  near(value, 0.4, 1e-6, "Durbin-Watson")
+  assert_true(tfa.metrics.DurbinWatson == tfa.metrics.durbin_watson)
+end)
+
+test("lag_one_autocorrelation measures residual lag", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "lag_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 1, 1 }, "lag_predictions",
+    "float32")
+  local output = tfa.metrics.lag_one_autocorrelation(graph, labels, predictions,
+    { input_shape = { 3 }, name = "lag_one" })
+  local value = run(graph, {}, output)
+  near(value, 0.4, 1e-6, "lag-one autocorrelation")
+  assert_true(tfa.metrics.LagOneAutocorrelation ==
+    tfa.metrics.lag_one_autocorrelation)
+end)
+
+test("tracking_signal sums residuals over mae", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 2, 3 }, "tracking_labels", "float32")
+  local predictions = tf.constant(graph, { 1, 1, 1 }, "tracking_predictions",
+    "float32")
+  local output = tfa.metrics.tracking_signal(graph, labels, predictions,
+    { input_shape = { 3 }, name = "tracking_signal" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "tracking signal")
+  assert_true(tfa.metrics.TrackingSignal == tfa.metrics.tracking_signal)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

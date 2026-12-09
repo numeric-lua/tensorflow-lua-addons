@@ -3006,4 +3006,121 @@ end
 
 Metrics.BoxDIoU = Metrics.box_diou
 
+local function residual_values(graph, labels, predictions, options, name)
+  local target, output = regression_metric_values(graph, labels, predictions,
+    name)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape == 0 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local count = 1
+  for _, dimension in ipairs(shape) do count = count * dimension end
+  local flat_target = Ops.flatten(graph, target, name .. "/target_flat",
+    "float32")
+  local flat_output = Ops.flatten(graph, output, name .. "/output_flat",
+    "float32")
+  local residual = tf.sub(graph, flat_target, flat_output,
+    name .. "/residual", "float32")
+  return flat_target, flat_output, residual, count
+end
+
+function Metrics.forecast_bias(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "forecast_bias"
+  local _, _, residual = residual_values(graph, labels, predictions, options,
+    name)
+  return tf.reduce_mean(graph, residual, { 0 }, name, "float32", false)
+end
+
+Metrics.ForecastBias = Metrics.forecast_bias
+
+function Metrics.theil_u(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "theil_u"
+  local target, output, residual = residual_values(graph, labels, predictions,
+    options, name)
+  local numerator = tf.sqrt(graph, tf.reduce_mean(graph, tf.square(graph,
+    residual, name .. "/residual_squared", "float32"), { 0 },
+    name .. "/mse", "float32", false), name .. "/rmse", "float32")
+  local target_norm = tf.sqrt(graph, tf.reduce_mean(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_mean", "float32", false), name .. "/target_norm",
+    "float32")
+  local output_norm = tf.sqrt(graph, tf.reduce_mean(graph, tf.square(graph,
+    output, name .. "/output_squared", "float32"), { 0 },
+    name .. "/output_mean", "float32", false), name .. "/output_norm",
+    "float32")
+  local denominator = tf.add(graph, target_norm, output_norm,
+    name .. "/denominator", "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.TheilU = Metrics.theil_u
+
+function Metrics.durbin_watson(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "durbin_watson"
+  local _, _, residual, count = residual_values(graph, labels, predictions,
+    options, name)
+  if count < 2 then error(name .. " requires at least two values", 3) end
+  local first = tf.slice(graph, residual, { 0 }, { count - 1 },
+    name .. "/first", "float32")
+  local second = tf.slice(graph, residual, { 1 }, { count - 1 },
+    name .. "/second", "float32")
+  local differences = tf.square(graph, tf.sub(graph, second, first,
+    name .. "/difference", "float32"), name .. "/difference_squared", "float32")
+  local numerator = tf.reduce_sum(graph, differences, { 0 },
+    name .. "/numerator", "float32", false)
+  local denominator = tf.reduce_sum(graph, tf.square(graph, residual,
+    name .. "/residual_squared", "float32"), { 0 }, name .. "/denominator",
+    "float32", false)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.DurbinWatson = Metrics.durbin_watson
+
+function Metrics.lag_one_autocorrelation(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "lag_one_autocorrelation"
+  local _, _, residual, count = residual_values(graph, labels, predictions,
+    options, name)
+  if count < 2 then error(name .. " requires at least two values", 3) end
+  local first = tf.slice(graph, residual, { 0 }, { count - 1 },
+    name .. "/first", "float32")
+  local second = tf.slice(graph, residual, { 1 }, { count - 1 },
+    name .. "/second", "float32")
+  local numerator = tf.reduce_sum(graph, tf.mul(graph, first, second,
+    name .. "/product", "float32"), { 0 }, name .. "/numerator", "float32",
+    false)
+  local denominator = tf.reduce_sum(graph, tf.square(graph, residual,
+    name .. "/residual_squared", "float32"), { 0 }, name .. "/denominator",
+    "float32", false)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.LagOneAutocorrelation = Metrics.lag_one_autocorrelation
+
+function Metrics.tracking_signal(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "tracking_signal"
+  local _, _, residual = residual_values(graph, labels, predictions, options,
+    name)
+  local total = tf.reduce_sum(graph, residual, { 0 }, name .. "/total",
+    "float32", false)
+  local absolute_mean = tf.reduce_mean(graph, tf.abs(graph, residual,
+    name .. "/absolute", "float32"), { 0 }, name .. "/absolute_mean", "float32",
+    false)
+  absolute_mean = tf.maximum(graph, absolute_mean, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_mean", "float32")
+  return tf.div(graph, total, absolute_mean, name, "float32")
+end
+
+Metrics.TrackingSignal = Metrics.tracking_signal
+
 return Metrics

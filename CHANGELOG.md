@@ -151,7 +151,8 @@
 - constant/reflect/symmetric padding plus size/aspect-ratio padding;
 - exponential/cosine/polynomial/inverse-time/piecewise learning-rate schedules;
 - learning-rate, plateau, warmup, cosine, and CSV TensorBoard callbacks;
-- 555 graph-mode tests.
+- forecast bias/Theil U/Durbin-Watson/lag autocorrelation/tracking-signal metrics;
+- 560 graph-mode tests.
 
 ## 0.17.0
 
