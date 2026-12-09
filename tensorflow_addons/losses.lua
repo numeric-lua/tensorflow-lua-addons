@@ -2826,4 +2826,156 @@ end
 
 Losses.VICRegCovariance = Losses.vicreg_covariance
 
+local function ordinal_values(graph, labels, predictions, options, name)
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  local classes = shape[2] + 1
+  local logits = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/logits")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local threshold_targets = {}
+  for threshold = 1, classes - 1 do
+    threshold_targets[threshold] = tf.cast(graph, tf.greater_equal(graph,
+      targets, tf.constant(graph, threshold, name .. "/threshold_" .. threshold,
+        "int32"), name .. "/condition_" .. threshold, "int32"), "bool",
+      "float32", name .. "/target_" .. threshold)
+  end
+  return logits, targets, tf.stack(graph, threshold_targets, 1,
+    name .. "/threshold_targets", "float32"), classes
+end
+
+local function logistic_loss(graph, logits, targets, name)
+  local zero = tf.constant(graph, 0, name .. "/zero", "float32")
+  local absolute = tf.abs(graph, logits, name .. "/absolute", "float32")
+  local exponential = tf.exp(graph, tf.mul(graph, absolute,
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/negative_absolute", "float32"), name .. "/exponential",
+    "float32")
+  local stable = tf.add(graph, tf.maximum(graph, logits, zero,
+    name .. "/positive", "float32"), tf.log(graph, tf.add(graph,
+    tf.constant(graph, 1, name .. "/one", "float32"), exponential,
+    name .. "/log_argument", "float32"), name .. "/log", "float32"),
+    name .. "/stable", "float32")
+  return tf.sub(graph, stable, tf.mul(graph, logits, targets,
+    name .. "/weighted", "float32"), name .. "/loss", "float32")
+end
+
+function Losses.ordinal_binary(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "ordinal_binary"
+  local logits, _, targets = ordinal_values(graph, labels, predictions,
+    options, name)
+  local values = logistic_loss(graph, logits, targets, name)
+  return reduce_elementwise(graph, values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.OrdinalBinary = Losses.ordinal_binary
+
+function Losses.ordinal_mse(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "ordinal_mse"
+  local logits, _, targets = ordinal_values(graph, labels, predictions,
+    options, name)
+  local probabilities = tf.nn.sigmoid(graph, logits, name .. "/probabilities",
+    "float32")
+  local values = tf.square(graph, tf.sub(graph, probabilities, targets,
+    name .. "/difference", "float32"), name .. "/squared", "float32")
+  return reduce_elementwise(graph, values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.OrdinalMSE = Losses.ordinal_mse
+
+function Losses.coral(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "coral"
+  local weight = options.consistency_weight or 0.1
+  local logits, _, targets = ordinal_values(graph, labels, predictions,
+    options, name)
+  local values = logistic_loss(graph, logits, targets, name)
+  local base = tf.reduce_mean(graph, values, { 1 }, name .. "/base", "float32",
+    false)
+  local thresholds = options.input_shape[2]
+  if thresholds > 1 then
+    local previous = tf.slice(graph, logits, { 0, 0 },
+      { -1, thresholds - 1 }, name .. "/previous", "float32")
+    local next_values = tf.slice(graph, logits, { 0, 1 },
+      { -1, thresholds - 1 }, name .. "/next", "float32")
+    local violations = tf.maximum(graph, tf.sub(graph, next_values,
+      previous, name .. "/violations", "float32"), tf.constant(graph, 0,
+      name .. "/penalty_zero", "float32"), name .. "/penalty_positive",
+      "float32")
+    base = tf.add(graph, base, tf.mul(graph, tf.reduce_mean(graph, violations,
+      { 1 }, name .. "/violation_mean", "float32", false),
+      tf.constant(graph, weight, name .. "/weight", "float32"),
+      name .. "/weighted_violations", "float32"), name .. "/with_penalty",
+      "float32")
+  end
+  return reduce_elementwise(graph, base, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.CORAL = Losses.coral
+
+function Losses.earth_mover(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "earth_mover"
+  local logits, _, targets = ordinal_values(graph, labels, predictions,
+    options, name)
+  local probabilities = tf.nn.sigmoid(graph, logits, name .. "/probabilities",
+    "float32")
+  local values = tf.abs(graph, tf.sub(graph, probabilities, targets,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  local per_sample = tf.reduce_sum(graph, values, { 1 }, name .. "/sum",
+    "float32", false)
+  return tf.reduce_mean(graph, per_sample, { 0 }, name, "float32", false)
+end
+
+Losses.EarthMover = Losses.earth_mover
+
+function Losses.ordinal_ce(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "ordinal_ce"
+  local logits, targets, _, classes = ordinal_values(graph, labels, predictions,
+    options, name)
+  local probabilities = tf.nn.sigmoid(graph, logits, name .. "/probabilities",
+    "float32")
+  local columns = {}
+  columns[1] = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    tf.slice(graph, probabilities, { 0, 0 }, { -1, 1 }, name .. "/first_slice",
+      "float32"), name .. "/class_1", "float32")
+  for index = 2, classes - 1 do
+    columns[index] = tf.sub(graph, tf.slice(graph, probabilities,
+      { 0, index - 2 }, { -1, 1 }, name .. "/middle_a_" .. index, "float32"),
+      tf.slice(graph, probabilities, { 0, index - 1 }, { -1, 1 },
+        name .. "/middle_b_" .. index, "float32"), name .. "/class_" .. index,
+      "float32")
+  end
+  columns[classes] = tf.slice(graph, probabilities, { 0, classes - 2 },
+    { -1, 1 }, name .. "/last_slice", "float32")
+  local class_probabilities = tf.stack(graph, columns, 1,
+    name .. "/class_probabilities_raw", "float32")
+  local batch = options.input_shape[1]
+  class_probabilities = tf.reshape(graph, class_probabilities,
+    { batch, classes }, name .. "/class_probabilities", "float32")
+  class_probabilities = tf.clip_by_value(graph, class_probabilities, 1e-7,
+    1, name .. "/clipped", "float32")
+  local one_hot = tf.one_hot(graph, targets, classes, { name = name .. "/one_hot",
+    dtype = "float32" })
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, one_hot,
+    tf.log(graph, class_probabilities, name .. "/log", "float32"),
+    name .. "/products", "float32"), { 1 }, name .. "/sum", "float32", false),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"), name .. "/values",
+    "float32")
+  return reduce_elementwise(graph, values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.OrdinalCE = Losses.ordinal_ce
+
 return Losses

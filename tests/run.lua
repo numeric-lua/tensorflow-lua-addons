@@ -9123,6 +9123,68 @@ test("vicreg_covariance returns a non-negative loss", function()
   assert_true(tfa.losses.VICRegCovariance == tfa.losses.vicreg_covariance)
 end)
 
+test("ordinal_binary scores threshold targets", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "ordinal_labels", "int32")
+  local logits = tf.constant(graph, { { -2, -2 }, { 2, -2 }, { 2, 2 } },
+    "ordinal_logits", "float32")
+  local output = tfa.losses.ordinal_binary(graph, labels, logits,
+    { input_shape = { 3, 2 }, name = "ordinal_binary" })
+  local value = run(graph, {}, output)
+  near(value, 0.126928, 1e-6, "ordinal binary")
+  assert_true(tfa.losses.OrdinalBinary == tfa.losses.ordinal_binary)
+end)
+
+test("ordinal_mse scores threshold probabilities", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "ordinal_mse_labels",
+    "int32")
+  local logits = tf.constant(graph, { { -2, -2 }, { 2, -2 }, { 2, 2 } },
+    "ordinal_mse_logits", "float32")
+  local output = tfa.losses.ordinal_mse(graph, labels, logits,
+    { input_shape = { 3, 2 }, name = "ordinal_mse" })
+  local value = run(graph, {}, output)
+  near(value, 0.014209, 1e-6, "ordinal MSE")
+  assert_true(tfa.losses.OrdinalMSE == tfa.losses.ordinal_mse)
+end)
+
+test("coral adds a monotonic penalty", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "coral_labels", "int32")
+  local logits = tf.constant(graph, { { -2, -2 }, { 2, -2 }, { 2, 2 } },
+    "coral_logits", "float32")
+  local output = tfa.losses.coral(graph, labels, logits,
+    { input_shape = { 3, 2 }, name = "coral" })
+  local value = run(graph, {}, output)
+  near(value, 0.126928, 1e-6, "CORAL")
+  assert_true(tfa.losses.CORAL == tfa.losses.coral)
+end)
+
+test("earth_mover sums threshold differences", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "emd_labels", "int32")
+  local logits = tf.constant(graph, { { -2, -2 }, { 2, -2 }, { 2, 2 } },
+    "emd_logits", "float32")
+  local output = tfa.losses.earth_mover(graph, labels, logits,
+    { input_shape = { 3, 2 }, name = "earth_mover" })
+  local value = run(graph, {}, output)
+  near(value, 0.238406, 1e-6, "earth mover")
+  assert_true(tfa.losses.EarthMover == tfa.losses.earth_mover)
+end)
+
+test("ordinal_ce scores class probabilities", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "ordinal_ce_labels",
+    "int32")
+  local logits = tf.constant(graph, { { -2, -2 }, { 2, -2 }, { 2, 2 } },
+    "ordinal_ce_logits", "float32")
+  local output = tfa.losses.ordinal_ce(graph, labels, logits,
+    { input_shape = { 3, 2 }, name = "ordinal_ce" })
+  local value = run(graph, {}, output)
+  near(value, 0.175399, 1e-6, "ordinal CE")
+  assert_true(tfa.losses.OrdinalCE == tfa.losses.ordinal_ce)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
