@@ -9000,6 +9000,64 @@ test("affine_matrix combines scale and translation", function()
   assert_true(tfa.image.AffineMatrix == tfa.image.affine_matrix)
 end)
 
+test("bpr loss scores positive pairs", function()
+  local graph = tf.Graph.new()
+  local positive = tf.constant(graph, { 1 }, "bpr_positive", "float32")
+  local negative = tf.constant(graph, { 0 }, "bpr_negative", "float32")
+  local output = tfa.losses.bpr(graph, positive, negative, { name = "bpr" })
+  local value = run(graph, {}, output)
+  near(value, 0.3132617, 1e-6, "BPR loss")
+  assert_true(tfa.losses.BPR == tfa.losses.bpr)
+end)
+
+test("hinge_rank loss is zero when margin is met", function()
+  local graph = tf.Graph.new()
+  local positive = tf.constant(graph, { 1 }, "hinge_positive", "float32")
+  local negative = tf.constant(graph, { 0 }, "hinge_negative", "float32")
+  local output = tfa.losses.hinge_rank(graph, positive, negative,
+    { margin = 1, name = "hinge_rank" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "hinge rank")
+  assert_true(tfa.losses.HingeRank == tfa.losses.hinge_rank)
+end)
+
+test("ranknet loss matches logistic ranking", function()
+  local graph = tf.Graph.new()
+  local positive = tf.constant(graph, { 1 }, "ranknet_positive", "float32")
+  local negative = tf.constant(graph, { 0 }, "ranknet_negative", "float32")
+  local output = tfa.losses.ranknet(graph, positive, negative,
+    { name = "ranknet" })
+  local value = run(graph, {}, output)
+  near(value, 0.3132617, 1e-6, "ranknet")
+  assert_true(tfa.losses.RankNet == tfa.losses.ranknet)
+end)
+
+test("listwise_softmax scores relevance", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "listwise_labels",
+    "float32")
+  local scores = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "listwise_scores",
+    "float32")
+  local output = tfa.losses.listwise_softmax(graph, labels, scores,
+    { name = "listwise" })
+  local value = run(graph, {}, output)
+  near(value, 0.126928, 1e-6, "listwise softmax")
+  assert_true(tfa.losses.ListwiseSoftmax == tfa.losses.listwise_softmax)
+end)
+
+test("soft_ndcg rewards relevant scores", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ndcg_labels",
+    "float32")
+  local scores = tf.constant(graph, { { 2, 0 }, { 0, 2 } }, "ndcg_scores",
+    "float32")
+  local output = tfa.losses.soft_ndcg(graph, labels, scores,
+    { name = "soft_ndcg" })
+  local value = run(graph, {}, output)
+  near(value, 0.119203, 1e-6, "soft NDCG")
+  assert_true(tfa.losses.SoftNDCG == tfa.losses.soft_ndcg)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

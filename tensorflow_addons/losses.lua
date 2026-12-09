@@ -2522,4 +2522,119 @@ end
 
 Losses.CategoricalSensitivity = Losses.categorical_sensitivity
 
+local function pairwise_scores(graph, positive, negative, name, dtype)
+  positive = tf.cast(graph, positive, positive.dtype or dtype, dtype,
+    name .. "/positive")
+  negative = tf.cast(graph, negative, negative.dtype or dtype, dtype,
+    name .. "/negative")
+  return tf.sub(graph, positive, negative, name .. "/difference", dtype)
+end
+
+function Losses.bpr(graph, positive, negative, options)
+  options = options or {}
+  local name = options.name or "bpr"
+  local dtype = options.dtype or "float32"
+  local difference = pairwise_scores(graph, positive, negative, name, dtype)
+  local sigmoid = tf.nn.sigmoid(graph, difference, name .. "/sigmoid", dtype)
+  sigmoid = tf.maximum(graph, sigmoid, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_sigmoid", dtype)
+  local values = tf.mul(graph, tf.log(graph, sigmoid, name .. "/log", dtype),
+    tf.constant(graph, -1, name .. "/minus_one", dtype), name .. "/values",
+    dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.BPR = Losses.bpr
+
+function Losses.hinge_rank(graph, positive, negative, options)
+  options = options or {}
+  local name = options.name or "hinge_rank"
+  local dtype = options.dtype or "float32"
+  local margin = options.margin or 1
+  local difference = pairwise_scores(graph, positive, negative, name, dtype)
+  local values = tf.maximum(graph, tf.sub(graph, tf.constant(graph, margin,
+    name .. "/margin", dtype), difference, name .. "/margin_difference", dtype),
+    tf.constant(graph, 0, name .. "/zero", dtype), name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.HingeRank = Losses.hinge_rank
+
+function Losses.ranknet(graph, positive, negative, options)
+  options = options or {}
+  local name = options.name or "ranknet"
+  local dtype = options.dtype or "float32"
+  local difference = pairwise_scores(graph, positive, negative, name, dtype)
+  local exponential = tf.exp(graph, tf.mul(graph, difference,
+    tf.constant(graph, -1, name .. "/minus_one", dtype),
+    name .. "/negative_difference", dtype), name .. "/exponential", dtype)
+  local values = tf.log(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one", dtype), exponential, name .. "/log_argument", dtype),
+    name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.RankNet = Losses.ranknet
+
+local function listwise_values(graph, labels, scores, name, dtype)
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  scores = tf.cast(graph, scores, scores.dtype or dtype, dtype,
+    name .. "/scores")
+  local log_probabilities = tf.nn.log_softmax(graph, scores,
+    name .. "/log_probabilities", dtype)
+  local weighted = tf.reduce_sum(graph, tf.mul(graph, labels, log_probabilities,
+    name .. "/products", dtype), { 1 }, name .. "/weighted", dtype, false)
+  local totals = tf.reduce_sum(graph, labels, { 1 }, name .. "/totals", dtype,
+    false)
+  totals = tf.maximum(graph, totals, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_totals", dtype)
+  return tf.div(graph, weighted, totals, name .. "/values", dtype)
+end
+
+function Losses.listwise_softmax(graph, labels, scores, options)
+  options = options or {}
+  local name = options.name or "listwise_softmax"
+  local dtype = options.dtype or "float32"
+  local values = listwise_values(graph, labels, scores, name, dtype)
+  values = tf.mul(graph, values, tf.constant(graph, -1, name .. "/minus_one",
+    dtype), name .. "/negative_values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.ListwiseSoftmax = Losses.listwise_softmax
+
+function Losses.soft_ndcg(graph, labels, scores, options)
+  options = options or {}
+  local name = options.name or "soft_ndcg"
+  local dtype = options.dtype or "float32"
+  labels = tf.cast(graph, labels, labels.dtype or dtype, dtype,
+    name .. "/labels")
+  scores = tf.cast(graph, scores, scores.dtype or dtype, dtype,
+    name .. "/scores")
+  local probabilities = tf.nn.softmax(graph, scores, name .. "/probabilities",
+    dtype)
+  local gains = tf.sub(graph, tf.pow(graph, tf.constant(graph, 2,
+    name .. "/two", dtype), labels, name .. "/gains", dtype),
+    tf.constant(graph, 1, name .. "/one", dtype), name .. "/discounted_gains",
+    dtype)
+  local dcg = tf.reduce_sum(graph, tf.mul(graph, probabilities, gains,
+    name .. "/dcg_product", dtype), { 1 }, name .. "/dcg", dtype, false)
+  local ideal = tf.reduce_sum(graph, gains, { 1 }, name .. "/ideal", dtype,
+    false)
+  ideal = tf.maximum(graph, ideal, tf.constant(graph, 1e-7,
+    name .. "/epsilon", dtype), name .. "/safe_ideal", dtype)
+  local ratio = tf.div(graph, dcg, ideal, name .. "/ratio", dtype)
+  local values = tf.sub(graph, tf.constant(graph, 1, name .. "/one_result",
+    dtype), ratio, name .. "/values", dtype)
+  return reduce_elementwise(graph, values, options, name, dtype,
+    "sum_over_batch_size")
+end
+
+Losses.SoftNDCG = Losses.soft_ndcg
+
 return Losses
