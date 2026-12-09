@@ -154,7 +154,8 @@
 - forecast bias/Theil U/Durbin-Watson/lag autocorrelation/tracking-signal metrics;
 - distillation, soft-target, feature, attention, and relational losses;
 - categorical dice/Jaccard/Tversky/focal-Tversky/sensitivity losses;
-- 570 graph-mode tests.
+- categorical dice/Jaccard/Tversky/sensitivity/specificity metrics;
+- 575 graph-mode tests.
 
 ## 0.17.0
 
