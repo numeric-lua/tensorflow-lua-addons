@@ -2637,4 +2637,193 @@ end
 
 Losses.SoftNDCG = Losses.soft_ndcg
 
+local function normalized_rows(graph, input, name, dtype)
+  local squared = tf.square(graph, input, name .. "/squared", dtype)
+  local total = tf.reduce_sum(graph, squared, { 1 }, name .. "/total", dtype,
+    true)
+  local norm = tf.sqrt(graph, tf.maximum(graph, total, tf.constant(graph, 1e-12,
+    name .. "/epsilon", dtype), name .. "/safe_total", dtype), name .. "/norm",
+    dtype)
+  return tf.div(graph, input, norm, name .. "/normalized", dtype)
+end
+
+local function auxiliary_identity_matrix(graph, size, name, dtype)
+  local values = {}
+  for row = 1, size do
+    values[row] = {}
+    for column = 1, size do values[row][column] = row == column and 1 or 0 end
+  end
+  return tf.constant(graph, values, name, dtype)
+end
+
+function Losses.nt_xent(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "nt_xent"
+  local dtype = options.dtype or "float32"
+  local temperature = options.temperature or 0.1
+  if type(temperature) ~= "number" or temperature <= 0 then
+    error(name .. " temperature must be positive", 3)
+  end
+  local shape = options.input_shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  first = tf.reshape(graph, tf.cast(graph, first, first.dtype or dtype, dtype,
+    name .. "/first"), shape, name .. "/first_reshaped", dtype)
+  second = tf.reshape(graph, tf.cast(graph, second, second.dtype or dtype,
+    dtype, name .. "/second"), shape, name .. "/second_reshaped", dtype)
+  local normalized_first = normalized_rows(graph, first,
+    name .. "/first_norm", dtype)
+  local normalized_second = normalized_rows(graph, second,
+    name .. "/second_norm", dtype)
+  local similarities = tf.matmul(graph, normalized_first, normalized_second,
+    name .. "/similarities", dtype, { transpose_b = true })
+  similarities = tf.div(graph, similarities, tf.constant(graph, temperature,
+    name .. "/temperature", dtype), name .. "/scaled", dtype)
+  local log_probabilities = tf.nn.log_softmax(graph, similarities,
+    name .. "/log_probabilities", dtype)
+  local size = options.input_shape and options.input_shape[1] or 0
+  if size < 1 then
+    error(name .. " requires options.input_shape", 3)
+  end
+  local indices = {}
+  for index = 1, size do indices[index] = { index - 1, index - 1 } end
+  local diagonal = tf.gather_nd(graph, log_probabilities,
+    tf.constant(graph, indices, name .. "/indices", "int32"),
+    name .. "/diagonal", dtype, "int32")
+  local values = tf.mul(graph, diagonal, tf.constant(graph, -1,
+    name .. "/minus_one", dtype), name .. "/values", dtype)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.NTXent = Losses.nt_xent
+
+function Losses.barlow_twins(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "barlow_twins"
+  local dtype = options.dtype or "float32"
+  first = tf.cast(graph, first, first.dtype or dtype, dtype, name .. "/first")
+  second = tf.cast(graph, second, second.dtype or dtype, dtype,
+    name .. "/second")
+  local shape = options.input_shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  local size = shape[1]
+  first = tf.reshape(graph, first, shape, name .. "/first_reshaped", dtype)
+  second = tf.reshape(graph, second, shape, name .. "/second_reshaped", dtype)
+  local normalized_first = normalized_rows(graph, first,
+    name .. "/first_norm", dtype)
+  local normalized_second = normalized_rows(graph, second,
+    name .. "/second_norm", dtype)
+  local transposed = tf.transpose(graph, normalized_first, { 1, 0 },
+    name .. "/first_transposed", dtype)
+  local correlation = tf.matmul(graph, transposed, normalized_second,
+    name .. "/correlation_raw", dtype)
+  correlation = tf.div(graph, correlation, tf.constant(graph, size,
+    name .. "/batch", dtype), name .. "/correlation", dtype)
+  local identity = auxiliary_identity_matrix(graph, size, name .. "/identity", dtype)
+  local diagonal = tf.mul(graph, correlation, identity, name .. "/diagonal",
+    dtype)
+  local off_diagonal = tf.sub(graph, correlation, diagonal,
+    name .. "/off_diagonal", dtype)
+  local diagonal_loss = tf.reduce_sum(graph, tf.square(graph, tf.sub(graph,
+    diagonal, identity, name .. "/diagonal_difference", dtype),
+    name .. "/diagonal_squared", dtype), { 0, 1 }, name .. "/diagonal_loss",
+    dtype, false)
+  local off_diagonal_loss = tf.reduce_sum(graph, tf.square(graph, off_diagonal,
+    name .. "/off_diagonal_squared", dtype), { 0, 1 },
+    name .. "/off_diagonal_loss", dtype, false)
+  return tf.add(graph, diagonal_loss, off_diagonal_loss, name, dtype)
+end
+
+Losses.BarlowTwins = Losses.barlow_twins
+
+function Losses.vicreg_invariance(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "vicreg_invariance"
+  local dtype = options.dtype or "float32"
+  first = tf.cast(graph, first, first.dtype or dtype, dtype, name .. "/first")
+  second = tf.cast(graph, second, second.dtype or dtype, dtype,
+    name .. "/second")
+  local difference = tf.sub(graph, first, second, name .. "/difference", dtype)
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), { 0, 1 }, name, dtype, false)
+end
+
+Losses.VICRegInvariance = Losses.vicreg_invariance
+
+function Losses.vicreg_variance(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "vicreg_variance"
+  local dtype = options.dtype or "float32"
+  first = tf.cast(graph, first, first.dtype or dtype, dtype, name .. "/first")
+  second = tf.cast(graph, second, second.dtype or dtype, dtype,
+    name .. "/second")
+  local function variance_penalty(input, label)
+    local mean = tf.reduce_mean(graph, input, { 0 }, name .. "/" .. label ..
+      "_mean", dtype, true)
+    local centered = tf.sub(graph, input, mean, name .. "/" .. label ..
+      "_centered", dtype)
+    local variance = tf.reduce_mean(graph, tf.square(graph, centered,
+      name .. "/" .. label .. "_squared", dtype), { 0 },
+      name .. "/" .. label .. "_variance", dtype, false)
+    local deviation = tf.sqrt(graph, tf.add(graph, variance,
+      tf.constant(graph, 1e-4, name .. "/" .. label .. "_epsilon", dtype),
+      name .. "/" .. label .. "_regularized", dtype), name .. "/" .. label ..
+      "_deviation", dtype)
+    return tf.reduce_mean(graph, tf.maximum(graph, tf.sub(graph,
+      tf.constant(graph, 1, name .. "/" .. label .. "_one", dtype), deviation,
+      name .. "/" .. label .. "_difference", dtype), tf.constant(graph, 0,
+      name .. "/" .. label .. "_zero", dtype), name .. "/" .. label ..
+      "_penalty", dtype), { 0 }, name .. "/" .. label .. "_mean_penalty",
+      dtype, false)
+  end
+  return tf.add(graph, variance_penalty(first, "first"),
+    variance_penalty(second, "second"), name, dtype)
+end
+
+Losses.VICRegVariance = Losses.vicreg_variance
+
+function Losses.vicreg_covariance(graph, first, second, options)
+  options = options or {}
+  local name = options.name or "vicreg_covariance"
+  local dtype = options.dtype or "float32"
+  first = tf.cast(graph, first, first.dtype or dtype, dtype, name .. "/first")
+  second = tf.cast(graph, second, second.dtype or dtype, dtype,
+    name .. "/second")
+  local shape = options.input_shape
+  if type(shape) ~= "table" or #shape ~= 2 or shape[1] < 2 then
+    error(name .. " requires a rank-2 input_shape with batch >= 2", 3)
+  end
+  local size = shape[1]
+  first = tf.reshape(graph, first, shape, name .. "/first_reshaped", dtype)
+  second = tf.reshape(graph, second, shape, name .. "/second_reshaped", dtype)
+  local function covariance_penalty(input, label)
+    local mean = tf.reduce_mean(graph, input, { 0 }, name .. "/" .. label ..
+      "_mean", dtype, true)
+    local centered = tf.sub(graph, input, mean, name .. "/" .. label ..
+      "_centered", dtype)
+    local transposed = tf.transpose(graph, centered, { 1, 0 },
+      name .. "/" .. label .. "_transposed", dtype)
+    local covariance = tf.matmul(graph, transposed, centered,
+      name .. "/" .. label .. "_raw", dtype)
+    covariance = tf.div(graph, covariance, tf.constant(graph, size - 1,
+      name .. "/" .. label .. "_samples", dtype), name .. "/" .. label ..
+      "_covariance", dtype)
+    local identity = auxiliary_identity_matrix(graph, size, name .. "/" .. label ..
+      "_identity", dtype)
+    local off_diagonal = tf.sub(graph, covariance, tf.mul(graph, covariance,
+      identity, name .. "/" .. label .. "_diagonal", dtype),
+      name .. "/" .. label .. "_off_diagonal", dtype)
+    return tf.reduce_sum(graph, tf.square(graph, off_diagonal,
+      name .. "/" .. label .. "_squared_off", dtype), { 0, 1 },
+      name .. "/" .. label .. "_penalty", dtype, false)
+  end
+  return tf.add(graph, covariance_penalty(first, "first"),
+    covariance_penalty(second, "second"), name, dtype)
+end
+
+Losses.VICRegCovariance = Losses.vicreg_covariance
+
 return Losses

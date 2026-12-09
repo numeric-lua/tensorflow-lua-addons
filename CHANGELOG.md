@@ -157,7 +157,8 @@
 - categorical dice/Jaccard/Tversky/sensitivity/specificity metrics;
 - affine/perspective transforms with translation/rotation/affine matrices;
 - BPR, hinge-rank, RankNet, listwise-softmax, and soft-NDCG losses;
-- 585 graph-mode tests.
+- NT-Xent, Barlow Twins, and VICReg self-supervised losses;
+- 590 graph-mode tests.
 
 ## 0.17.0
 

@@ -9058,6 +9058,71 @@ test("soft_ndcg rewards relevant scores", function()
   assert_true(tfa.losses.SoftNDCG == tfa.losses.soft_ndcg)
 end)
 
+test("nt_xent is near zero for matching views", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "nt_first",
+    "float32")
+  local second = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "nt_second",
+    "float32")
+  local output = tfa.losses.nt_xent(graph, first, second,
+    { input_shape = { 2, 2 }, temperature = 0.1, name = "nt_xent" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-3, "NT-Xent")
+  assert_true(tfa.losses.NTXent == tfa.losses.nt_xent)
+end)
+
+test("barlow_twins returns a non-negative loss", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "barlow_first",
+    "float32")
+  local second = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "barlow_second",
+    "float32")
+  local output = tfa.losses.barlow_twins(graph, first, second,
+    { input_shape = { 2, 2 }, name = "barlow" })
+  local value = run(graph, {}, output)
+  assert_true(value >= 0, "Barlow twins loss")
+  assert_true(tfa.losses.BarlowTwins == tfa.losses.barlow_twins)
+end)
+
+test("vicreg_invariance is zero for equal views", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "vic_inv_first",
+    "float32")
+  local second = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "vic_inv_second",
+    "float32")
+  local output = tfa.losses.vicreg_invariance(graph, first, second,
+    { name = "vic_invariance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "VICReg invariance")
+  assert_true(tfa.losses.VICRegInvariance == tfa.losses.vicreg_invariance)
+end)
+
+test("vicreg_variance rewards unit variance", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "vic_var_first",
+    "float32")
+  local second = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "vic_var_second",
+    "float32")
+  local output = tfa.losses.vicreg_variance(graph, first, second,
+    { name = "vic_variance" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-3, "VICReg variance")
+  assert_true(tfa.losses.VICRegVariance == tfa.losses.vicreg_variance)
+end)
+
+test("vicreg_covariance returns a non-negative loss", function()
+  local graph = tf.Graph.new()
+  local first = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "vic_cov_first",
+    "float32")
+  local second = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "vic_cov_second",
+    "float32")
+  local output = tfa.losses.vicreg_covariance(graph, first, second,
+    { input_shape = { 2, 2 }, name = "vic_covariance" })
+  local value = run(graph, {}, output)
+  assert_true(value >= 0, "VICReg covariance")
+  assert_true(tfa.losses.VICRegCovariance == tfa.losses.vicreg_covariance)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
