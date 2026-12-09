@@ -2388,4 +2388,138 @@ end
 
 Losses.RelationalDistillation = Losses.relational_distillation
 
+local function categorical_counts(graph, labels, predictions, options, name)
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  local true_positive = tf.reduce_sum(graph, tf.mul(graph, labels, predictions,
+    name .. "/true_positive_product", "float32"), { 0 },
+    name .. "/true_positive", "float32", false)
+  local false_positive = tf.reduce_sum(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_fp", "float32"), labels,
+    name .. "/label_negative", "float32"), predictions,
+    name .. "/false_positive_product", "float32"), { 0 },
+    name .. "/false_positive", "float32", false)
+  local false_negative = tf.reduce_sum(graph, tf.mul(graph, labels, tf.sub(
+    graph, tf.constant(graph, 1, name .. "/one_fn", "float32"), predictions,
+    name .. "/prediction_negative", "float32"), name .. "/false_negative_product",
+    "float32"), { 0 }, name .. "/false_negative", "float32", false)
+  return true_positive, false_positive, false_negative
+end
+
+local function categorical_ratio(graph, numerator, denominator, name)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-7,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+function Losses.categorical_dice(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_dice"
+  local true_positive, false_positive, false_negative = categorical_counts(
+    graph, labels, predictions, options, name)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), true_positive, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph, false_positive,
+    false_negative, name .. "/errors", "float32"), name .. "/denominator",
+    "float32")
+  local dice = categorical_ratio(graph, numerator, denominator,
+    name .. "/per_class")
+  local mean = tf.reduce_mean(graph, dice, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
+    name, "float32")
+end
+
+Losses.CategoricalDice = Losses.categorical_dice
+
+function Losses.categorical_jaccard(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_jaccard"
+  local true_positive, false_positive, false_negative = categorical_counts(
+    graph, labels, predictions, options, name)
+  local union = tf.add(graph, true_positive, tf.add(graph, false_positive,
+    false_negative, name .. "/errors", "float32"), name .. "/union", "float32")
+  local iou = categorical_ratio(graph, true_positive, union,
+    name .. "/per_class")
+  local mean = tf.reduce_mean(graph, iou, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
+    name, "float32")
+end
+
+Losses.CategoricalJaccard = Losses.categorical_jaccard
+
+function Losses.categorical_tversky(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_tversky"
+  local alpha = options.alpha or 0.7
+  local beta = options.beta or 0.3
+  local true_positive, false_positive, false_negative = categorical_counts(
+    graph, labels, predictions, options, name)
+  local numerator = tf.add(graph, true_positive, tf.constant(graph, 1e-7,
+    name .. "/epsilon", "float32"), name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph, tf.mul(graph,
+    tf.constant(graph, alpha, name .. "/alpha", "float32"), false_positive,
+    name .. "/alpha_fp", "float32"), tf.mul(graph, tf.constant(graph, beta,
+      name .. "/beta", "float32"), false_negative, name .. "/beta_fn", "float32"),
+    name .. "/denominator_errors", "float32"), name .. "/denominator", "float32")
+  local tversky = categorical_ratio(graph, numerator, denominator,
+    name .. "/per_class")
+  local mean = tf.reduce_mean(graph, tversky, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
+    name, "float32")
+end
+
+Losses.CategoricalTversky = Losses.categorical_tversky
+
+function Losses.categorical_focal_tversky(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_focal_tversky"
+  local gamma = options.gamma or 0.75
+  local alpha = options.alpha or 0.7
+  local beta = options.beta or 0.3
+  local true_positive, false_positive, false_negative = categorical_counts(
+    graph, labels, predictions, options, name)
+  local numerator = tf.add(graph, true_positive, tf.constant(graph, 1e-7,
+    name .. "/epsilon", "float32"), name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph, tf.mul(graph,
+    tf.constant(graph, alpha, name .. "/alpha", "float32"), false_positive,
+    name .. "/alpha_fp", "float32"), tf.mul(graph, tf.constant(graph, beta,
+      name .. "/beta", "float32"), false_negative, name .. "/beta_fn", "float32"),
+    name .. "/denominator_errors", "float32"), name .. "/denominator", "float32")
+  local tversky = categorical_ratio(graph, numerator, denominator,
+    name .. "/per_class")
+  local powered = tf.pow(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), tversky, name .. "/one_minus", "float32"),
+    tf.constant(graph, gamma, name .. "/gamma", "float32"),
+    name .. "/powered", "float32")
+  return tf.reduce_mean(graph, powered, { 0 }, name, "float32", false)
+end
+
+Losses.CategoricalFocalTversky = Losses.categorical_focal_tversky
+
+function Losses.categorical_sensitivity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "categorical_sensitivity"
+  local true_positive, _, false_negative = categorical_counts(graph, labels,
+    predictions, options, name)
+  local actual = tf.add(graph, true_positive, false_negative,
+    name .. "/actual", "float32")
+  local recall = categorical_ratio(graph, true_positive, actual,
+    name .. "/per_class")
+  local mean = tf.reduce_mean(graph, recall, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
+    name, "float32")
+end
+
+Losses.CategoricalSensitivity = Losses.categorical_sensitivity
+
 return Losses

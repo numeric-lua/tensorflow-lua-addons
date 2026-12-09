@@ -8802,6 +8802,80 @@ test("relational_distillation is zero for equal relations", function()
     tfa.losses.relational_distillation)
 end)
 
+test("categorical_dice is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    "cat_dice_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }, "cat_dice_predictions",
+    "float32")
+  local output = tfa.losses.categorical_dice(graph, labels, predictions,
+    { input_shape = { 3, 3 }, name = "categorical_dice" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "categorical dice")
+  assert_true(tfa.losses.CategoricalDice == tfa.losses.categorical_dice)
+end)
+
+test("categorical_jaccard is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    "cat_jaccard_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }, "cat_jaccard_predictions",
+    "float32")
+  local output = tfa.losses.categorical_jaccard(graph, labels, predictions,
+    { input_shape = { 3, 3 }, name = "categorical_jaccard" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "categorical jaccard")
+  assert_true(tfa.losses.CategoricalJaccard ==
+    tfa.losses.categorical_jaccard)
+end)
+
+test("categorical_tversky is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    "cat_tversky_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }, "cat_tversky_predictions",
+    "float32")
+  local output = tfa.losses.categorical_tversky(graph, labels, predictions,
+    { input_shape = { 3, 3 }, name = "categorical_tversky" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "categorical tversky")
+  assert_true(tfa.losses.CategoricalTversky ==
+    tfa.losses.categorical_tversky)
+end)
+
+test("categorical_focal_tversky is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    "cat_focal_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }, "cat_focal_predictions",
+    "float32")
+  local output = tfa.losses.categorical_focal_tversky(graph, labels,
+    predictions, { input_shape = { 3, 3 }, name = "categorical_focal" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "categorical focal tversky")
+  assert_true(tfa.losses.CategoricalFocalTversky ==
+    tfa.losses.categorical_focal_tversky)
+end)
+
+test("categorical_sensitivity is zero for perfect masks", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    "cat_sensitivity_labels", "float32")
+  local predictions = tf.constant(graph,
+    { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } }, "cat_sensitivity_predictions",
+    "float32")
+  local output = tfa.losses.categorical_sensitivity(graph, labels, predictions,
+    { input_shape = { 3, 3 }, name = "categorical_sensitivity" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "categorical sensitivity")
+  assert_true(tfa.losses.CategoricalSensitivity ==
+    tfa.losses.categorical_sensitivity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
