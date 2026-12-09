@@ -8610,6 +8610,68 @@ test("piecewise_constant selects value ranges", function()
   near(value, 0.5, 1e-6, "piecewise constant")
 end)
 
+test("LearningRateScheduler applies a schedule", function()
+  local graph = tf.Graph.new()
+  local loss = tf.constant(graph, 1.5, "scheduler_loss", "float32")
+  local session = tf.Session.new(graph)
+  local value = session:run({}, { loss })[1]:totable()
+  session:close()
+  local callback = tfa.callbacks.LearningRateScheduler(function(_epoch, lr)
+    return lr * 0.5
+  end, { initial_learning_rate = 1 })
+  callback.on_train_begin()
+  callback.on_epoch_end(0, { loss = value })
+  near(callback.learning_rate, 0.5, 1e-9, "scheduled learning rate")
+end)
+
+test("ReduceLROnPlateau reduces after stagnation", function()
+  local callback = tfa.callbacks.ReduceLROnPlateau(
+    { initial_learning_rate = 1, patience = 0, factor = 0.5 })
+  callback.on_train_begin()
+  callback.on_epoch_end(0, { loss = 1 })
+  callback.on_epoch_end(1, { loss = 2 })
+  near(callback.learning_rate, 0.5, 1e-9, "plateau learning rate")
+  near(callback.reductions, 1, 0, "plateau reductions")
+end)
+
+test("TensorBoard writes metric rows", function()
+  local graph = tf.Graph.new()
+  local loss = tf.constant(graph, 1.25, "tensorboard_loss", "float32")
+  local session = tf.Session.new(graph)
+  local value = session:run({}, { loss })[1]:totable()
+  session:close()
+  local path = "tests/.tensorboard_callback_test.csv"
+  local callback = tfa.callbacks.TensorBoard(".",
+    { filename = path })
+  callback.on_train_begin()
+  callback.on_epoch_end(0, { loss = value })
+  callback.on_train_end()
+  near(callback.rows, 1, 0, "TensorBoard rows")
+  local file = assert(io.open(path, "r"))
+  local contents = file:read("*a")
+  file:close()
+  os.remove(path)
+  assert_true(contents:find("epoch,metric,value", 1, true) ~= nil,
+    "TensorBoard header")
+  assert_true(contents:find("loss", 1, true) ~= nil, "TensorBoard metric")
+end)
+
+test("WarmupScheduler ramps the learning rate", function()
+  local callback = tfa.callbacks.WarmupScheduler(
+    { learning_rate = 1, warmup_epochs = 2 })
+  callback.on_train_begin()
+  callback.on_epoch_end(0, {})
+  near(callback.learning_rate, 0.5, 1e-9, "warmup learning rate")
+end)
+
+test("CosineAnnealingScheduler reaches the minimum", function()
+  local callback = tfa.callbacks.CosineAnnealingScheduler(
+    { learning_rate = 1, period = 2 })
+  callback.on_train_begin()
+  callback.on_epoch_end(2, {})
+  near(callback.learning_rate, 0, 1e-9, "cosine annealing")
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

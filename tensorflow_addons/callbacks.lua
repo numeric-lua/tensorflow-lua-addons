@@ -324,4 +324,158 @@ function Callbacks.ProgbarLogger(options)
   return callback
 end
 
+-- Applies a user-provided learning-rate schedule at each epoch.
+function Callbacks.LearningRateScheduler(schedule, options)
+  options = options or {}
+  if type(schedule) ~= "function" then
+    error("LearningRateScheduler requires a schedule function", 2)
+  end
+  local initial = options.initial_learning_rate or 0.001
+  local callback = { learning_rate = initial, initial_learning_rate = initial,
+    schedule = schedule }
+  function callback.on_train_begin()
+    callback.learning_rate = callback.initial_learning_rate
+  end
+  function callback.on_epoch_end(epoch, _logs, model)
+    local learning_rate = callback.schedule(epoch, callback.learning_rate)
+    if type(learning_rate) ~= "number" or learning_rate < 0 then
+      error("LearningRateScheduler schedule must return a non-negative number",
+        2)
+    end
+    callback.learning_rate = learning_rate
+    if model ~= nil and model.set_learning_rate ~= nil then
+      model:set_learning_rate(learning_rate)
+    end
+  end
+  return callback
+end
+
+-- Reduces the learning rate when a monitored metric plateaus.
+function Callbacks.ReduceLROnPlateau(options)
+  options = options or {}
+  local monitor = options.monitor or "loss"
+  local factor = options.factor or 0.1
+  local patience = options.patience or 0
+  local minimum = options.min_learning_rate or 0
+  if type(factor) ~= "number" or factor <= 0 or factor >= 1 then
+    error("ReduceLROnPlateau factor must be in (0, 1)", 2)
+  end
+  if type(patience) ~= "number" or patience % 1 ~= 0 or patience < 0 then
+    error("ReduceLROnPlateau patience must be a non-negative integer", 2)
+  end
+  local mode = monitor_mode(options, monitor)
+  local callback = { monitor = monitor, factor = factor, patience = patience,
+    min_learning_rate = minimum, mode = mode,
+    learning_rate = options.initial_learning_rate or 0.001,
+    initial_learning_rate = options.initial_learning_rate or 0.001,
+    best = nil, wait = 0, reductions = 0 }
+  function callback.on_train_begin()
+    callback.learning_rate = callback.initial_learning_rate
+    callback.best = nil
+    callback.wait = 0
+    callback.reductions = 0
+  end
+  function callback.on_epoch_end(_epoch, logs, model)
+    local value = monitored_value(logs, monitor)
+    if value == nil then return end
+    if is_improvement(value, callback.best, mode, options.min_delta or 0) then
+      callback.best = value
+      callback.wait = 0
+      return
+    end
+    callback.wait = callback.wait + 1
+    if callback.wait > patience then
+      callback.learning_rate = math.max(callback.min_learning_rate,
+        callback.learning_rate * factor)
+      callback.reductions = callback.reductions + 1
+      callback.wait = 0
+      if model ~= nil and model.set_learning_rate ~= nil then
+        model:set_learning_rate(callback.learning_rate)
+      end
+    end
+  end
+  return callback
+end
+
+-- Writes scalar metrics to a CSV file for external inspection.
+function Callbacks.TensorBoard(log_dir, options)
+  options = options or {}
+  if type(log_dir) ~= "string" or log_dir == "" then
+    error("TensorBoard requires a log directory", 2)
+  end
+  local path = options.filename or (log_dir .. "/metrics.csv")
+  local callback = { log_dir = log_dir, path = path, file = nil,
+    rows = 0 }
+  function callback.on_train_begin()
+    callback.file = assert(io.open(path, "w"))
+    callback.file:write("epoch,metric,value\n")
+    callback.rows = 0
+  end
+  function callback.on_epoch_end(epoch, logs)
+    if callback.file == nil then return end
+    for key, value in pairs(logs or {}) do
+      if type(value) == "number" then
+        callback.file:write(string.format("%d,%s,%.10g\n", epoch, key, value))
+        callback.rows = callback.rows + 1
+      end
+    end
+    callback.file:flush()
+  end
+  function callback.on_train_end()
+    if callback.file ~= nil then
+      callback.file:close()
+      callback.file = nil
+    end
+  end
+  return callback
+end
+
+-- Linearly warms up the learning rate before keeping it constant.
+function Callbacks.WarmupScheduler(options)
+  options = options or {}
+  local base = options.learning_rate or 0.001
+  local epochs = options.warmup_epochs or 1
+  if type(epochs) ~= "number" or epochs % 1 ~= 0 or epochs < 1 then
+    error("WarmupScheduler warmup_epochs must be a positive integer", 2)
+  end
+  local callback = { learning_rate = 0, base_learning_rate = base,
+    warmup_epochs = epochs }
+  function callback.on_train_begin()
+    callback.learning_rate = 0
+  end
+  function callback.on_epoch_end(epoch, _logs, model)
+    local progress = math.min(1, (epoch + 1) / epochs)
+    callback.learning_rate = base * progress
+    if model ~= nil and model.set_learning_rate ~= nil then
+      model:set_learning_rate(callback.learning_rate)
+    end
+  end
+  return callback
+end
+
+-- Cosine annealing between a base and minimum learning rate.
+function Callbacks.CosineAnnealingScheduler(options)
+  options = options or {}
+  local base = options.learning_rate or 0.001
+  local minimum = options.min_learning_rate or 0
+  local period = options.period or 10
+  if type(period) ~= "number" or period <= 0 then
+    error("CosineAnnealingScheduler period must be positive", 2)
+  end
+  local callback = { learning_rate = base, base_learning_rate = base,
+    min_learning_rate = minimum, period = period }
+  function callback.on_train_begin()
+    callback.learning_rate = base
+  end
+  function callback.on_epoch_end(epoch, _logs, model)
+    local progress = math.min(1, epoch / period)
+    local factor = 0.5 * (1 + math.cos(math.pi * progress))
+    callback.learning_rate = minimum + (base - minimum) * factor
+    if model ~= nil and model.set_learning_rate ~= nil then
+      model:set_learning_rate(callback.learning_rate)
+    end
+  end
+  return callback
+end
+
 return Callbacks

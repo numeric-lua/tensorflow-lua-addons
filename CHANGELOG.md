@@ -150,7 +150,8 @@
 - box IoU/accuracy/center/corner/DIoU metrics;
 - constant/reflect/symmetric padding plus size/aspect-ratio padding;
 - exponential/cosine/polynomial/inverse-time/piecewise learning-rate schedules;
-- 550 graph-mode tests.
+- learning-rate, plateau, warmup, cosine, and CSV TensorBoard callbacks;
+- 555 graph-mode tests.
 
 ## 0.17.0
 
