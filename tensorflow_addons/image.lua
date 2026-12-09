@@ -3998,4 +3998,102 @@ end
 
 Image.PadToAspectRatio = Image.pad_to_aspect_ratio
 
+local function affine_vector(matrix, name)
+  if type(matrix) ~= "table" or #matrix ~= 2 then
+    error(name .. " matrix must be 2x3", 3)
+  end
+  for _, row in ipairs(matrix) do
+    if type(row) ~= "table" or #row ~= 3 then
+      error(name .. " matrix must be 2x3", 3)
+    end
+  end
+  return { matrix[1][1], matrix[1][2], matrix[1][3], matrix[2][1],
+    matrix[2][2], matrix[2][3], 0, 0 }
+end
+
+local function perspective_vector(matrix, name)
+  if type(matrix) ~= "table" or #matrix ~= 3 then
+    error(name .. " matrix must be 3x3", 3)
+  end
+  for _, row in ipairs(matrix) do
+    if type(row) ~= "table" or #row ~= 3 then
+      error(name .. " matrix must be 3x3", 3)
+    end
+  end
+  local divisor = matrix[3][3]
+  if divisor == 0 then error(name .. " matrix cannot have zero m33", 3) end
+  return { matrix[1][1] / divisor, matrix[1][2] / divisor,
+    matrix[1][3] / divisor, matrix[2][1] / divisor, matrix[2][2] / divisor,
+    matrix[2][3] / divisor, matrix[3][1] / divisor, matrix[3][2] / divisor }
+end
+
+function Image.affine_transform(graph, input, matrix, options)
+  options = options or {}
+  local name = options.name or "affine_transform"
+  return Image.transform(graph, input, affine_vector(matrix, name), {
+    name = name, dtype = options.dtype, input_shape = options.input_shape,
+    rank = options.rank,
+  })
+end
+
+Image.AffineTransform = Image.affine_transform
+
+function Image.perspective_transform(graph, input, matrix, options)
+  options = options or {}
+  local name = options.name or "perspective_transform"
+  return Image.transform(graph, input, perspective_vector(matrix, name), {
+    name = name, dtype = options.dtype, input_shape = options.input_shape,
+    rank = options.rank,
+  })
+end
+
+Image.PerspectiveTransform = Image.perspective_transform
+
+function Image.translation_matrix(translation_x, translation_y)
+  if type(translation_x) ~= "number" or type(translation_y) ~= "number" then
+    error("translation_matrix requires numeric offsets", 2)
+  end
+  return { { 1, 0, translation_x }, { 0, 1, translation_y }, { 0, 0, 1 } }
+end
+
+Image.TranslationMatrix = Image.translation_matrix
+
+function Image.rotation_matrix(angle, options)
+  options = options or {}
+  if type(angle) ~= "number" then
+    error("rotation_matrix requires a numeric angle", 2)
+  end
+  local cosine = math.cos(angle)
+  local sine = math.sin(angle)
+  local scale = options.scale or 1
+  local translation_x = options.translation_x or 0
+  local translation_y = options.translation_y or 0
+  return {
+    { scale * cosine, -scale * sine, translation_x },
+    { scale * sine, scale * cosine, translation_y },
+    { 0, 0, 1 },
+  }
+end
+
+Image.RotationMatrix = Image.rotation_matrix
+
+function Image.affine_matrix(options)
+  options = options or {}
+  local scale_x = options.scale_x or 1
+  local scale_y = options.scale_y or 1
+  local shear = options.shear or 0
+  local angle = options.rotation or 0
+  local cosine = math.cos(angle)
+  local sine = math.sin(angle)
+  local translation_x = options.translation_x or 0
+  local translation_y = options.translation_y or 0
+  return {
+    { scale_x * cosine, -scale_y * sine + shear, translation_x },
+    { scale_x * sine, scale_y * cosine, translation_y },
+    { 0, 0, 1 },
+  }
+end
+
+Image.AffineMatrix = Image.affine_matrix
+
 return Image

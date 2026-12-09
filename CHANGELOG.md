@@ -155,7 +155,8 @@
 - distillation, soft-target, feature, attention, and relational losses;
 - categorical dice/Jaccard/Tversky/focal-Tversky/sensitivity losses;
 - categorical dice/Jaccard/Tversky/sensitivity/specificity metrics;
-- 575 graph-mode tests.
+- affine/perspective transforms with translation/rotation/affine matrices;
+- 580 graph-mode tests.
 
 ## 0.17.0
 

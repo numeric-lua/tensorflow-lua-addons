@@ -8950,6 +8950,56 @@ test("categorical_specificity is one for perfect masks", function()
     tfa.metrics.categorical_specificity)
 end)
 
+test("affine_transform preserves identity images", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "affine_input", "float32")
+  local output = tfa.image.affine_transform(graph, input,
+    { { 1, 0, 0 }, { 0, 1, 0 } },
+    { input_shape = { 1, 2, 2, 1 }, name = "affine" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "affine first")
+  near(values[1][2][2][1], 4, 1e-6, "affine last")
+  assert_true(tfa.image.AffineTransform == tfa.image.affine_transform)
+end)
+
+test("perspective_transform preserves identity images", function()
+  local graph = tf.Graph.new()
+  local input = tf.constant(graph, { { { { 1 }, { 2 } }, { { 3 }, { 4 } } } },
+    "perspective_input", "float32")
+  local output = tfa.image.perspective_transform(graph, input,
+    { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } },
+    { input_shape = { 1, 2, 2, 1 }, name = "perspective" })
+  local values = run(graph, {}, output)
+  near(values[1][1][1][1], 1, 1e-6, "perspective first")
+  near(values[1][2][2][1], 4, 1e-6, "perspective last")
+  assert_true(tfa.image.PerspectiveTransform ==
+    tfa.image.perspective_transform)
+end)
+
+test("translation_matrix embeds offsets", function()
+  local matrix = tfa.image.translation_matrix(2, 3)
+  near(matrix[1][3], 2, 0, "translation x")
+  near(matrix[2][3], 3, 0, "translation y")
+  near(matrix[3][3], 1, 0, "translation homogeneous")
+  assert_true(tfa.image.TranslationMatrix == tfa.image.translation_matrix)
+end)
+
+test("rotation_matrix encodes rotation", function()
+  local matrix = tfa.image.rotation_matrix(0)
+  near(matrix[1][1], 1, 1e-9, "rotation cosine")
+  near(matrix[2][2], 1, 1e-9, "rotation cosine y")
+  near(matrix[1][2], 0, 1e-9, "rotation sine")
+  assert_true(tfa.image.RotationMatrix == tfa.image.rotation_matrix)
+end)
+
+test("affine_matrix combines scale and translation", function()
+  local matrix = tfa.image.affine_matrix({ scale_x = 2, translation_y = 1 })
+  near(matrix[1][1], 2, 1e-9, "affine scale")
+  near(matrix[2][3], 1, 1e-9, "affine translation")
+  assert_true(tfa.image.AffineMatrix == tfa.image.affine_matrix)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
