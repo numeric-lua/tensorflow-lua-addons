@@ -3241,4 +3241,231 @@ end
 
 Metrics.CategoricalSpecificity = Metrics.categorical_specificity
 
+local function cluster_labels(graph, labels, options, name)
+  local shape = options.input_shape or labels.shape
+  if type(shape) ~= "table" or #shape ~= 1 then
+    error(name .. " requires a rank-1 input_shape", 3)
+  end
+  local values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/values")
+  return values, shape[1]
+end
+
+local function pairwise_counts(graph, true_labels, pred_labels, name)
+  local true_column = tf.expand_dims(graph, true_labels, 1,
+    name .. "/true_column", "int32")
+  local true_row = tf.expand_dims(graph, true_labels, 0,
+    name .. "/true_row", "int32")
+  local pred_column = tf.expand_dims(graph, pred_labels, 1,
+    name .. "/pred_column", "int32")
+  local pred_row = tf.expand_dims(graph, pred_labels, 0,
+    name .. "/pred_row", "int32")
+  local same_true = tf.cast(graph, tf.equal(graph, true_column, true_row,
+    name .. "/same_true", "int32"), "bool", "float32",
+    name .. "/same_true_float")
+  local same_pred = tf.cast(graph, tf.equal(graph, pred_column, pred_row,
+    name .. "/same_pred", "int32"), "bool", "float32",
+    name .. "/same_pred_float")
+  local true_positive = tf.reduce_sum(graph, tf.mul(graph, same_true, same_pred,
+    name .. "/true_positive_product", "float32"), { 0, 1 },
+    name .. "/true_positive", "float32", false)
+  local false_positive = tf.reduce_sum(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_fp", "float32"), same_true,
+    name .. "/true_negative_mask", "float32"), same_pred,
+    name .. "/false_positive_product", "float32"), { 0, 1 },
+    name .. "/false_positive", "float32", false)
+  local false_negative = tf.reduce_sum(graph, tf.mul(graph, same_true, tf.sub(
+    graph, tf.constant(graph, 1, name .. "/one_fn", "float32"), same_pred,
+    name .. "/pred_negative", "float32"), name .. "/false_negative_product",
+    "float32"), { 0, 1 }, name .. "/false_negative", "float32", false)
+  local true_negative = tf.reduce_sum(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_tn", "float32"), same_true,
+    name .. "/true_negative_tn", "float32"), tf.sub(graph, tf.constant(graph,
+      1, name .. "/one_tn_pred", "float32"), same_pred,
+      name .. "/pred_negative_tn", "float32"),
+    name .. "/true_negative_product", "float32"), { 0, 1 },
+    name .. "/true_negative", "float32", false)
+  return true_positive, false_positive, false_negative, true_negative
+end
+
+function Metrics.rand_index(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "rand_index"
+  local true_values, size = cluster_labels(graph, true_labels, options,
+    name .. "/true")
+  local pred_values = cluster_labels(graph, pred_labels,
+    { input_shape = { size } }, name .. "/pred")
+  local true_positive, _, _, true_negative = pairwise_counts(graph,
+    true_values, pred_values, name)
+  local agreements = tf.sub(graph, tf.add(graph, true_positive, true_negative,
+    name .. "/agreements_raw", "float32"), tf.constant(graph, size,
+    name .. "/diagonal", "float32"), name .. "/agreements", "float32")
+  local total = size * (size - 1)
+  return tf.div(graph, agreements, tf.constant(graph, total,
+    name .. "/total", "float32"), name, "float32")
+end
+
+Metrics.RandIndex = Metrics.rand_index
+
+function Metrics.pairwise_f1(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "pairwise_f1"
+  local true_values, size = cluster_labels(graph, true_labels, options,
+    name .. "/true")
+  local pred_values = cluster_labels(graph, pred_labels,
+    { input_shape = { size } }, name .. "/pred")
+  local true_positive, false_positive, false_negative = pairwise_counts(graph,
+    true_values, pred_values, name)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), true_positive, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph, false_positive,
+    false_negative, name .. "/errors", "float32"), name .. "/denominator",
+    "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-7,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.PairwiseF1 = Metrics.pairwise_f1
+
+local function combinations(graph, value, name)
+  return tf.div(graph, tf.mul(graph, value, tf.sub(graph, value,
+    tf.constant(graph, 1, name .. "/one", "float32"), name .. "/minus_one",
+    "float32"), name .. "/product", "float32"), tf.constant(graph, 2,
+    name .. "/two", "float32"), name, "float32")
+end
+
+local function contingency(graph, true_labels, pred_labels, options, name)
+  local true_values, size = cluster_labels(graph, true_labels, options,
+    name .. "/true")
+  local pred_values = cluster_labels(graph, pred_labels,
+    { input_shape = { size } }, name .. "/pred")
+  local true_classes = options.num_true_classes
+  local pred_classes = options.num_pred_classes
+  if type(true_classes) ~= "number" or type(pred_classes) ~= "number" then
+    error(name .. " requires num_true_classes and num_pred_classes", 3)
+  end
+  local true_one_hot = tf.one_hot(graph, true_values, true_classes,
+    { name = name .. "/true_one_hot", dtype = "float32" })
+  local pred_one_hot = tf.one_hot(graph, pred_values, pred_classes,
+    { name = name .. "/pred_one_hot", dtype = "float32" })
+  local transposed = tf.transpose(graph, true_one_hot, { 1, 0 },
+    name .. "/true_transposed", "float32")
+  local counts = tf.matmul(graph, transposed, pred_one_hot,
+    name .. "/counts", "float32")
+  return counts, size
+end
+
+function Metrics.adjusted_rand_index(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "adjusted_rand_index"
+  local counts, size = contingency(graph, true_labels, pred_labels, options,
+    name)
+  local pair_counts = combinations(graph, counts, name .. "/pairs")
+  local index = tf.reduce_sum(graph, pair_counts, { 0, 1 }, name .. "/index",
+    "float32", false)
+  local row_sums = tf.reduce_sum(graph, counts, { 1 }, name .. "/row_sums",
+    "float32", false)
+  local column_sums = tf.reduce_sum(graph, counts, { 0 },
+    name .. "/column_sums", "float32", false)
+  local row_pairs = tf.reduce_sum(graph, combinations(graph, row_sums,
+    name .. "/row_pairs"), { 0 }, name .. "/row_total", "float32", false)
+  local column_pairs = tf.reduce_sum(graph, combinations(graph, column_sums,
+    name .. "/column_pairs"), { 0 }, name .. "/column_total", "float32", false)
+  local total_pairs = combinations(graph, tf.constant(graph, size,
+    name .. "/size", "float32"), name .. "/total_pairs")
+  local expected = tf.div(graph, tf.mul(graph, row_pairs, column_pairs,
+    name .. "/expected_product", "float32"), total_pairs,
+    name .. "/expected", "float32")
+  local maximum = tf.mul(graph, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), tf.add(graph, row_pairs, column_pairs, name .. "/pair_sum",
+    "float32"), name .. "/maximum", "float32")
+  local denominator = tf.sub(graph, maximum, expected,
+    name .. "/denominator", "float32")
+  local numerator = tf.sub(graph, index, expected, name .. "/numerator",
+    "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.AdjustedRandIndex = Metrics.adjusted_rand_index
+
+local function entropy(graph, counts, total, axis, name)
+  local probabilities = tf.div(graph, counts, total,
+    name .. "/probabilities", "float32")
+  probabilities = tf.maximum(graph, probabilities, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_probabilities", "float32")
+  local terms = tf.mul(graph, probabilities, tf.log(graph, probabilities,
+    name .. "/log", "float32"), name .. "/terms", "float32")
+  return tf.mul(graph, tf.reduce_sum(graph, terms, axis, name .. "/sum",
+    "float32", false), tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name, "float32")
+end
+
+function Metrics.homogeneity(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "homogeneity"
+  local counts, size = contingency(graph, true_labels, pred_labels, options,
+    name)
+  local total = tf.constant(graph, size, name .. "/total", "float32")
+  local column_sums = tf.reduce_sum(graph, counts, { 0 },
+    name .. "/column_sums", "float32", false)
+  local conditional_terms = tf.mul(graph, tf.div(graph, counts, total,
+    name .. "/joint", "float32"), tf.log(graph, tf.div(graph, tf.maximum(graph, counts,
+    tf.constant(graph, 1e-12, name .. "/count_epsilon", "float32"),
+    name .. "/safe_counts", "float32"),
+    tf.maximum(graph, column_sums, tf.constant(graph, 1e-12,
+      name .. "/epsilon", "float32"), name .. "/safe_columns", "float32"),
+    name .. "/conditional", "float32"), name .. "/log_conditional", "float32"),
+    name .. "/conditional_terms", "float32")
+  local conditional = tf.mul(graph, tf.reduce_sum(graph, conditional_terms,
+    { 0, 1 }, name .. "/conditional_sum", "float32", false),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/conditional_entropy", "float32")
+  local true_sums = tf.reduce_sum(graph, counts, { 1 }, name .. "/true_sums",
+    "float32", false)
+  local true_entropy = entropy(graph, true_sums, total, { 0 },
+    name .. "/true_entropy")
+  true_entropy = tf.maximum(graph, true_entropy, tf.constant(graph, 1e-12,
+    name .. "/entropy_epsilon", "float32"), name .. "/safe_entropy", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    tf.div(graph, conditional, true_entropy, name .. "/ratio", "float32"),
+    name, "float32")
+end
+
+Metrics.Homogeneity = Metrics.homogeneity
+
+function Metrics.completeness(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "completeness"
+  local counts, size = contingency(graph, true_labels, pred_labels, options,
+    name)
+  local total = tf.constant(graph, size, name .. "/total", "float32")
+  local row_sums = tf.reduce_sum(graph, counts, { 1 }, name .. "/row_sums",
+    "float32", false)
+  local conditional_terms = tf.mul(graph, tf.div(graph, counts, total,
+    name .. "/joint", "float32"), tf.log(graph, tf.div(graph, tf.maximum(graph, counts,
+    tf.constant(graph, 1e-12, name .. "/count_epsilon", "float32"),
+    name .. "/safe_counts", "float32"),
+    tf.maximum(graph, row_sums, tf.constant(graph, 1e-12,
+      name .. "/epsilon", "float32"), name .. "/safe_rows", "float32"),
+    name .. "/conditional", "float32"), name .. "/log_conditional", "float32"),
+    name .. "/conditional_terms", "float32")
+  local conditional = tf.mul(graph, tf.reduce_sum(graph, conditional_terms,
+    { 0, 1 }, name .. "/conditional_sum", "float32", false),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/conditional_entropy", "float32")
+  local pred_sums = tf.reduce_sum(graph, counts, { 0 }, name .. "/pred_sums",
+    "float32", false)
+  local pred_entropy = entropy(graph, pred_sums, total, { 0 },
+    name .. "/pred_entropy")
+  pred_entropy = tf.maximum(graph, pred_entropy, tf.constant(graph, 1e-12,
+    name .. "/entropy_epsilon", "float32"), name .. "/safe_entropy", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    tf.div(graph, conditional, pred_entropy, name .. "/ratio", "float32"),
+    name, "float32")
+end
+
+Metrics.Completeness = Metrics.completeness
+
 return Metrics

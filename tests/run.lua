@@ -9185,6 +9185,68 @@ test("ordinal_ce scores class probabilities", function()
   assert_true(tfa.losses.OrdinalCE == tfa.losses.ordinal_ce)
 end)
 
+test("rand_index is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "rand_truth", "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "rand_pred", "int32")
+  local output = tfa.metrics.rand_index(graph, truth, pred,
+    { input_shape = { 4 }, name = "rand_index" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "rand index")
+  assert_true(tfa.metrics.RandIndex == tfa.metrics.rand_index)
+end)
+
+test("pairwise_f1 is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "pair_f1_truth", "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "pair_f1_pred", "int32")
+  local output = tfa.metrics.pairwise_f1(graph, truth, pred,
+    { input_shape = { 4 }, name = "pairwise_f1" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "pairwise F1")
+  assert_true(tfa.metrics.PairwiseF1 == tfa.metrics.pairwise_f1)
+end)
+
+test("adjusted_rand_index is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "ari_truth", "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "ari_pred", "int32")
+  local output = tfa.metrics.adjusted_rand_index(graph, truth, pred,
+    { input_shape = { 4 }, num_true_classes = 2, num_pred_classes = 2,
+      name = "ari" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "adjusted Rand index")
+  assert_true(tfa.metrics.AdjustedRandIndex ==
+    tfa.metrics.adjusted_rand_index)
+end)
+
+test("homogeneity is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "homogeneity_truth",
+    "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "homogeneity_pred", "int32")
+  local output = tfa.metrics.homogeneity(graph, truth, pred,
+    { input_shape = { 4 }, num_true_classes = 2, num_pred_classes = 2,
+      name = "homogeneity" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "homogeneity")
+  assert_true(tfa.metrics.Homogeneity == tfa.metrics.homogeneity)
+end)
+
+test("completeness is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "completeness_truth",
+    "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "completeness_pred",
+    "int32")
+  local output = tfa.metrics.completeness(graph, truth, pred,
+    { input_shape = { 4 }, num_true_classes = 2, num_pred_classes = 2,
+      name = "completeness" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "completeness")
+  assert_true(tfa.metrics.Completeness == tfa.metrics.completeness)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

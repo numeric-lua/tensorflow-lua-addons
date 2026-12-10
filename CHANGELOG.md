@@ -159,7 +159,8 @@
 - BPR, hinge-rank, RankNet, listwise-softmax, and soft-NDCG losses;
 - NT-Xent, Barlow Twins, and VICReg self-supervised losses;
 - ordinal binary/MSE/CORAL/earth-mover/CE losses;
-- 595 graph-mode tests.
+- Rand/pairwise-F1/adjusted-Rand/homogeneity/completeness clustering metrics;
+- 600 graph-mode tests.
 
 ## 0.17.0
 
