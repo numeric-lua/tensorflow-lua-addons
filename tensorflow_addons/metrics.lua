@@ -3670,4 +3670,138 @@ end
 
 Metrics.SilhouetteScore = Metrics.silhouette_score
 
+local function multiclass_average_counts(graph, labels, predictions, options, name)
+  local classes = options.num_classes
+  if type(classes) ~= "number" or classes % 1 ~= 0 or classes < 1 then
+    error(name .. " requires a positive num_classes", 3)
+  end
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local outputs = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, predictions,
+    predictions.dtype or "int32", "int32", name .. "/predictions_int"),
+    name .. "/predictions", "int32"), "int32", "int32",
+    name .. "/outputs")
+  local true_positive, false_positive, false_negative = {}, {}, {}
+  for index = 1, classes do
+    local target_mask = tf.cast(graph, tf.equal(graph, targets,
+      tf.constant(graph, index - 1, name .. "/class_" .. index, "int32"),
+      name .. "/target_mask_" .. index, "int32"), "bool", "float32",
+      name .. "/target_float_" .. index)
+    local output_mask = tf.cast(graph, tf.equal(graph, outputs,
+      tf.constant(graph, index - 1, name .. "/output_class_" .. index,
+        "int32"), name .. "/output_mask_" .. index, "int32"), "bool",
+      "float32", name .. "/output_float_" .. index)
+    true_positive[index] = tf.reduce_sum(graph, tf.mul(graph, target_mask,
+      output_mask, name .. "/true_positive_product_" .. index, "float32"),
+      { 0 }, name .. "/true_positive_" .. index, "float32", false)
+    false_positive[index] = tf.reduce_sum(graph, tf.mul(graph, tf.sub(graph,
+      tf.constant(graph, 1, name .. "/one_fp_" .. index, "float32"),
+      target_mask, name .. "/target_negative_" .. index, "float32"),
+      output_mask, name .. "/false_positive_product_" .. index, "float32"),
+      { 0 }, name .. "/false_positive_" .. index, "float32", false)
+    false_negative[index] = tf.reduce_sum(graph, tf.mul(graph, target_mask,
+      tf.sub(graph, tf.constant(graph, 1, name .. "/one_fn_" .. index,
+        "float32"), output_mask, name .. "/output_negative_" .. index,
+      "float32"), name .. "/false_negative_product_" .. index, "float32"),
+      { 0 }, name .. "/false_negative_" .. index, "float32", false)
+  end
+  return tf.stack(graph, true_positive, 0, name .. "/true_positive", "float32"),
+    tf.stack(graph, false_positive, 0, name .. "/false_positive", "float32"),
+    tf.stack(graph, false_negative, 0, name .. "/false_negative", "float32")
+end
+
+local function multiclass_ratio(graph, numerator, denominator, name)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+function Metrics.macro_precision(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "macro_precision"
+  local true_positive, false_positive = multiclass_average_counts(graph, labels,
+    predictions, options, name)
+  local precision = multiclass_ratio(graph, true_positive, tf.add(graph,
+    true_positive, false_positive, name .. "/predicted", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, precision, { 0 }, name, "float32", false)
+end
+
+Metrics.MacroPrecision = Metrics.macro_precision
+
+function Metrics.macro_recall(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "macro_recall"
+  local true_positive, _, false_negative = multiclass_average_counts(graph, labels,
+    predictions, options, name)
+  local recall = multiclass_ratio(graph, true_positive, tf.add(graph,
+    true_positive, false_negative, name .. "/actual", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, recall, { 0 }, name, "float32", false)
+end
+
+Metrics.MacroRecall = Metrics.macro_recall
+
+function Metrics.weighted_precision(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "weighted_precision"
+  local true_positive, false_positive, false_negative = multiclass_average_counts(graph,
+    labels, predictions, options, name)
+  local precision = multiclass_ratio(graph, true_positive, tf.add(graph,
+    true_positive, false_positive, name .. "/predicted", "float32"),
+    name .. "/per_class")
+  local actual = tf.add(graph, true_positive, false_negative,
+    name .. "/actual", "float32")
+  local weighted = tf.reduce_sum(graph, tf.mul(graph, actual, precision,
+    name .. "/weighted", "float32"), { 0 }, name .. "/weighted_sum", "float32",
+    false)
+  local total = tf.reduce_sum(graph, actual, { 0 }, name .. "/total",
+    "float32", false)
+  return multiclass_ratio(graph, weighted, total, name)
+end
+
+Metrics.WeightedPrecision = Metrics.weighted_precision
+
+function Metrics.weighted_recall(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "weighted_recall"
+  local true_positive, _, false_negative = multiclass_average_counts(graph, labels,
+    predictions, options, name)
+  local recall = multiclass_ratio(graph, true_positive, tf.add(graph,
+    true_positive, false_negative, name .. "/actual", "float32"),
+    name .. "/per_class")
+  local actual = tf.add(graph, true_positive, false_negative,
+    name .. "/actual_total", "float32")
+  local weighted = tf.reduce_sum(graph, tf.mul(graph, actual, recall,
+    name .. "/weighted", "float32"), { 0 }, name .. "/weighted_sum", "float32",
+    false)
+  local total = tf.reduce_sum(graph, actual, { 0 }, name .. "/total",
+    "float32", false)
+  return multiclass_ratio(graph, weighted, total, name)
+end
+
+Metrics.WeightedRecall = Metrics.weighted_recall
+
+function Metrics.micro_f1(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "micro_f1"
+  local true_positive, false_positive, false_negative = multiclass_average_counts(graph,
+    labels, predictions, options, name)
+  local positive = tf.reduce_sum(graph, true_positive, { 0 },
+    name .. "/true_positive_sum", "float32", false)
+  local false_positive_total = tf.reduce_sum(graph, false_positive, { 0 },
+    name .. "/false_positive_sum", "float32", false)
+  local false_negative_total = tf.reduce_sum(graph, false_negative, { 0 },
+    name .. "/false_negative_sum", "float32", false)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), positive, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph,
+    false_positive_total, false_negative_total, name .. "/errors", "float32"),
+    name .. "/denominator", "float32")
+  return multiclass_ratio(graph, numerator, denominator, name)
+end
+
+Metrics.MicroF1 = Metrics.micro_f1
+
 return Metrics

@@ -9384,6 +9384,68 @@ test("center loss measures distance to class centers", function()
   assert_true(tfa.losses.Center == tfa.losses.center)
 end)
 
+test("macro_precision averages class precision", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "macro_p_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "macro_p_predictions", "int32")
+  local output = tfa.metrics.macro_precision(graph, labels, predictions,
+    { num_classes = 2, name = "macro_precision" })
+  local value = run(graph, {}, output)
+  near(value, 5 / 6, 1e-6, "macro precision")
+  assert_true(tfa.metrics.MacroPrecision == tfa.metrics.macro_precision)
+end)
+
+test("macro_recall averages class recall", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "macro_r_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "macro_r_predictions", "int32")
+  local output = tfa.metrics.macro_recall(graph, labels, predictions,
+    { num_classes = 2, name = "macro_recall" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "macro recall")
+  assert_true(tfa.metrics.MacroRecall == tfa.metrics.macro_recall)
+end)
+
+test("weighted_precision weights by support", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "weighted_p_labels",
+    "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "weighted_p_predictions", "int32")
+  local output = tfa.metrics.weighted_precision(graph, labels, predictions,
+    { num_classes = 2, name = "weighted_precision" })
+  local value = run(graph, {}, output)
+  near(value, 5 / 6, 1e-6, "weighted precision")
+  assert_true(tfa.metrics.WeightedPrecision == tfa.metrics.weighted_precision)
+end)
+
+test("weighted_recall weights by support", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "weighted_r_labels",
+    "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "weighted_r_predictions", "int32")
+  local output = tfa.metrics.weighted_recall(graph, labels, predictions,
+    { num_classes = 2, name = "weighted_recall" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "weighted recall")
+  assert_true(tfa.metrics.WeightedRecall == tfa.metrics.weighted_recall)
+end)
+
+test("micro_f1 aggregates global counts", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "micro_labels", "int32")
+  local predictions = tf.constant(graph, { 0, 1, 1, 1 },
+    "micro_predictions", "int32")
+  local output = tfa.metrics.micro_f1(graph, labels, predictions,
+    { num_classes = 2, name = "micro_f1" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "micro F1")
+  assert_true(tfa.metrics.MicroF1 == tfa.metrics.micro_f1)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

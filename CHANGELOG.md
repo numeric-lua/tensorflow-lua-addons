@@ -162,7 +162,8 @@
 - Rand/pairwise-F1/adjusted-Rand/homogeneity/completeness clustering metrics;
 - V-measure/Fowlkes-Mallows/Calinski-Harabasz/Davies-Bouldin/silhouette metrics;
 - CosFace/ArcFace/SphereFace/angular-softmax/center losses;
-- 610 graph-mode tests.
+- macro/weighted precision/recall and micro-F1 metrics;
+- 615 graph-mode tests.
 
 ## 0.17.0
 
