@@ -9310,6 +9310,80 @@ test("silhouette_score rewards separated clusters", function()
   assert_true(tfa.metrics.SilhouetteScore == tfa.metrics.silhouette_score)
 end)
 
+test("cosface matches cosine softmax without margin", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "cosface_labels", "int32")
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "cosface_embeddings", "float32")
+  local weights = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "cosface_weights",
+    "float32")
+  local output = tfa.losses.cosface(graph, labels, embeddings, weights,
+    { input_shape = { 2, 2 }, num_classes = 2, scale = 1, margin = 0,
+      name = "cosface" })
+  local value = run(graph, {}, output)
+  near(value, 0.3132617, 1e-6, "CosFace")
+  assert_true(tfa.losses.CosFace == tfa.losses.cosface)
+end)
+
+test("arcface matches cosine softmax without margin", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "arcface_labels", "int32")
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "arcface_embeddings", "float32")
+  local weights = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "arcface_weights",
+    "float32")
+  local output = tfa.losses.arcface(graph, labels, embeddings, weights,
+    { input_shape = { 2, 2 }, num_classes = 2, scale = 1, margin = 0,
+      name = "arcface" })
+  local value = run(graph, {}, output)
+  near(value, 0.3132617, 1e-6, "ArcFace")
+  assert_true(tfa.losses.ArcFace == tfa.losses.arcface)
+end)
+
+test("sphereface matches cosine softmax with unit margin", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "sphereface_labels", "int32")
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "sphereface_embeddings", "float32")
+  local weights = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "sphereface_weights", "float32")
+  local output = tfa.losses.sphereface(graph, labels, embeddings, weights,
+    { input_shape = { 2, 2 }, num_classes = 2, scale = 1, margin = 1,
+      name = "sphereface" })
+  local value = run(graph, {}, output)
+  near(value, 0.3132617, 1e-6, "SphereFace")
+  assert_true(tfa.losses.SphereFace == tfa.losses.sphereface)
+end)
+
+test("angular_softmax scales cosine logits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "angular_labels", "int32")
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "angular_embeddings", "float32")
+  local weights = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "angular_weights", "float32")
+  local output = tfa.losses.angular_softmax(graph, labels, embeddings, weights,
+    { input_shape = { 2, 2 }, num_classes = 2, scale = 1, name = "angular" })
+  local value = run(graph, {}, output)
+  near(value, 0.3132617, 1e-6, "angular softmax")
+  assert_true(tfa.losses.AngularSoftmax == tfa.losses.angular_softmax)
+end)
+
+test("center loss measures distance to class centers", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "center_labels", "int32")
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "center_embeddings", "float32")
+  local centers = tf.constant(graph, { { 0, 0 }, { 0, 0 } }, "centers",
+    "float32")
+  local output = tfa.losses.center(graph, labels, embeddings,
+    { input_shape = { 2, 2 }, num_classes = 2, centers = centers,
+      name = "center" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "center loss")
+  assert_true(tfa.losses.Center == tfa.losses.center)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -2978,4 +2978,165 @@ end
 
 Losses.OrdinalCE = Losses.ordinal_ce
 
+local function margin_components(graph, labels, embeddings, weights, options,
+    name)
+  local shape = options.input_shape or embeddings.shape
+  local classes = options.num_classes
+  if type(shape) ~= "table" or #shape ~= 2 or type(classes) ~= "number" then
+    error(name .. " requires rank-2 embeddings and num_classes", 3)
+  end
+  local features = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local matrix = tf.cast(graph, weights, weights.dtype or "float32", "float32",
+    name .. "/weights")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local normalized_features = normalized_rows(graph, features,
+    name .. "/feature_norm", "float32")
+  local normalized_weights = normalized_rows(graph, matrix,
+    name .. "/weight_norm", "float32")
+  local transposed = tf.transpose(graph, normalized_weights, { 1, 0 },
+    name .. "/weights_transposed", "float32")
+  local cosines = tf.matmul(graph, normalized_features, transposed,
+    name .. "/cosine", "float32")
+  local one_hot = tf.one_hot(graph, targets, classes,
+    { name = name .. "/one_hot", dtype = "float32" })
+  return cosines, one_hot, targets
+end
+
+local function margin_ce(graph, logits, one_hot, name)
+  local log_probabilities = tf.nn.log_softmax(graph, logits,
+    name .. "/log_probabilities", "float32")
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, one_hot,
+    log_probabilities, name .. "/products", "float32"), { 1 },
+    name .. "/sum", "float32", false), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/values", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+local function angular_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+local function angular_cos(graph, input, name)
+  local desc = graph:new_operation("Cos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+function Losses.cosface(graph, labels, embeddings, weights, options)
+  options = options or {}
+  local name = options.name or "cosface"
+  local scale = options.scale or 30
+  local margin = options.margin or 0.35
+  local cosines, one_hot = margin_components(graph, labels, embeddings, weights,
+    options, name)
+  local adjusted = tf.sub(graph, cosines, tf.mul(graph, one_hot, tf.constant(
+    graph, margin, name .. "/margin", "float32"), name .. "/margin_values",
+    "float32"), name .. "/adjusted", "float32")
+  local logits = tf.mul(graph, adjusted, tf.constant(graph, scale,
+    name .. "/scale", "float32"), name .. "/logits", "float32")
+  return margin_ce(graph, logits, one_hot, name)
+end
+
+Losses.CosFace = Losses.cosface
+
+function Losses.angular_softmax(graph, labels, embeddings, weights, options)
+  options = options or {}
+  local name = options.name or "angular_softmax"
+  local scale = options.scale or 30
+  local cosines, one_hot = margin_components(graph, labels, embeddings, weights,
+    options, name)
+  local logits = tf.mul(graph, cosines, tf.constant(graph, scale,
+    name .. "/scale", "float32"), name .. "/logits", "float32")
+  return margin_ce(graph, logits, one_hot, name)
+end
+
+Losses.AngularSoftmax = Losses.angular_softmax
+
+function Losses.arcface(graph, labels, embeddings, weights, options)
+  options = options or {}
+  local name = options.name or "arcface"
+  local scale = options.scale or 30
+  local margin = options.margin or 0.5
+  local cosines, one_hot = margin_components(graph, labels, embeddings, weights,
+    options, name)
+  local angle = angular_acos(graph, cosines, name .. "/angle")
+  local adjusted_angle = tf.add(graph, angle, tf.mul(graph, one_hot,
+    tf.constant(graph, margin, name .. "/margin", "float32"),
+    name .. "/margin_values", "float32"), name .. "/adjusted_angle", "float32")
+  local adjusted = angular_cos(graph, adjusted_angle, name .. "/adjusted")
+  local logits = tf.add(graph, tf.mul(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), one_hot, name .. "/negative_mask", "float32"),
+    cosines, name .. "/other_logits", "float32"), tf.mul(graph, one_hot,
+    adjusted, name .. "/target_logits", "float32"), name .. "/combined",
+    "float32")
+  logits = tf.mul(graph, logits, tf.constant(graph, scale, name .. "/scale",
+    "float32"), name .. "/logits", "float32")
+  return margin_ce(graph, logits, one_hot, name)
+end
+
+Losses.ArcFace = Losses.arcface
+
+function Losses.sphereface(graph, labels, embeddings, weights, options)
+  options = options or {}
+  local name = options.name or "sphereface"
+  local scale = options.scale or 30
+  local margin = options.margin or 1
+  local cosines, one_hot = margin_components(graph, labels, embeddings, weights,
+    options, name)
+  local angle = angular_acos(graph, cosines, name .. "/angle")
+  local adjusted = angular_cos(graph, tf.mul(graph, angle, tf.constant(graph,
+    margin, name .. "/margin", "float32"), name .. "/scaled_angle",
+    "float32"), name .. "/adjusted")
+  local logits = tf.add(graph, tf.mul(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), one_hot, name .. "/negative_mask", "float32"),
+    cosines, name .. "/other_logits", "float32"), tf.mul(graph, one_hot,
+    adjusted, name .. "/target_logits", "float32"), name .. "/combined",
+    "float32")
+  logits = tf.mul(graph, logits, tf.constant(graph, scale, name .. "/scale",
+    "float32"), name .. "/logits", "float32")
+  return margin_ce(graph, logits, one_hot, name)
+end
+
+Losses.SphereFace = Losses.sphereface
+
+function Losses.center(graph, labels, embeddings, options)
+  options = options or {}
+  local name = options.name or "center"
+  local dtype = options.dtype or "float32"
+  local shape = options.input_shape or embeddings.shape
+  local classes = options.num_classes
+  if type(shape) ~= "table" or #shape ~= 2 or type(classes) ~= "number" then
+    error(name .. " requires rank-2 embeddings and num_classes", 3)
+  end
+  local features = tf.cast(graph, embeddings, embeddings.dtype or dtype, dtype,
+    name .. "/embeddings")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local centers
+  if options.centers ~= nil then
+    centers = tf.cast(graph, options.centers, options.centers.dtype or dtype,
+      dtype, name .. "/centers")
+  else
+    centers = tf.variable(graph, tf.zeros(graph, { classes, shape[2] },
+      name .. "/initial_centers", dtype), name .. "/centers_var",
+      { dtype = dtype }).read
+  end
+  local assigned = tf.gather(graph, centers, targets, 0, name .. "/assigned",
+    dtype, "int32")
+  local difference = tf.sub(graph, features, assigned, name .. "/difference",
+    dtype)
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", dtype), { 0, 1 }, name, dtype, false)
+end
+
+Losses.Center = Losses.center
+
 return Losses

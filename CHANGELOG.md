@@ -161,7 +161,8 @@
 - ordinal binary/MSE/CORAL/earth-mover/CE losses;
 - Rand/pairwise-F1/adjusted-Rand/homogeneity/completeness clustering metrics;
 - V-measure/Fowlkes-Mallows/Calinski-Harabasz/Davies-Bouldin/silhouette metrics;
-- 605 graph-mode tests.
+- CosFace/ArcFace/SphereFace/angular-softmax/center losses;
+- 610 graph-mode tests.
 
 ## 0.17.0
 
