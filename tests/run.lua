@@ -9247,6 +9247,69 @@ test("completeness is one for perfect clustering", function()
   assert_true(tfa.metrics.Completeness == tfa.metrics.completeness)
 end)
 
+test("v_measure is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "v_truth", "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "v_pred", "int32")
+  local output = tfa.metrics.v_measure(graph, truth, pred,
+    { input_shape = { 4 }, num_true_classes = 2, num_pred_classes = 2,
+      name = "v_measure" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "V-measure")
+  assert_true(tfa.metrics.VMeasure == tfa.metrics.v_measure)
+end)
+
+test("fowlkes_mallows_score is one for perfect clustering", function()
+  local graph = tf.Graph.new()
+  local truth = tf.constant(graph, { 0, 0, 1, 1 }, "fmi_truth", "int32")
+  local pred = tf.constant(graph, { 0, 0, 1, 1 }, "fmi_pred", "int32")
+  local output = tfa.metrics.fowlkes_mallows_score(graph, truth, pred,
+    { input_shape = { 4 }, name = "fmi" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "Fowlkes-Mallows")
+  assert_true(tfa.metrics.FowlkesMallowsScore ==
+    tfa.metrics.fowlkes_mallows_score)
+end)
+
+test("calinski_harabasz_index rewards separation", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 0, 0 }, { 0, 1 }, { 10, 10 },
+    { 10, 11 } }, "ch_features", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "ch_labels", "int32")
+  local output = tfa.metrics.calinski_harabasz_index(graph, features, labels,
+    { input_shape = { 4, 2 }, num_pred_classes = 2, name = "ch" })
+  local value = run(graph, {}, output)
+  near(value, 400, 1e-3, "Calinski-Harabasz")
+  assert_true(tfa.metrics.CalinskiHarabaszIndex ==
+    tfa.metrics.calinski_harabasz_index)
+end)
+
+test("davies_bouldin_index measures compact clusters", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 0, 0 }, { 0, 1 }, { 10, 10 },
+    { 10, 11 } }, "db_features", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "db_labels", "int32")
+  local output = tfa.metrics.davies_bouldin_index(graph, features, labels,
+    { input_shape = { 4, 2 }, num_pred_classes = 2, name = "db" })
+  local value = run(graph, {}, output)
+  near(value, 0.0707107, 1e-6, "Davies-Bouldin")
+  assert_true(tfa.metrics.DaviesBouldinIndex ==
+    tfa.metrics.davies_bouldin_index)
+end)
+
+test("silhouette_score rewards separated clusters", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 0, 0 }, { 0, 1 }, { 10, 10 },
+    { 10, 11 } }, "silhouette_features", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "silhouette_labels",
+    "int32")
+  local output = tfa.metrics.silhouette_score(graph, features, labels,
+    { input_shape = { 4, 2 }, num_pred_classes = 2, name = "silhouette" })
+  local value = run(graph, {}, output)
+  near(value, 0.92929, 1e-5, "silhouette")
+  assert_true(tfa.metrics.SilhouetteScore == tfa.metrics.silhouette_score)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

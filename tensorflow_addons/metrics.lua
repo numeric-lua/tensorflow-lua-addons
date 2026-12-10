@@ -3468,4 +3468,206 @@ end
 
 Metrics.Completeness = Metrics.completeness
 
+function Metrics.v_measure(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "v_measure"
+  local homogeneity = Metrics.homogeneity(graph, true_labels, pred_labels,
+    { input_shape = options.input_shape, num_true_classes =
+      options.num_true_classes, num_pred_classes = options.num_pred_classes,
+      name = name .. "/homogeneity" })
+  local completeness = Metrics.completeness(graph, true_labels, pred_labels,
+    { input_shape = options.input_shape, num_true_classes =
+      options.num_true_classes, num_pred_classes = options.num_pred_classes,
+      name = name .. "/completeness" })
+  local total = tf.add(graph, homogeneity, completeness, name .. "/total",
+    "float32")
+  total = tf.maximum(graph, total, tf.constant(graph, 1e-12, name .. "/epsilon",
+    "float32"), name .. "/safe_total", "float32")
+  return tf.div(graph, tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), tf.mul(graph, homogeneity, completeness,
+    name .. "/product", "float32"), name .. "/numerator", "float32"), total,
+    name, "float32")
+end
+
+Metrics.VMeasure = Metrics.v_measure
+
+function Metrics.fowlkes_mallows_score(graph, true_labels, pred_labels, options)
+  options = options or {}
+  local name = options.name or "fowlkes_mallows_score"
+  local true_values, size = cluster_labels(graph, true_labels, options,
+    name .. "/true")
+  local pred_values = cluster_labels(graph, pred_labels,
+    { input_shape = { size } }, name .. "/pred")
+  local true_positive, false_positive, false_negative = pairwise_counts(graph,
+    true_values, pred_values, name)
+  local positive = tf.add(graph, true_positive, false_positive,
+    name .. "/positive", "float32")
+  local actual = tf.add(graph, true_positive, false_negative,
+    name .. "/actual", "float32")
+  local denominator = tf.sqrt(graph, tf.mul(graph, positive, actual,
+    name .. "/denominator_product", "float32"), name .. "/denominator",
+    "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, true_positive, denominator, name, "float32")
+end
+
+Metrics.FowlkesMallowsScore = Metrics.fowlkes_mallows_score
+
+local function clustering_features(graph, features, labels, options, name)
+  local shape = options.input_shape or features.shape
+  local classes = options.num_pred_classes
+  if type(shape) ~= "table" or #shape ~= 2 or type(classes) ~= "number" then
+    error(name .. " requires rank-2 features and num_pred_classes", 3)
+  end
+  local values = tf.cast(graph, features, features.dtype or "float32",
+    "float32", name .. "/features")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local one_hot = tf.one_hot(graph, targets, classes,
+    { name = name .. "/one_hot", dtype = "float32" })
+  local counts = tf.reduce_sum(graph, one_hot, { 0 }, name .. "/counts",
+    "float32", false)
+  local sums = tf.matmul(graph, tf.transpose(graph, one_hot, { 1, 0 },
+    name .. "/one_hot_transposed", "float32"), values, name .. "/sums",
+    "float32")
+  local safe_counts = tf.maximum(graph, counts, tf.constant(graph, 1e-12,
+    name .. "/count_epsilon", "float32"), name .. "/safe_counts", "float32")
+  local centroids = tf.div(graph, sums, tf.expand_dims(graph, safe_counts, 1,
+    name .. "/counts_expanded", "float32"), name .. "/centroids", "float32")
+  return values, targets, one_hot, counts, safe_counts, centroids, shape
+end
+
+local function metric_identity_matrix(graph, size, name, dtype)
+  local values = {}
+  for row = 1, size do
+    values[row] = {}
+    for column = 1, size do values[row][column] = row == column and 1 or 0 end
+  end
+  return tf.constant(graph, values, name, dtype)
+end
+
+function Metrics.calinski_harabasz_index(graph, features, labels, options)
+  options = options or {}
+  local name = options.name or "calinski_harabasz_index"
+  local values, _, one_hot, counts, _, centroids, shape = clustering_features(
+    graph, features, labels, options, name)
+  local overall = tf.reduce_mean(graph, values, { 0 }, name .. "/overall",
+    "float32", false)
+  local centroid_difference = tf.sub(graph, centroids, overall,
+    name .. "/centroid_difference", "float32")
+  local between = tf.reduce_sum(graph, tf.mul(graph, counts, tf.reduce_sum(
+    graph, tf.square(graph, centroid_difference, name .. "/centroid_squared",
+      "float32"), { 1 }, name .. "/centroid_distance", "float32", false),
+    name .. "/between_product", "float32"), { 0 }, name .. "/between",
+    "float32", false)
+  local assigned = tf.matmul(graph, one_hot, centroids,
+    name .. "/assigned", "float32")
+  local within = tf.reduce_sum(graph, tf.reduce_sum(graph, tf.square(graph,
+    tf.sub(graph, values, assigned, name .. "/within_difference", "float32"),
+    name .. "/within_squared", "float32"), { 1 }, name .. "/within_distance",
+    "float32", false), { 0 }, name .. "/within", "float32", false)
+  local classes = options.num_pred_classes
+  local between_scale = tf.constant(graph, classes - 1, name .. "/between_df",
+    "float32")
+  local within_scale = tf.constant(graph, shape[1] - classes,
+    name .. "/within_df", "float32")
+  within = tf.maximum(graph, within, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_within", "float32")
+  return tf.mul(graph, tf.div(graph, between, between_scale,
+    name .. "/between_mean", "float32"), tf.div(graph, within_scale, within,
+    name .. "/inverse_within", "float32"), name, "float32")
+end
+
+Metrics.CalinskiHarabaszIndex = Metrics.calinski_harabasz_index
+
+function Metrics.davies_bouldin_index(graph, features, labels, options)
+  options = options or {}
+  local name = options.name or "davies_bouldin_index"
+  local values, _, one_hot, _, safe_counts, centroids = clustering_features(
+    graph, features, labels, options, name)
+  local difference = tf.sub(graph, tf.expand_dims(graph, values, 1,
+    name .. "/values_expanded", "float32"), tf.expand_dims(graph, centroids, 0,
+    name .. "/centroids_expanded", "float32"), name .. "/difference", "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 2 }, name .. "/squared_sum",
+    "float32", false), name .. "/distances", "float32")
+  local scatter = tf.div(graph, tf.reduce_sum(graph, tf.mul(graph, one_hot,
+    distances, name .. "/scatter_product", "float32"), { 0 },
+    name .. "/scatter_sum", "float32", false), safe_counts,
+    name .. "/scatter", "float32")
+  local centroid_difference = tf.sub(graph, tf.expand_dims(graph, centroids, 1,
+    name .. "/centroids_column", "float32"), tf.expand_dims(graph, centroids, 0,
+    name .. "/centroids_row", "float32"), name .. "/centroid_difference",
+    "float32")
+  local centroid_distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(
+    graph, centroid_difference, name .. "/centroid_squared", "float32"), { 2 },
+    name .. "/centroid_squared_sum", "float32", false),
+    name .. "/centroid_distances", "float32")
+  centroid_distances = tf.maximum(graph, centroid_distances, tf.constant(graph,
+    1e-12, name .. "/distance_epsilon", "float32"),
+    name .. "/safe_centroid_distances", "float32")
+  local ratios = tf.div(graph, tf.add(graph, tf.expand_dims(graph, scatter, 1,
+    name .. "/scatter_column", "float32"), tf.expand_dims(graph, scatter, 0,
+    name .. "/scatter_row", "float32"), name .. "/scatter_pair_sum",
+    "float32"), centroid_distances, name .. "/ratios", "float32")
+  local classes = options.num_pred_classes
+  local identity = metric_identity_matrix(graph, classes,
+    name .. "/identity", "float32")
+  ratios = tf.mul(graph, ratios, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), identity, name .. "/off_diagonal",
+    "float32"), name .. "/masked_ratios", "float32")
+  local maximum = tf.reduce_max(graph, ratios, { 1 }, name .. "/maximum",
+    "float32", false)
+  return tf.reduce_mean(graph, maximum, { 0 }, name, "float32", false)
+end
+
+Metrics.DaviesBouldinIndex = Metrics.davies_bouldin_index
+
+function Metrics.silhouette_score(graph, features, labels, options)
+  options = options or {}
+  local name = options.name or "silhouette_score"
+  local values, targets, one_hot, counts, safe_counts = clustering_features(
+    graph, features, labels, options, name)
+  local column = tf.expand_dims(graph, values, 1, name .. "/column", "float32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/row", "float32")
+  local difference = tf.sub(graph, column, row, name .. "/difference",
+    "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 2 }, name .. "/squared_sum",
+    "float32", false), name .. "/distances", "float32")
+  local same = tf.cast(graph, tf.equal(graph, tf.expand_dims(graph, targets, 1,
+    name .. "/targets_column", "int32"), tf.expand_dims(graph, targets, 0,
+    name .. "/targets_row", "int32"), name .. "/same", "int32"), "bool",
+    "float32", name .. "/same_float")
+  local own_counts = tf.gather(graph, counts, targets, 0,
+    name .. "/own_counts", "float32", "int32")
+  own_counts = tf.maximum(graph, tf.sub(graph, own_counts, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/minus_one", "float32"),
+    tf.constant(graph, 1e-12, name .. "/own_epsilon", "float32"),
+    name .. "/safe_own_counts", "float32")
+  local within = tf.div(graph, tf.reduce_sum(graph, tf.mul(graph, distances,
+    same, name .. "/within_product", "float32"), { 1 }, name .. "/within_sum",
+    "float32", false), own_counts, name .. "/within", "float32")
+  local cluster_means = tf.div(graph, tf.matmul(graph, distances, one_hot,
+    name .. "/cluster_sums", "float32"), tf.expand_dims(graph, safe_counts, 0,
+    name .. "/counts_row", "float32"), name .. "/cluster_means", "float32")
+  local own_mask = tf.mul(graph, one_hot, tf.constant(graph, 1e9,
+    name .. "/large", "float32"), name .. "/own_mask", "float32")
+  cluster_means = tf.add(graph, cluster_means, own_mask,
+    name .. "/masked_means", "float32")
+  local nearest = tf.reduce_min(graph, cluster_means, { 1 },
+    name .. "/nearest", "float32", false)
+  local denominator = tf.maximum(graph, tf.maximum(graph, within, nearest,
+    name .. "/pair_max", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local values_out = tf.div(graph, tf.sub(graph, nearest, within,
+    name .. "/sample_difference", "float32"), denominator, name .. "/samples",
+    "float32")
+  return tf.reduce_mean(graph, values_out, { 0 }, name, "float32", false)
+end
+
+Metrics.SilhouetteScore = Metrics.silhouette_score
+
 return Metrics

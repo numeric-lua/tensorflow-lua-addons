@@ -160,7 +160,8 @@
 - NT-Xent, Barlow Twins, and VICReg self-supervised losses;
 - ordinal binary/MSE/CORAL/earth-mover/CE losses;
 - Rand/pairwise-F1/adjusted-Rand/homogeneity/completeness clustering metrics;
-- 600 graph-mode tests.
+- V-measure/Fowlkes-Mallows/Calinski-Harabasz/Davies-Bouldin/silhouette metrics;
+- 605 graph-mode tests.
 
 ## 0.17.0
 
