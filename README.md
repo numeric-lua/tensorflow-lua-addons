@@ -837,7 +837,9 @@ multilabel averaging; `multilabel_specificity`,
 per-class diagnostics; `multilabel_negative_predictive_value`,
 `multilabel_false_discovery_rate`, `multilabel_false_omission_rate`,
 `multilabel_markedness`, and `multilabel_informedness` add diagnostic ratios.
-Their capitalized aliases are available.
+`prediction_interval_coverage`, `average_interval_width`, `interval_penalty`,
+`interval_score`, and `coverage_error` evaluate prediction intervals. Their
+capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -1691,7 +1693,9 @@ multilabel averaging; `multilabel_specificity`,
 per-class diagnostics; `multilabel_negative_predictive_value`,
 `multilabel_false_discovery_rate`, `multilabel_false_omission_rate`,
 `multilabel_markedness`, and `multilabel_informedness` add diagnostic ratios.
-Their capitalized aliases are available.
+`prediction_interval_coverage`, `average_interval_width`, `interval_penalty`,
+`interval_score`, and `coverage_error` evaluate prediction intervals. Their
+capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

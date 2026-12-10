@@ -9719,6 +9719,68 @@ test("multilabel_informedness combines recall and specificity", function()
     tfa.metrics.multilabel_informedness)
 end)
 
+test("prediction_interval_coverage is one inside intervals", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "coverage_labels", "float32")
+  local lower = tf.constant(graph, { 0, 1, 2 }, "coverage_lower", "float32")
+  local upper = tf.constant(graph, { 0, 1, 2 }, "coverage_upper", "float32")
+  local output = tfa.metrics.prediction_interval_coverage(graph, labels, lower,
+    upper, { name = "coverage" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "interval coverage")
+  assert_true(tfa.metrics.PredictionIntervalCoverage ==
+    tfa.metrics.prediction_interval_coverage)
+end)
+
+test("average_interval_width measures interval width", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "width_labels", "float32")
+  local lower = tf.constant(graph, { 0, 1, 2 }, "width_lower", "float32")
+  local upper = tf.constant(graph, { 0, 1, 2 }, "width_upper", "float32")
+  local output = tfa.metrics.average_interval_width(graph, labels, lower, upper,
+    { name = "width" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "interval width")
+  assert_true(tfa.metrics.AverageIntervalWidth ==
+    tfa.metrics.average_interval_width)
+end)
+
+test("interval_penalty is zero inside intervals", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "penalty_labels", "float32")
+  local lower = tf.constant(graph, { 0, 1, 2 }, "penalty_lower", "float32")
+  local upper = tf.constant(graph, { 0, 1, 2 }, "penalty_upper", "float32")
+  local output = tfa.metrics.interval_penalty(graph, labels, lower, upper,
+    { name = "penalty" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "interval penalty")
+  assert_true(tfa.metrics.IntervalPenalty == tfa.metrics.interval_penalty)
+end)
+
+test("interval_score is zero for exact intervals", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "score_labels", "float32")
+  local lower = tf.constant(graph, { 0, 1, 2 }, "score_lower", "float32")
+  local upper = tf.constant(graph, { 0, 1, 2 }, "score_upper", "float32")
+  local output = tfa.metrics.interval_score(graph, labels, lower, upper,
+    { alpha = 0.1, name = "score" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "interval score")
+  assert_true(tfa.metrics.IntervalScore == tfa.metrics.interval_score)
+end)
+
+test("coverage_error measures distance from nominal", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "error_labels", "float32")
+  local lower = tf.constant(graph, { 0, 1, 2 }, "error_lower", "float32")
+  local upper = tf.constant(graph, { 0, 1, 2 }, "error_upper", "float32")
+  local output = tfa.metrics.coverage_error(graph, labels, lower, upper,
+    { alpha = 0.1, name = "coverage_error" })
+  local value = run(graph, {}, output)
+  near(value, 0.1, 1e-6, "coverage error")
+  assert_true(tfa.metrics.CoverageError == tfa.metrics.coverage_error)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

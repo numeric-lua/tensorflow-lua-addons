@@ -4063,4 +4063,99 @@ end
 
 Metrics.MultilabelInformedness = Metrics.multilabel_informedness
 
+local function interval_values(graph, labels, lower, upper, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  lower = tf.cast(graph, lower, lower.dtype or "float32", "float32",
+    name .. "/lower")
+  upper = tf.cast(graph, upper, upper.dtype or "float32", "float32",
+    name .. "/upper")
+  local above = tf.cast(graph, tf.greater_equal(graph, labels, lower,
+    name .. "/above_lower", "float32"), "bool", "float32",
+    name .. "/above_lower_float")
+  local below = tf.cast(graph, tf.less_equal(graph, labels, upper,
+    name .. "/below_upper", "float32"), "bool", "float32",
+    name .. "/below_upper_float")
+  local inside = tf.mul(graph, above, below, name .. "/inside", "float32")
+  local low_penalty = tf.maximum(graph, tf.sub(graph, lower, labels,
+    name .. "/low_difference", "float32"), tf.constant(graph, 0,
+    name .. "/zero_low", "float32"), name .. "/low_penalty", "float32")
+  local high_penalty = tf.maximum(graph, tf.sub(graph, labels, upper,
+    name .. "/high_difference", "float32"), tf.constant(graph, 0,
+    name .. "/zero_high", "float32"), name .. "/high_penalty", "float32")
+  return labels, lower, upper, inside, low_penalty, high_penalty
+end
+
+function Metrics.prediction_interval_coverage(graph, labels, lower, upper,
+    options)
+  options = options or {}
+  local name = options.name or "prediction_interval_coverage"
+  local _, _, _, inside = interval_values(graph, labels, lower, upper, name)
+  return tf.reduce_mean(graph, Ops.flatten(graph, inside, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.PredictionIntervalCoverage = Metrics.prediction_interval_coverage
+
+function Metrics.average_interval_width(graph, labels, lower, upper, options)
+  options = options or {}
+  local name = options.name or "average_interval_width"
+  local _, lower_values, upper_values = interval_values(graph, labels, lower,
+    upper, name)
+  local width = tf.sub(graph, upper_values, lower_values, name .. "/width",
+    "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, width, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.AverageIntervalWidth = Metrics.average_interval_width
+
+function Metrics.interval_penalty(graph, labels, lower, upper, options)
+  options = options or {}
+  local name = options.name or "interval_penalty"
+  local _, _, _, _, low_penalty, high_penalty = interval_values(graph, labels,
+    lower, upper, name)
+  local values = tf.add(graph, low_penalty, high_penalty,
+    name .. "/mean_values", "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, values, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.IntervalPenalty = Metrics.interval_penalty
+
+function Metrics.interval_score(graph, labels, lower, upper, options)
+  options = options or {}
+  local name = options.name or "interval_score"
+  local alpha = options.alpha or 0.05
+  if type(alpha) ~= "number" or alpha <= 0 or alpha >= 1 then
+    error(name .. " alpha must be in (0, 1)", 3)
+  end
+  local _, lower_values, upper_values, _, low_penalty, high_penalty =
+    interval_values(graph, labels, lower, upper, name)
+  local width = tf.sub(graph, upper_values, lower_values, name .. "/width",
+    "float32")
+  local penalty = tf.mul(graph, tf.add(graph, low_penalty, high_penalty,
+    name .. "/penalty", "float32"), tf.constant(graph, 2 / alpha,
+    name .. "/scale", "float32"), name .. "/scaled_penalty", "float32")
+  local values = tf.add(graph, width, penalty, name .. "/scores", "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, values, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.IntervalScore = Metrics.interval_score
+
+function Metrics.coverage_error(graph, labels, lower, upper, options)
+  options = options or {}
+  local name = options.name or "coverage_error"
+  local alpha = options.alpha or 0.05
+  local _, _, _, inside = interval_values(graph, labels, lower, upper, name)
+  local coverage = tf.reduce_mean(graph, Ops.flatten(graph, inside,
+    name .. "/flat", "float32"), { 0 }, name .. "/coverage", "float32", false)
+  return tf.abs(graph, tf.sub(graph, coverage, tf.constant(graph, 1 - alpha,
+    name .. "/target", "float32"), name .. "/difference", "float32"), name,
+    "float32")
+end
+
+Metrics.CoverageError = Metrics.coverage_error
+
 return Metrics

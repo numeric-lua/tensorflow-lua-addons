@@ -167,7 +167,8 @@
 - stable BCE, class-balanced BCE, asymmetric focal, soft-margin, focal-BCE losses;
 - multilabel specificity/balanced-accuracy/prevalence/class-accuracy/FPR metrics;
 - multilabel NPV/FDR/FOR/markedness/informedness metrics;
-- 635 graph-mode tests.
+- prediction-interval coverage/width/penalty/score/error metrics;
+- 640 graph-mode tests.
 
 ## 0.17.0
 
