@@ -9649,6 +9649,76 @@ test("multilabel_false_positive_rate averages rates", function()
     tfa.metrics.multilabel_false_positive_rate)
 end)
 
+test("multilabel_negative_predictive_value averages NPV", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "npv_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "npv_predictions", "float32")
+  local output = tfa.metrics.multilabel_negative_predictive_value(graph, labels,
+    predictions, { name = "npv" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "multilabel NPV")
+  assert_true(tfa.metrics.MultilabelNegativePredictiveValue ==
+    tfa.metrics.multilabel_negative_predictive_value)
+end)
+
+test("multilabel_false_discovery_rate averages FDR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "fdr_m_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "fdr_m_predictions", "float32")
+  local output = tfa.metrics.multilabel_false_discovery_rate(graph, labels,
+    predictions, { name = "fdr_metric" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "multilabel FDR")
+  assert_true(tfa.metrics.MultilabelFalseDiscoveryRate ==
+    tfa.metrics.multilabel_false_discovery_rate)
+end)
+
+test("multilabel_false_omission_rate averages FOR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "for_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "for_predictions", "float32")
+  local output = tfa.metrics.multilabel_false_omission_rate(graph, labels,
+    predictions, { name = "for_metric" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "multilabel FOR")
+  assert_true(tfa.metrics.MultilabelFalseOmissionRate ==
+    tfa.metrics.multilabel_false_omission_rate)
+end)
+
+test("multilabel_markedness combines precision and omission", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "marked_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "marked_predictions", "float32")
+  local output = tfa.metrics.multilabel_markedness(graph, labels, predictions,
+    { name = "markedness" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "multilabel markedness")
+  assert_true(tfa.metrics.MultilabelMarkedness ==
+    tfa.metrics.multilabel_markedness)
+end)
+
+test("multilabel_informedness combines recall and specificity", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "informed_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "informed_predictions", "float32")
+  local output = tfa.metrics.multilabel_informedness(graph, labels,
+    predictions, { name = "informedness" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "multilabel informedness")
+  assert_true(tfa.metrics.MultilabelInformedness ==
+    tfa.metrics.multilabel_informedness)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

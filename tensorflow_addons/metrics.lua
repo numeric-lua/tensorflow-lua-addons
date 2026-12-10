@@ -3985,4 +3985,82 @@ end
 
 Metrics.MultilabelFalsePositiveRate = Metrics.multilabel_false_positive_rate
 
+function Metrics.multilabel_negative_predictive_value(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_negative_predictive_value"
+  local _, _, false_negative, true_negative = multilabel_extra_counts(graph,
+    labels, predictions, options, name)
+  local values = safe_ratio(graph, true_negative, tf.add(graph, true_negative,
+    false_negative, name .. "/negative_actual", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelNegativePredictiveValue =
+  Metrics.multilabel_negative_predictive_value
+
+function Metrics.multilabel_false_discovery_rate(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_false_discovery_rate"
+  local true_positive, false_positive = multilabel_extra_counts(graph, labels,
+    predictions, options, name)
+  local values = safe_ratio(graph, false_positive, tf.add(graph, true_positive,
+    false_positive, name .. "/predicted_positive", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelFalseDiscoveryRate = Metrics.multilabel_false_discovery_rate
+
+function Metrics.multilabel_false_omission_rate(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_false_omission_rate"
+  local _, _, false_negative, true_negative = multilabel_extra_counts(graph,
+    labels, predictions, options, name)
+  local values = safe_ratio(graph, false_negative, tf.add(graph, false_negative,
+    true_negative, name .. "/negative_actual", "float32"), name .. "/per_class")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelFalseOmissionRate = Metrics.multilabel_false_omission_rate
+
+function Metrics.multilabel_markedness(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_markedness"
+  local true_positive, false_positive, false_negative, true_negative =
+    multilabel_extra_counts(graph, labels, predictions, options, name)
+  local precision = safe_ratio(graph, true_positive, tf.add(graph,
+    true_positive, false_positive, name .. "/predicted_positive", "float32"),
+    name .. "/precision")
+  local omission = safe_ratio(graph, false_negative, tf.add(graph,
+    false_negative, true_negative, name .. "/negative_actual", "float32"),
+    name .. "/omission")
+  local values = tf.sub(graph, precision, omission, name .. "/per_class",
+    "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelMarkedness = Metrics.multilabel_markedness
+
+function Metrics.multilabel_informedness(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_informedness"
+  local true_positive, false_positive, false_negative, true_negative =
+    multilabel_extra_counts(graph, labels, predictions, options, name)
+  local recall = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+    false_negative, name .. "/actual_total", "float32"), name .. "/recall")
+  local specificity = safe_ratio(graph, true_negative, tf.add(graph,
+    true_negative, false_positive, name .. "/negative", "float32"),
+    name .. "/specificity")
+  local values = tf.sub(graph, tf.add(graph, recall, specificity,
+    name .. "/sum", "float32"), tf.constant(graph, 1, name .. "/one",
+    "float32"), name .. "/per_class", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelInformedness = Metrics.multilabel_informedness
+
 return Metrics

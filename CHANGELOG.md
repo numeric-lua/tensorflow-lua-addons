@@ -166,7 +166,8 @@
 - multilabel micro/weighted precision/recall/F1 metrics;
 - stable BCE, class-balanced BCE, asymmetric focal, soft-margin, focal-BCE losses;
 - multilabel specificity/balanced-accuracy/prevalence/class-accuracy/FPR metrics;
-- 630 graph-mode tests.
+- multilabel NPV/FDR/FOR/markedness/informedness metrics;
+- 635 graph-mode tests.
 
 ## 0.17.0
 
