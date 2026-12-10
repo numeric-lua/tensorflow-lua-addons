@@ -163,7 +163,8 @@
 - V-measure/Fowlkes-Mallows/Calinski-Harabasz/Davies-Bouldin/silhouette metrics;
 - CosFace/ArcFace/SphereFace/angular-softmax/center losses;
 - macro/weighted precision/recall and micro-F1 metrics;
-- 615 graph-mode tests.
+- multilabel micro/weighted precision/recall/F1 metrics;
+- 620 graph-mode tests.
 
 ## 0.17.0
 

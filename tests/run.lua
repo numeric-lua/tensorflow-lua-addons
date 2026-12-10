@@ -9446,6 +9446,76 @@ test("micro_f1 aggregates global counts", function()
   assert_true(tfa.metrics.MicroF1 == tfa.metrics.micro_f1)
 end)
 
+test("multilabel_micro_precision aggregates all classes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "micro_p_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "micro_p_predictions", "float32")
+  local output = tfa.metrics.multilabel_micro_precision(graph, labels,
+    predictions, { name = "micro_precision" })
+  local value = run(graph, {}, output)
+  near(value, 2 / 3, 1e-6, "multilabel micro precision")
+  assert_true(tfa.metrics.MultilabelMicroPrecision ==
+    tfa.metrics.multilabel_micro_precision)
+end)
+
+test("multilabel_micro_recall aggregates all classes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "micro_r_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "micro_r_predictions", "float32")
+  local output = tfa.metrics.multilabel_micro_recall(graph, labels,
+    predictions, { name = "micro_recall" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "multilabel micro recall")
+  assert_true(tfa.metrics.MultilabelMicroRecall ==
+    tfa.metrics.multilabel_micro_recall)
+end)
+
+test("multilabel_micro_f1 aggregates global counts", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "micro_f_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "micro_f_predictions", "float32")
+  local output = tfa.metrics.multilabel_micro_f1(graph, labels, predictions,
+    { name = "micro_f1" })
+  local value = run(graph, {}, output)
+  near(value, 0.8, 1e-6, "multilabel micro F1")
+  assert_true(tfa.metrics.MultilabelMicroF1 ==
+    tfa.metrics.multilabel_micro_f1)
+end)
+
+test("multilabel_weighted_precision weights classes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "weighted_p_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "weighted_p_predictions", "float32")
+  local output = tfa.metrics.multilabel_weighted_precision(graph, labels,
+    predictions, { name = "weighted_precision" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "multilabel weighted precision")
+  assert_true(tfa.metrics.MultilabelWeightedPrecision ==
+    tfa.metrics.multilabel_weighted_precision)
+end)
+
+test("multilabel_weighted_recall weights classes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "weighted_r_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "weighted_r_predictions", "float32")
+  local output = tfa.metrics.multilabel_weighted_recall(graph, labels,
+    predictions, { name = "weighted_recall" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "multilabel weighted recall")
+  assert_true(tfa.metrics.MultilabelWeightedRecall ==
+    tfa.metrics.multilabel_weighted_recall)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

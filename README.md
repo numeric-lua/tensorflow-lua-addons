@@ -821,8 +821,10 @@ segmentation metrics. `rand_index`, `pairwise_f1`, `adjusted_rand_index`,
 `fowlkes_mallows_score`, `calinski_harabasz_index`, `davies_bouldin_index`, and
 `silhouette_score` extend internal and feature-space clustering quality.
 `macro_precision`, `macro_recall`, `weighted_precision`, `weighted_recall`, and
-`micro_f1` add multiclass averaging metrics. Their capitalized aliases are
-available.
+`micro_f1` add multiclass averaging metrics; `multilabel_micro_precision`,
+`multilabel_micro_recall`, `multilabel_micro_f1`,
+`multilabel_weighted_precision`, and `multilabel_weighted_recall` extend
+multilabel averaging. Their capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -1667,8 +1669,10 @@ segmentation metrics. `rand_index`, `pairwise_f1`, `adjusted_rand_index`,
 `fowlkes_mallows_score`, `calinski_harabasz_index`, `davies_bouldin_index`, and
 `silhouette_score` extend internal and feature-space clustering quality.
 `macro_precision`, `macro_recall`, `weighted_precision`, `weighted_recall`, and
-`micro_f1` add multiclass averaging metrics. Their capitalized aliases are
-available.
+`micro_f1` add multiclass averaging metrics; `multilabel_micro_precision`,
+`multilabel_micro_recall`, `multilabel_micro_f1`,
+`multilabel_weighted_precision`, and `multilabel_weighted_recall` extend
+multilabel averaging. Their capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

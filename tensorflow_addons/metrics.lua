@@ -3804,4 +3804,102 @@ end
 
 Metrics.MicroF1 = Metrics.micro_f1
 
+local function multilabel_average_counts(graph, labels, predictions, options,
+    name)
+  local _, _, label_float, prediction_float = multilabel_values(graph, labels,
+    predictions, options, name)
+  local true_positive, false_positive, false_negative = multilabel_counts(graph,
+    label_float, prediction_float, name)
+  local actual = tf.add(graph, true_positive, false_negative,
+    name .. "/actual_total", "float32")
+  return true_positive, false_positive, false_negative, actual
+end
+
+function Metrics.multilabel_micro_precision(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_micro_precision"
+  local true_positive, false_positive = multilabel_average_counts(graph, labels,
+    predictions, options, name)
+  local positive = tf.reduce_sum(graph, true_positive, { 0 },
+    name .. "/true_positive_sum", "float32", false)
+  local predicted = tf.reduce_sum(graph, tf.add(graph, true_positive,
+    false_positive, name .. "/predicted_total", "float32"), { 0 },
+    name .. "/predicted_sum", "float32", false)
+  return safe_ratio(graph, positive, predicted, name)
+end
+
+Metrics.MultilabelMicroPrecision = Metrics.multilabel_micro_precision
+
+function Metrics.multilabel_micro_recall(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_micro_recall"
+  local true_positive, _, false_negative = multilabel_average_counts(graph,
+    labels, predictions, options, name)
+  local positive = tf.reduce_sum(graph, true_positive, { 0 },
+    name .. "/true_positive_sum", "float32", false)
+  local actual = tf.reduce_sum(graph, tf.add(graph, true_positive,
+    false_negative, name .. "/actual_values", "float32"), { 0 },
+    name .. "/actual_sum", "float32", false)
+  return safe_ratio(graph, positive, actual, name)
+end
+
+Metrics.MultilabelMicroRecall = Metrics.multilabel_micro_recall
+
+function Metrics.multilabel_micro_f1(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_micro_f1"
+  local true_positive, false_positive, false_negative =
+    multilabel_average_counts(graph, labels, predictions, options, name)
+  local positive = tf.reduce_sum(graph, true_positive, { 0 },
+    name .. "/true_positive_sum", "float32", false)
+  local false_positive_total = tf.reduce_sum(graph, false_positive, { 0 },
+    name .. "/false_positive_sum", "float32", false)
+  local false_negative_total = tf.reduce_sum(graph, false_negative, { 0 },
+    name .. "/false_negative_sum", "float32", false)
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), positive, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, numerator, tf.add(graph,
+    false_positive_total, false_negative_total, name .. "/errors", "float32"),
+    name .. "/denominator", "float32")
+  return safe_ratio(graph, numerator, denominator, name)
+end
+
+Metrics.MultilabelMicroF1 = Metrics.multilabel_micro_f1
+
+function Metrics.multilabel_weighted_precision(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_weighted_precision"
+  local true_positive, false_positive, _, actual = multilabel_average_counts(
+    graph, labels, predictions, options, name)
+  local precision = safe_ratio(graph, true_positive, tf.add(graph,
+    true_positive, false_positive, name .. "/predicted_total", "float32"),
+    name .. "/per_class")
+  local weighted = tf.reduce_sum(graph, tf.mul(graph, actual, precision,
+    name .. "/weighted", "float32"), { 0 }, name .. "/weighted_sum", "float32",
+    false)
+  local total = tf.reduce_sum(graph, actual, { 0 }, name .. "/total",
+    "float32", false)
+  return safe_ratio(graph, weighted, total, name)
+end
+
+Metrics.MultilabelWeightedPrecision = Metrics.multilabel_weighted_precision
+
+function Metrics.multilabel_weighted_recall(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_weighted_recall"
+  local true_positive, _, false_negative, actual = multilabel_average_counts(
+    graph, labels, predictions, options, name)
+  local recall = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+    false_negative, name .. "/actual_values", "float32"), name .. "/per_class")
+  local weighted = tf.reduce_sum(graph, tf.mul(graph, actual, recall,
+    name .. "/weighted", "float32"), { 0 }, name .. "/weighted_sum", "float32",
+    false)
+  local total = tf.reduce_sum(graph, actual, { 0 }, name .. "/total",
+    "float32", false)
+  return safe_ratio(graph, weighted, total, name)
+end
+
+Metrics.MultilabelWeightedRecall = Metrics.multilabel_weighted_recall
+
 return Metrics
