@@ -164,7 +164,8 @@
 - CosFace/ArcFace/SphereFace/angular-softmax/center losses;
 - macro/weighted precision/recall and micro-F1 metrics;
 - multilabel micro/weighted precision/recall/F1 metrics;
-- 620 graph-mode tests.
+- stable BCE, class-balanced BCE, asymmetric focal, soft-margin, focal-BCE losses;
+- 625 graph-mode tests.
 
 ## 0.17.0
 

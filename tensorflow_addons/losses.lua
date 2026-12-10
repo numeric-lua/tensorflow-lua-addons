@@ -3139,4 +3139,168 @@ end
 
 Losses.Center = Losses.center
 
+local function binary_logits_values(graph, labels, logits, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  logits = tf.cast(graph, logits, logits.dtype or "float32", "float32",
+    name .. "/logits")
+  return labels, logits
+end
+
+local function stable_bce(graph, logits, labels, name)
+  local zero = tf.constant(graph, 0, name .. "/zero", "float32")
+  local absolute = tf.abs(graph, logits, name .. "/absolute", "float32")
+  local exponential = tf.exp(graph, tf.mul(graph, absolute,
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/negative_absolute", "float32"), name .. "/exponential",
+    "float32")
+  local stable = tf.add(graph, tf.maximum(graph, logits, zero,
+    name .. "/positive", "float32"), tf.log(graph, tf.add(graph,
+    tf.constant(graph, 1, name .. "/one", "float32"), exponential,
+    name .. "/log_argument", "float32"), name .. "/log", "float32"),
+    name .. "/stable", "float32")
+  return tf.sub(graph, stable, tf.mul(graph, logits, labels,
+    name .. "/weighted", "float32"), name .. "/loss", "float32")
+end
+
+function Losses.bce_with_logits(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "bce_with_logits"
+  local targets, values = binary_logits_values(graph, labels, logits, name)
+  local losses = stable_bce(graph, values, targets, name)
+  return reduce_elementwise(graph, losses, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.BCEWithLogits = Losses.bce_with_logits
+
+function Losses.class_balanced_bce(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "class_balanced_bce"
+  local targets, values = binary_logits_values(graph, labels, logits, name)
+  local weights = options.positive_weights
+  if type(weights) == "table" then
+    weights = tf.constant(graph, weights, name .. "/weights", "float32")
+  elseif type(weights) == "number" then
+    weights = tf.constant(graph, weights, name .. "/weight", "float32")
+  else
+    weights = tf.constant(graph, 1, name .. "/default_weight", "float32")
+  end
+  local weight_scale = tf.add(graph, tf.constant(graph, 1,
+    name .. "/one_scale", "float32"), tf.mul(graph, targets, tf.sub(graph,
+    weights, tf.constant(graph, 1, name .. "/one_weight", "float32"),
+    name .. "/weight_difference", "float32"), name .. "/positive_scale",
+    "float32"), name .. "/scale", "float32")
+  local losses = tf.mul(graph, stable_bce(graph, values, targets, name),
+    weight_scale, name .. "/weighted_losses", "float32")
+  return reduce_elementwise(graph, losses, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.ClassBalancedBCE = Losses.class_balanced_bce
+
+function Losses.asymmetric_focal(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "asymmetric_focal"
+  local gamma_positive = options.gamma_positive or 0
+  local gamma_negative = options.gamma_negative or 4
+  local clip = options.clip or 0.05
+  local targets, values = binary_logits_values(graph, labels, logits, name)
+  local probabilities = tf.nn.sigmoid(graph, values, name .. "/probabilities",
+    "float32")
+  local positive = tf.maximum(graph, tf.sub(graph, probabilities,
+    tf.constant(graph, clip, name .. "/clip", "float32"),
+    name .. "/positive_probability", "float32"), tf.constant(graph, 0,
+    name .. "/zero_positive", "float32"), name .. "/positive_clipped",
+    "float32")
+  local negative = tf.maximum(graph, tf.sub(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one", "float32"), probabilities,
+    name .. "/negative_probability", "float32"), tf.constant(graph, clip,
+    name .. "/clip_negative", "float32"), name .. "/negative_probability_clipped",
+    "float32"), tf.constant(graph, 0, name .. "/zero_negative", "float32"),
+    name .. "/negative_clipped", "float32")
+  local positive_log = tf.log(graph, tf.maximum(graph, positive,
+    tf.constant(graph, 1e-7, name .. "/positive_epsilon", "float32"),
+    name .. "/safe_positive", "float32"), name .. "/positive_log", "float32")
+  local negative_log = tf.log(graph, tf.maximum(graph, negative,
+    tf.constant(graph, 1e-7, name .. "/negative_epsilon", "float32"),
+    name .. "/safe_negative", "float32"), name .. "/negative_log", "float32")
+  local positive_loss = tf.mul(graph, tf.mul(graph, targets, tf.pow(graph,
+    tf.sub(graph, tf.constant(graph, 1, name .. "/one_power", "float32"),
+      positive, name .. "/positive_base", "float32"), tf.constant(graph,
+      gamma_positive, name .. "/gamma_positive", "float32"),
+    name .. "/positive_power", "float32"), name .. "/positive_weighted",
+    "float32"), positive_log, name .. "/positive_log_weighted", "float32")
+  local negative_loss = tf.mul(graph, tf.mul(graph, tf.sub(graph,
+    tf.constant(graph, 1, name .. "/one_negative", "float32"), targets,
+    name .. "/negative_targets", "float32"), tf.pow(graph, negative,
+    tf.constant(graph, gamma_negative, name .. "/gamma_negative", "float32"),
+    name .. "/negative_power", "float32"), name .. "/negative_weighted",
+    "float32"), negative_log, name .. "/negative_log_weighted", "float32")
+  local values_out = tf.mul(graph, tf.add(graph, positive_loss, negative_loss,
+    name .. "/combined", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/values", "float32")
+  return reduce_elementwise(graph, values_out, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.AsymmetricFocal = Losses.asymmetric_focal
+
+function Losses.multilabel_soft_margin(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "multilabel_soft_margin"
+  local targets, values = binary_logits_values(graph, labels, logits, name)
+  local signed = tf.sub(graph, tf.mul(graph, targets, tf.constant(graph, 2,
+    name .. "/two", "float32"), name .. "/signed_targets", "float32"),
+    tf.constant(graph, 1, name .. "/one", "float32"), name .. "/signed", "float32")
+  local margins = tf.maximum(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/margin", "float32"), tf.mul(graph, signed, values,
+    name .. "/product", "float32"), name .. "/margin_difference", "float32"),
+    tf.constant(graph, 0, name .. "/zero", "float32"), name .. "/margins",
+    "float32")
+  local per_sample = tf.reduce_sum(graph, margins, { 1 },
+    name .. "/per_sample", "float32", false)
+  return reduce_elementwise(graph, per_sample, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.MultilabelSoftMargin = Losses.multilabel_soft_margin
+
+function Losses.focal_bce(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "focal_bce"
+  local gamma = options.gamma or 2
+  local alpha = options.alpha or 0.25
+  local targets, values = binary_logits_values(graph, labels, logits, name)
+  local probabilities = tf.nn.sigmoid(graph, values, name .. "/probabilities",
+    "float32")
+  local p_t = tf.add(graph, tf.mul(graph, targets, probabilities,
+    name .. "/positive_probability", "float32"), tf.mul(graph, tf.sub(graph,
+      tf.constant(graph, 1, name .. "/one", "float32"), targets,
+      name .. "/negative_targets", "float32"), tf.sub(graph,
+        tf.constant(graph, 1, name .. "/one_probability", "float32"),
+        probabilities, name .. "/negative_probability", "float32"),
+    name .. "/negative_weighted", "float32"), name .. "/p_t", "float32")
+  local alpha_t = tf.add(graph, tf.mul(graph, targets, tf.constant(graph, alpha,
+    name .. "/alpha", "float32"), name .. "/alpha_positive", "float32"),
+    tf.mul(graph, tf.sub(graph, tf.constant(graph, 1, name .. "/one_alpha",
+      "float32"), targets, name .. "/negative_targets_alpha", "float32"),
+      tf.constant(graph, 1 - alpha, name .. "/one_minus_alpha", "float32"),
+      name .. "/alpha_negative", "float32"), name .. "/alpha_t", "float32")
+  local modulating = tf.pow(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_modulating", "float32"), p_t, name .. "/modulating_base",
+    "float32"), tf.constant(graph, gamma, name .. "/gamma", "float32"),
+    name .. "/modulating", "float32")
+  local losses = tf.mul(graph, tf.mul(graph, tf.mul(graph, tf.constant(graph,
+    -1, name .. "/minus_one", "float32"), alpha_t, name .. "/negative_alpha",
+    "float32"), modulating, name .. "/weighted_modulating", "float32"),
+    tf.log(graph, tf.maximum(graph, p_t, tf.constant(graph, 1e-7,
+      name .. "/epsilon", "float32"), name .. "/safe_p_t", "float32"),
+      name .. "/log_p_t", "float32"), name .. "/losses", "float32")
+  return reduce_elementwise(graph, losses, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.FocalBCE = Losses.focal_bce
+
 return Losses

@@ -9516,6 +9516,69 @@ test("multilabel_weighted_recall weights classes", function()
     tfa.metrics.multilabel_weighted_recall)
 end)
 
+test("bce_with_logits is stable for confident logits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 } }, "bce_logits_labels",
+    "float32")
+  local logits = tf.constant(graph, { { 10, -10 } }, "bce_logits_input",
+    "float32")
+  local output = tfa.losses.bce_with_logits(graph, labels, logits,
+    { name = "bce_logits" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "BCE with logits")
+  assert_true(tfa.losses.BCEWithLogits == tfa.losses.bce_with_logits)
+end)
+
+test("class_balanced_bce applies positive weights", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 } }, "balanced_bce_labels",
+    "float32")
+  local logits = tf.constant(graph, { { 10, -10 } }, "balanced_bce_logits",
+    "float32")
+  local output = tfa.losses.class_balanced_bce(graph, labels, logits,
+    { positive_weights = { 1, 2 }, name = "balanced_bce" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "class-balanced BCE")
+  assert_true(tfa.losses.ClassBalancedBCE == tfa.losses.class_balanced_bce)
+end)
+
+test("asymmetric_focal penalizes confident errors", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 } }, "asl_labels", "float32")
+  local logits = tf.constant(graph, { { 10, -10 } }, "asl_logits", "float32")
+  local output = tfa.losses.asymmetric_focal(graph, labels, logits,
+    { name = "asl" })
+  local value = run(graph, {}, output)
+  assert_true(value < 0.1, "asymmetric focal")
+  assert_true(tfa.losses.AsymmetricFocal == tfa.losses.asymmetric_focal)
+end)
+
+test("multilabel_soft_margin is zero for confident labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 } }, "margin_labels", "float32")
+  local logits = tf.constant(graph, { { 10, -10 } }, "margin_logits",
+    "float32")
+  local output = tfa.losses.multilabel_soft_margin(graph, labels, logits,
+    { name = "soft_margin" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "multilabel soft margin")
+  assert_true(tfa.losses.MultilabelSoftMargin ==
+    tfa.losses.multilabel_soft_margin)
+end)
+
+test("focal_bce is near zero for confident labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 } }, "focal_bce_labels",
+    "float32")
+  local logits = tf.constant(graph, { { 10, -10 } }, "focal_bce_logits",
+    "float32")
+  local output = tfa.losses.focal_bce(graph, labels, logits,
+    { name = "focal_bce" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "focal BCE")
+  assert_true(tfa.losses.FocalBCE == tfa.losses.focal_bce)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
