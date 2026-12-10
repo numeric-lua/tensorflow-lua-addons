@@ -3902,4 +3902,87 @@ end
 
 Metrics.MultilabelWeightedRecall = Metrics.multilabel_weighted_recall
 
+local function multilabel_extra_counts(graph, labels, predictions, options, name)
+  local _, _, label_float, prediction_float = multilabel_values(graph, labels,
+    predictions, options, name)
+  local true_positive, false_positive, false_negative = multilabel_counts(graph,
+    label_float, prediction_float, name)
+  local label_negative = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_tn", "float32"), label_float, name .. "/label_negative",
+    "float32")
+  local prediction_negative = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_prediction_tn", "float32"), prediction_float,
+    name .. "/prediction_negative", "float32")
+  local true_negative = tf.reduce_sum(graph, tf.mul(graph, label_negative,
+    prediction_negative, name .. "/true_negative_product", "float32"), { 0 },
+    name .. "/true_negative", "float32", false)
+  return true_positive, false_positive, false_negative, true_negative,
+    label_float
+end
+
+function Metrics.multilabel_specificity(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_specificity"
+  local _, false_positive, _, true_negative = multilabel_extra_counts(graph,
+    labels, predictions, options, name)
+  local specificity = safe_ratio(graph, true_negative, tf.add(graph,
+    true_negative, false_positive, name .. "/negative", "float32"),
+    name .. "/per_class")
+  return tf.reduce_mean(graph, specificity, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelSpecificity = Metrics.multilabel_specificity
+
+function Metrics.multilabel_balanced_accuracy(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_balanced_accuracy"
+  local true_positive, _, false_negative = multilabel_extra_counts(graph,
+    labels, predictions, options, name)
+  local recall = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+    false_negative, name .. "/actual_total", "float32"), name .. "/per_class")
+  return tf.reduce_mean(graph, recall, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelBalancedAccuracy = Metrics.multilabel_balanced_accuracy
+
+function Metrics.multilabel_prevalence(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "multilabel_prevalence"
+  local _, _, _, _, label_float = multilabel_extra_counts(graph, labels,
+    predictions, options, name)
+  return tf.reduce_mean(graph, label_float, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MultilabelPrevalence = Metrics.multilabel_prevalence
+
+function Metrics.multilabel_accuracy_per_class(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_accuracy_per_class"
+  local true_positive, false_positive, false_negative, true_negative =
+    multilabel_extra_counts(graph, labels, predictions, options, name)
+  local correct = tf.add(graph, true_positive, true_negative,
+    name .. "/correct", "float32")
+  local total = tf.add(graph, correct, tf.add(graph, false_positive,
+    false_negative, name .. "/errors", "float32"), name .. "/total", "float32")
+  local accuracy = safe_ratio(graph, correct, total, name .. "/per_class")
+  return tf.reduce_mean(graph, accuracy, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelAccuracyPerClass = Metrics.multilabel_accuracy_per_class
+
+function Metrics.multilabel_false_positive_rate(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "multilabel_false_positive_rate"
+  local _, false_positive, _, true_negative = multilabel_extra_counts(graph,
+    labels, predictions, options, name)
+  local rate = safe_ratio(graph, false_positive, tf.add(graph, false_positive,
+    true_negative, name .. "/negative", "float32"), name .. "/per_class")
+  return tf.reduce_mean(graph, rate, { 0 }, name, "float32", false)
+end
+
+Metrics.MultilabelFalsePositiveRate = Metrics.multilabel_false_positive_rate
+
 return Metrics

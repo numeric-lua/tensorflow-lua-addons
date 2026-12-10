@@ -9579,6 +9579,76 @@ test("focal_bce is near zero for confident labels", function()
   assert_true(tfa.losses.FocalBCE == tfa.losses.focal_bce)
 end)
 
+test("multilabel_specificity averages class specificity", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "spec_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "spec_predictions", "float32")
+  local output = tfa.metrics.multilabel_specificity(graph, labels, predictions,
+    { name = "specificity" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "multilabel specificity")
+  assert_true(tfa.metrics.MultilabelSpecificity ==
+    tfa.metrics.multilabel_specificity)
+end)
+
+test("multilabel_balanced_accuracy averages recalls", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "balanced_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "balanced_predictions", "float32")
+  local output = tfa.metrics.multilabel_balanced_accuracy(graph, labels,
+    predictions, { name = "balanced_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "multilabel balanced accuracy")
+  assert_true(tfa.metrics.MultilabelBalancedAccuracy ==
+    tfa.metrics.multilabel_balanced_accuracy)
+end)
+
+test("multilabel_prevalence measures positive rate", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "prevalence_labels", "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "prevalence_predictions", "float32")
+  local output = tfa.metrics.multilabel_prevalence(graph, labels, predictions,
+    { name = "prevalence" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "multilabel prevalence")
+  assert_true(tfa.metrics.MultilabelPrevalence ==
+    tfa.metrics.multilabel_prevalence)
+end)
+
+test("multilabel_accuracy_per_class averages accuracy", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "class_acc_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "class_acc_predictions", "float32")
+  local output = tfa.metrics.multilabel_accuracy_per_class(graph, labels,
+    predictions, { name = "class_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "multilabel class accuracy")
+  assert_true(tfa.metrics.MultilabelAccuracyPerClass ==
+    tfa.metrics.multilabel_accuracy_per_class)
+end)
+
+test("multilabel_false_positive_rate averages rates", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "fpr_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 1 }, { 0, 1 } },
+    "fpr_predictions", "float32")
+  local output = tfa.metrics.multilabel_false_positive_rate(graph, labels,
+    predictions, { name = "false_positive_rate" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "multilabel false positive rate")
+  assert_true(tfa.metrics.MultilabelFalsePositiveRate ==
+    tfa.metrics.multilabel_false_positive_rate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
