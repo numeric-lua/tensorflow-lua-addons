@@ -843,8 +843,10 @@ per-class diagnostics; `multilabel_negative_predictive_value`,
 `quantile_calibration_error` cover probabilistic forecasts.
 `demographic_parity_difference`, `equal_opportunity_difference`,
 `equalized_odds_difference`, `predictive_parity_difference`, and
-`disparate_impact_ratio` add fairness diagnostics. Their capitalized aliases are
-available.
+`disparate_impact_ratio` add fairness diagnostics; `accuracy_parity_difference`,
+`false_positive_rate_difference`, `false_negative_rate_difference`,
+`treatment_equality`, and `negative_predictive_value_difference` extend group
+comparisons. Their capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`,
 `top_k_categorical_accuracy`, and `sparse_top_k_categorical_accuracy` follow
@@ -1704,8 +1706,10 @@ per-class diagnostics; `multilabel_negative_predictive_value`,
 `quantile_calibration_error` cover probabilistic forecasts.
 `demographic_parity_difference`, `equal_opportunity_difference`,
 `equalized_odds_difference`, `predictive_parity_difference`, and
-`disparate_impact_ratio` add fairness diagnostics. Their capitalized aliases are
-available.
+`disparate_impact_ratio` add fairness diagnostics; `accuracy_parity_difference`,
+`false_positive_rate_difference`, `false_negative_rate_difference`,
+`treatment_equality`, and `negative_predictive_value_difference` extend group
+comparisons. Their capitalized aliases are available.
 
 `binary_accuracy`, `categorical_accuracy`, `sparse_categorical_accuracy`, `top_k_categorical_accuracy`, `sparse_top_k_categorical_accuracy`, `f1_score`, `precision`, `recall`, `fbeta_score`, `matthews_corrcoef`, `cohen_kappa`, `r_square`, `pearson_correlation`, `mean_iou`, `multilabel_confusion_matrix`, `hamming_loss`, `hamming_distance`, `auc`, `sensitivity_at_specificity`, `specificity_at_sensitivity`, `precision_at_recall`, `recall_at_precision`, `geometric_mean`, `harmonic_mean`, `multiclass_f1` | further classification metrics |
 | Normalization layers | `group`, `instance`, `layer`, `weight`, `spectral`, `filter_response_normalization`, `poincare_normalize`, `rms_normalization`, `unit_normalization`, `standardize`, `local_response_normalization` | further normalization variants |

@@ -9921,6 +9921,84 @@ test("disparate_impact_ratio compares positive rates", function()
     tfa.metrics.disparate_impact_ratio)
 end)
 
+test("accuracy_parity_difference compares group accuracy", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "ap_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "ap_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "ap_groups", "int32")
+  local output = tfa.metrics.accuracy_parity_difference(graph, labels,
+    predictions, groups, { name = "accuracy_parity" })
+  local value = run(graph, {}, output)
+  near(value, 1 / 3, 1e-6, "accuracy parity")
+  assert_true(tfa.metrics.AccuracyParityDifference ==
+    tfa.metrics.accuracy_parity_difference)
+end)
+
+test("false_positive_rate_difference compares FPR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "fpr_g_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "fpr_g_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "fpr_g_groups",
+    "int32")
+  local output = tfa.metrics.false_positive_rate_difference(graph, labels,
+    predictions, groups, { name = "fpr_difference" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "FPR difference")
+  assert_true(tfa.metrics.FalsePositiveRateDifference ==
+    tfa.metrics.false_positive_rate_difference)
+end)
+
+test("false_negative_rate_difference compares FNR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "fnr_g_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "fnr_g_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "fnr_g_groups",
+    "int32")
+  local output = tfa.metrics.false_negative_rate_difference(graph, labels,
+    predictions, groups, { name = "fnr_difference" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "FNR difference")
+  assert_true(tfa.metrics.FalseNegativeRateDifference ==
+    tfa.metrics.false_negative_rate_difference)
+end)
+
+test("treatment_equality compares error ratios", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "treatment_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "treatment_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "treatment_groups",
+    "int32")
+  local output = tfa.metrics.treatment_equality(graph, labels, predictions,
+    groups, { name = "treatment_equality" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "treatment equality")
+  assert_true(tfa.metrics.TreatmentEquality == tfa.metrics.treatment_equality)
+end)
+
+test("negative_predictive_value_difference compares NPV", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "npv_g_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "npv_g_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "npv_g_groups",
+    "int32")
+  local output = tfa.metrics.negative_predictive_value_difference(graph,
+    labels, predictions, groups, { name = "npv_difference" })
+  local value = run(graph, {}, output)
+  near(value, 1 / 3, 1e-6, "NPV difference")
+  assert_true(tfa.metrics.NegativePredictiveValueDifference ==
+    tfa.metrics.negative_predictive_value_difference)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

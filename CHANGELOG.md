@@ -170,7 +170,8 @@
 - prediction-interval coverage/width/penalty/score/error metrics;
 - quantile/pinball/CRPS/WIS/quantile-calibration metrics;
 - demographic/equal-opportunity/equalized-odds/predictive-parity/disparate-impact metrics;
-- 650 graph-mode tests.
+- accuracy/FPR/FNR/treatment-equality/NPV group-difference metrics;
+- 655 graph-mode tests.
 
 ## 0.17.0
 

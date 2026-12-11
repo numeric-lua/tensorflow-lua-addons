@@ -4321,6 +4321,18 @@ local function fairness_values(graph, labels, predictions, groups, name)
       ppv = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
         false_positive, name .. "/predicted_positive_" .. group, "float32"),
         name .. "/ppv_" .. group),
+      accuracy = safe_ratio(graph, tf.add(graph, true_positive, true_negative,
+        name .. "/correct_" .. group, "float32"), count,
+        name .. "/accuracy_" .. group),
+      false_negative_rate = safe_ratio(graph, false_negative, tf.add(graph,
+        false_negative, true_positive, name .. "/actual_fnr_" .. group,
+        "float32"), name .. "/false_negative_rate_" .. group),
+      negative_predictive_value = safe_ratio(graph, true_negative, tf.add(graph,
+        true_negative, false_negative, name .. "/negative_actual_" .. group,
+        "float32"), name .. "/negative_predictive_value_" .. group),
+      treatment = safe_ratio(graph, false_negative, tf.add(graph,
+        false_negative, false_positive, name .. "/treatment_errors_" .. group,
+        "float32"), name .. "/treatment_" .. group),
     }
   end
   return results
@@ -4388,5 +4400,62 @@ function Metrics.disparate_impact_ratio(graph, labels, predictions, groups,
 end
 
 Metrics.DisparateImpactRatio = Metrics.disparate_impact_ratio
+
+function Metrics.accuracy_parity_difference(graph, labels, predictions, groups,
+    options)
+  options = options or {}
+  local name = options.name or "accuracy_parity_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].accuracy, results[1].accuracy,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Metrics.AccuracyParityDifference = Metrics.accuracy_parity_difference
+
+function Metrics.false_positive_rate_difference(graph, labels, predictions,
+    groups, options)
+  options = options or {}
+  local name = options.name or "false_positive_rate_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].fpr, results[1].fpr,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Metrics.FalsePositiveRateDifference = Metrics.false_positive_rate_difference
+
+function Metrics.false_negative_rate_difference(graph, labels, predictions,
+    groups, options)
+  options = options or {}
+  local name = options.name or "false_negative_rate_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].false_negative_rate,
+    results[1].false_negative_rate, name .. "/difference", "float32"), name,
+    "float32")
+end
+
+Metrics.FalseNegativeRateDifference = Metrics.false_negative_rate_difference
+
+function Metrics.treatment_equality(graph, labels, predictions, groups, options)
+  options = options or {}
+  local name = options.name or "treatment_equality"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].treatment,
+    results[1].treatment, name .. "/difference", "float32"), name, "float32")
+end
+
+Metrics.TreatmentEquality = Metrics.treatment_equality
+
+function Metrics.negative_predictive_value_difference(graph, labels,
+    predictions, groups, options)
+  options = options or {}
+  local name = options.name or "negative_predictive_value_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].negative_predictive_value,
+    results[1].negative_predictive_value, name .. "/difference", "float32"),
+    name, "float32")
+end
+
+Metrics.NegativePredictiveValueDifference =
+  Metrics.negative_predictive_value_difference
 
 return Metrics
