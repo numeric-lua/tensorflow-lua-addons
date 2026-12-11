@@ -3684,4 +3684,114 @@ end
 
 Losses.OKSLoss = Losses.oks_loss
 
+function Losses.keypoint_huber(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "keypoint_huber"
+  local delta = options.delta or 1
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local quadratic = tf.mul(graph, tf.constant(graph, 0.5,
+    name .. "/half", "float32"), tf.square(graph, distance,
+    name .. "/distance_squared", "float32"), name .. "/quadratic", "float32")
+  local linear = tf.mul(graph, tf.constant(graph, delta, name .. "/delta",
+    "float32"), tf.sub(graph, distance, tf.constant(graph, 0.5 * delta,
+    name .. "/half_delta", "float32"), name .. "/linear_difference",
+    "float32"), name .. "/linear", "float32")
+  local values = tf.where(graph, tf.less_equal(graph, distance,
+    tf.constant(graph, delta, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), quadratic, linear, name .. "/values",
+    "float32")
+  return keypoint_masked_mean(graph, values, mask, name)
+end
+
+Losses.KeypointHuber = Losses.keypoint_huber
+
+function Losses.keypoint_log_cosh(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "keypoint_log_cosh"
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local exponential = tf.exp(graph, tf.mul(graph, distance, tf.constant(graph,
+    -2, name .. "/minus_two", "float32"), name .. "/negative", "float32"),
+    name .. "/exponential", "float32")
+  local logarithm = tf.log(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), exponential, name .. "/log_argument",
+    "float32"), name .. "/log", "float32")
+  local values = tf.sub(graph, tf.add(graph, distance, logarithm,
+    name .. "/sum", "float32"), tf.constant(graph, math.log(2),
+    name .. "/log_two", "float32"), name .. "/values", "float32")
+  return keypoint_masked_mean(graph, values, mask, name)
+end
+
+Losses.KeypointLogCosh = Losses.keypoint_log_cosh
+
+function Losses.keypoint_pseudo_huber(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "keypoint_pseudo_huber"
+  local c = options.c or 1
+  if type(c) ~= "number" or c <= 0 then
+    error(name .. " c must be positive", 3)
+  end
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local ratio = tf.div(graph, distance, tf.constant(graph, c, name .. "/c",
+    "float32"), name .. "/ratio", "float32")
+  local root = tf.sqrt(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), tf.square(graph, ratio, name .. "/ratio_squared",
+    "float32"), name .. "/root_argument", "float32"), name .. "/root",
+    "float32")
+  local values = tf.mul(graph, tf.constant(graph, c * c, name .. "/c_squared",
+    "float32"), tf.sub(graph, root, tf.constant(graph, 1, name .. "/one_root",
+    "float32"), name .. "/root_difference", "float32"), name .. "/values",
+    "float32")
+  return keypoint_masked_mean(graph, values, mask, name)
+end
+
+Losses.KeypointPseudoHuber = Losses.keypoint_pseudo_huber
+
+function Losses.keypoint_charbonnier(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "keypoint_charbonnier"
+  local epsilon = options.epsilon or 1e-3
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local squared = tf.add(graph, tf.square(graph, distance,
+    name .. "/distance_squared", "float32"), tf.constant(graph, epsilon * epsilon,
+    name .. "/epsilon_squared", "float32"), name .. "/root_argument",
+    "float32")
+  local values = tf.sub(graph, tf.sqrt(graph, squared, name .. "/root",
+    "float32"), tf.constant(graph, epsilon, name .. "/epsilon_value",
+    "float32"), name .. "/values", "float32")
+  return keypoint_masked_mean(graph, values, mask, name)
+end
+
+Losses.KeypointCharbonnier = Losses.keypoint_charbonnier
+
+function Losses.keypoint_geman_mcclure(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "keypoint_geman_mcclure"
+  local sigma = options.sigma or 1
+  if type(sigma) ~= "number" or sigma <= 0 then
+    error(name .. " sigma must be positive", 3)
+  end
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local squared = tf.square(graph, distance, name .. "/distance_squared", "float32")
+  local numerator = tf.mul(graph, tf.constant(graph, 0.5 * sigma * sigma,
+    name .. "/scale", "float32"), squared, name .. "/geman_numerator",
+    "float32")
+  local denominator = tf.add(graph, tf.constant(graph, sigma * sigma,
+    name .. "/sigma_squared", "float32"), squared,
+    name .. "/geman_denominator", "float32")
+  local values = tf.div(graph, numerator, denominator, name .. "/values",
+    "float32")
+  return keypoint_masked_mean(graph, values, mask, name)
+end
+
+Losses.KeypointGemanMcClure = Losses.keypoint_geman_mcclure
+
 return Losses

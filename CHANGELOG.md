@@ -176,7 +176,8 @@
 - keypoint distance/accuracy/PCK/visibility/recall metrics;
 - NME/failure-rate/per-keypoint/OKS/visible-count metrics;
 - keypoint L1/L2/distance/wing/OKS losses;
-- 680 graph-mode tests.
+- keypoint Huber/log-cosh/pseudo-Huber/Charbonnier/Geman-McClure losses;
+- 685 graph-mode tests.
 
 ## 0.17.0
 

@@ -10369,6 +10369,84 @@ test("oks_loss is zero for perfect keypoints", function()
   assert_true(tfa.losses.OKSLoss == tfa.losses.oks_loss)
 end)
 
+test("keypoint_huber is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "huber_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "huber_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "huber_visibility",
+    "bool")
+  local output = tfa.losses.keypoint_huber(graph, labels, predictions,
+    visibility, { name = "keypoint_huber" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint Huber")
+  assert_true(tfa.losses.KeypointHuber == tfa.losses.keypoint_huber)
+end)
+
+test("keypoint_log_cosh is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "logcosh_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "logcosh_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } },
+    "logcosh_visibility", "bool")
+  local output = tfa.losses.keypoint_log_cosh(graph, labels, predictions,
+    visibility, { name = "keypoint_log_cosh" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint log-cosh")
+  assert_true(tfa.losses.KeypointLogCosh == tfa.losses.keypoint_log_cosh)
+end)
+
+test("keypoint_pseudo_huber is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "pseudo_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "pseudo_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } },
+    "pseudo_visibility", "bool")
+  local output = tfa.losses.keypoint_pseudo_huber(graph, labels, predictions,
+    visibility, { name = "keypoint_pseudo_huber" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint pseudo-Huber")
+  assert_true(tfa.losses.KeypointPseudoHuber ==
+    tfa.losses.keypoint_pseudo_huber)
+end)
+
+test("keypoint_charbonnier is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "charbonnier_labels", "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "charbonnier_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } },
+    "charbonnier_visibility", "bool")
+  local output = tfa.losses.keypoint_charbonnier(graph, labels, predictions,
+    visibility, { name = "keypoint_charbonnier" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint Charbonnier")
+  assert_true(tfa.losses.KeypointCharbonnier ==
+    tfa.losses.keypoint_charbonnier)
+end)
+
+test("keypoint_geman_mcclure is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "geman_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "geman_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "geman_visibility",
+    "bool")
+  local output = tfa.losses.keypoint_geman_mcclure(graph, labels, predictions,
+    visibility, { name = "keypoint_geman_mcclure" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint Geman-McClure")
+  assert_true(tfa.losses.KeypointGemanMcClure ==
+    tfa.losses.keypoint_geman_mcclure)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
