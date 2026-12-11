@@ -171,7 +171,8 @@
 - quantile/pinball/CRPS/WIS/quantile-calibration metrics;
 - demographic/equal-opportunity/equalized-odds/predictive-parity/disparate-impact metrics;
 - accuracy/FPR/FNR/treatment-equality/NPV group-difference metrics;
-- 655 graph-mode tests.
+- balanced-softmax/class-balanced-focal/weighted cross-entropy losses;
+- 660 graph-mode tests.
 
 ## 0.17.0
 

@@ -9999,6 +9999,75 @@ test("negative_predictive_value_difference compares NPV", function()
     tfa.metrics.negative_predictive_value_difference)
 end)
 
+test("balanced_softmax adjusts by priors", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "balanced_sm_labels", "int32")
+  local logits = tf.constant(graph, { { 10, 0 }, { 0, 10 } },
+    "balanced_sm_logits", "float32")
+  local output = tfa.losses.balanced_softmax(graph, labels, logits,
+    { input_shape = { 2, 2 }, priors = { 0.5, 0.5 }, name = "balanced_sm" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "balanced softmax")
+  assert_true(tfa.losses.BalancedSoftmax == tfa.losses.balanced_softmax)
+end)
+
+test("class_balanced_focal weights focal loss", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "balanced_focal_labels",
+    "int32")
+  local logits = tf.constant(graph, { { 10, 0 }, { 0, 10 } },
+    "balanced_focal_logits", "float32")
+  local output = tfa.losses.class_balanced_focal(graph, labels, logits,
+    { input_shape = { 2, 2 }, weights = { 1, 1 }, name = "balanced_focal" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "class-balanced focal")
+  assert_true(tfa.losses.ClassBalancedFocal ==
+    tfa.losses.class_balanced_focal)
+end)
+
+test("weighted_binary_crossentropy weights positives", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "weighted_bce_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "weighted_bce_predictions", "float32")
+  local output = tfa.losses.weighted_binary_crossentropy(graph, labels,
+    predictions, { positive_weight = 2, name = "weighted_bce" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-6, "weighted BCE")
+  assert_true(tfa.losses.WeightedBinaryCrossentropy ==
+    tfa.losses.weighted_binary_crossentropy)
+end)
+
+test("weighted_categorical_crossentropy weights classes", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "weighted_ce_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "weighted_ce_predictions", "float32")
+  local output = tfa.losses.weighted_categorical_crossentropy(graph, labels,
+    predictions, { weights = { 1, 2 }, name = "weighted_ce" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "weighted categorical CE")
+  assert_true(tfa.losses.WeightedCategoricalCrossentropy ==
+    tfa.losses.weighted_categorical_crossentropy)
+end)
+
+test("weighted_sparse_categorical_crossentropy weights ids", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1 }, "weighted_sparse_labels",
+    "int32")
+  local logits = tf.constant(graph, { { 10, 0 }, { 0, 10 } },
+    "weighted_sparse_logits", "float32")
+  local output = tfa.losses.weighted_sparse_categorical_crossentropy(graph,
+    labels, logits, { input_shape = { 2, 2 }, weights = { 1, 2 },
+      name = "weighted_sparse" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "weighted sparse categorical CE")
+  assert_true(tfa.losses.WeightedSparseCategoricalCrossentropy ==
+    tfa.losses.weighted_sparse_categorical_crossentropy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

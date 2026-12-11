@@ -3303,4 +3303,162 @@ end
 
 Losses.FocalBCE = Losses.focal_bce
 
+local function class_weight_tensor(graph, weights, name)
+  if type(weights) ~= "table" or #weights == 0 then
+    error(name .. " requires a non-empty weights table", 3)
+  end
+  return tf.constant(graph, weights, name .. "/weights", "float32")
+end
+
+local function class_targets(graph, labels, predictions, options, name)
+  local shape = options.input_shape or predictions.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires a rank-2 input_shape", 3)
+  end
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/targets")
+  local logits = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/logits")
+  return targets, logits, shape[2]
+end
+
+local function sparse_ce_values(graph, targets, logits, classes, name)
+  local log_probabilities = tf.nn.log_softmax(graph, logits,
+    name .. "/log_probabilities", "float32")
+  local one_hot = tf.one_hot(graph, targets, classes,
+    { name = name .. "/one_hot", dtype = "float32" })
+  local selected = tf.reduce_sum(graph, tf.mul(graph, one_hot,
+    log_probabilities, name .. "/products", "float32"), { 1 },
+    name .. "/selected", "float32", false)
+  return tf.mul(graph, selected, tf.constant(graph, -1, name .. "/minus_one",
+    "float32"), name .. "/values", "float32"), one_hot, log_probabilities
+end
+
+function Losses.balanced_softmax(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "balanced_softmax"
+  local tau = options.tau or 1
+  local targets, values, classes = class_targets(graph, labels, logits, options,
+    name)
+  local priors = options.priors
+  if type(priors) ~= "table" or #priors ~= classes then
+    error(name .. " priors must match num_classes", 3)
+  end
+  local log_priors = tf.log(graph, tf.constant(graph, priors,
+    name .. "/priors", "float32"), name .. "/log_priors", "float32")
+  local adjusted = tf.add(graph, values, tf.mul(graph, log_priors,
+    tf.constant(graph, tau, name .. "/tau", "float32"), name .. "/scaled",
+    "float32"), name .. "/adjusted", "float32")
+  local losses = sparse_ce_values(graph, targets, adjusted, classes, name)
+  return reduce_elementwise(graph, losses, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.BalancedSoftmax = Losses.balanced_softmax
+
+function Losses.class_balanced_focal(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "class_balanced_focal"
+  local gamma = options.gamma or 2
+  local targets, values, classes = class_targets(graph, labels, logits, options,
+    name)
+  local weights = class_weight_tensor(graph, options.weights, name)
+  if #options.weights ~= classes then
+    error(name .. " weights must match num_classes", 3)
+  end
+  local losses, one_hot, log_probabilities = sparse_ce_values(graph, targets,
+    values, classes, name)
+  local probabilities = tf.exp(graph, tf.mul(graph, one_hot, log_probabilities,
+    name .. "/target_log", "float32"), name .. "/target_probabilities",
+    "float32")
+  local summed = tf.reshape(graph, tf.reduce_sum(graph, probabilities, { 1 },
+    name .. "/target_sum", "float32", false), { -1 }, name .. "/target_flat",
+    "float32")
+  local modulating = tf.pow(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), summed, name .. "/modulating_base", "float32"),
+    tf.constant(graph, gamma, name .. "/gamma", "float32"),
+    name .. "/modulating", "float32")
+  local selected_weights = tf.gather(graph, weights, targets, 0,
+    name .. "/selected_weights", "float32", "int32")
+  local weighted = tf.mul(graph, tf.mul(graph, losses, modulating,
+    name .. "/modulated", "float32"), selected_weights,
+    name .. "/weighted_losses", "float32")
+  return reduce_elementwise(graph, weighted, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.ClassBalancedFocal = Losses.class_balanced_focal
+
+function Losses.weighted_binary_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "weighted_binary_crossentropy"
+  local positive_weight = options.positive_weight or 1
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.clip_by_value(graph, predictions, 1e-7, 1 - 1e-7,
+    name .. "/clipped", "float32")
+  local positive = tf.mul(graph, tf.mul(graph, labels, tf.constant(graph,
+    positive_weight, name .. "/positive_weight", "float32"),
+    name .. "/positive_weighted", "float32"), tf.log(graph, predictions,
+    name .. "/positive_log", "float32"), name .. "/positive", "float32")
+  local negative = tf.mul(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), labels, name .. "/negative_labels", "float32"),
+    tf.log(graph, tf.sub(graph, tf.constant(graph, 1, name .. "/one_log",
+      "float32"), predictions, name .. "/negative_probability", "float32"),
+    name .. "/negative_log", "float32"), name .. "/negative", "float32")
+  local values = tf.mul(graph, tf.add(graph, positive, negative,
+    name .. "/combined", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/values", "float32")
+  return reduce_elementwise(graph, values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.WeightedBinaryCrossentropy = Losses.weighted_binary_crossentropy
+
+function Losses.weighted_categorical_crossentropy(graph, labels, predictions,
+    options)
+  options = options or {}
+  local name = options.name or "weighted_categorical_crossentropy"
+  local weights = class_weight_tensor(graph, options.weights, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.clip_by_value(graph, predictions, 1e-7, 1,
+    name .. "/clipped", "float32")
+  local weighted = tf.mul(graph, labels, weights, name .. "/weighted_labels",
+    "float32")
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, weighted,
+    tf.log(graph, predictions, name .. "/log", "float32"),
+    name .. "/products", "float32"), { 1 }, name .. "/sum", "float32", false),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"), name .. "/values",
+    "float32")
+  return reduce_elementwise(graph, values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.WeightedCategoricalCrossentropy =
+  Losses.weighted_categorical_crossentropy
+
+function Losses.weighted_sparse_categorical_crossentropy(graph, labels,
+    predictions, options)
+  options = options or {}
+  local name = options.name or "weighted_sparse_categorical_crossentropy"
+  local targets, values, classes = class_targets(graph, labels, predictions,
+    options, name)
+  local weights = class_weight_tensor(graph, options.weights, name)
+  if #options.weights ~= classes then
+    error(name .. " weights must match num_classes", 3)
+  end
+  local losses = sparse_ce_values(graph, targets, values, classes, name)
+  local selected_weights = tf.gather(graph, weights, targets, 0,
+    name .. "/selected_weights", "float32", "int32")
+  local weighted = tf.mul(graph, losses, selected_weights,
+    name .. "/weighted_losses", "float32")
+  return reduce_elementwise(graph, weighted, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.WeightedSparseCategoricalCrossentropy =
+  Losses.weighted_sparse_categorical_crossentropy
+
 return Losses
