@@ -10214,6 +10214,85 @@ test("keypoint_recall_at_threshold averages per keypoint", function()
     tfa.metrics.keypoint_recall_at_threshold)
 end)
 
+test("nme normalizes keypoint error", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "nme_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "nme_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "nme_visibility",
+    "bool")
+  local output = tfa.metrics.nme(graph, labels, predictions, visibility,
+    { scale = 1, name = "nme" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "NME")
+  assert_true(tfa.metrics.NME == tfa.metrics.nme)
+end)
+
+test("keypoint_failure_rate is zero for correct points", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "fail_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "fail_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "fail_visibility",
+    "bool")
+  local output = tfa.metrics.keypoint_failure_rate(graph, labels, predictions,
+    visibility, 0.1, { name = "failure_rate" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint failure rate")
+  assert_true(tfa.metrics.KeypointFailureRate ==
+    tfa.metrics.keypoint_failure_rate)
+end)
+
+test("per_keypoint_error returns one value per keypoint", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "per_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "per_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "per_visibility",
+    "bool")
+  local output = tfa.metrics.per_keypoint_error(graph, labels, predictions,
+    visibility, { name = "per_keypoint" })
+  local values = run(graph, {}, output)
+  near(values[1], 0, 1e-6, "per-keypoint first")
+  near(values[2], 0, 1e-6, "per-keypoint second")
+  assert_true(tfa.metrics.PerKeypointError ==
+    tfa.metrics.per_keypoint_error)
+end)
+
+test("oks is one for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "oks_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "oks_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "oks_visibility",
+    "bool")
+  local output = tfa.metrics.oks(graph, labels, predictions, visibility,
+    { scale = 1, name = "oks" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "OKS")
+  assert_true(tfa.metrics.OKS == tfa.metrics.oks)
+end)
+
+test("visible_keypoint_count counts visible points", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "count_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "count_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "count_visibility",
+    "bool")
+  local output = tfa.metrics.visible_keypoint_count(graph, labels, predictions,
+    visibility, { name = "visible_count" })
+  local value = run(graph, {}, output)
+  near(value, 2, 0, "visible keypoint count")
+  assert_true(tfa.metrics.VisibleKeypointCount ==
+    tfa.metrics.visible_keypoint_count)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

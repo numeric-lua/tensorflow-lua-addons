@@ -4562,4 +4562,86 @@ end
 
 Metrics.KeypointRecallAtThreshold = Metrics.keypoint_recall_at_threshold
 
+function Metrics.nme(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "nme"
+  local scale = options.scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error(name .. " scale must be positive", 3)
+  end
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local normalized = tf.div(graph, distances, tf.constant(graph, scale,
+    name .. "/scale", "float32"), name .. "/normalized", "float32")
+  return masked_mean(graph, normalized, mask, name)
+end
+
+Metrics.NME = Metrics.nme
+
+function Metrics.keypoint_failure_rate(graph, labels, predictions, visibility,
+    threshold, options)
+  options = options or {}
+  local name = options.name or "keypoint_failure_rate"
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local failed = tf.cast(graph, tf.greater(graph, distances,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/outside", "float32"), "bool", "float32", name .. "/failed")
+  return masked_mean(graph, failed, mask, name)
+end
+
+Metrics.KeypointFailureRate = Metrics.keypoint_failure_rate
+
+function Metrics.per_keypoint_error(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "per_keypoint_error"
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local numerator = tf.reduce_sum(graph, tf.mul(graph, distances, mask,
+    name .. "/product", "float32"), { 0 }, name .. "/numerator", "float32",
+    false)
+  local denominator = tf.reduce_sum(graph, mask, { 0 }, name .. "/denominator",
+    "float32", false)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+Metrics.PerKeypointError = Metrics.per_keypoint_error
+
+function Metrics.oks(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "oks"
+  local scale = options.scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error(name .. " scale must be positive", 3)
+  end
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local denominator = tf.mul(graph, tf.constant(graph, 2 * scale * scale,
+    name .. "/scale_denominator", "float32"), tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/twice_scale", "float32")
+  local exponent = tf.div(graph, tf.square(graph, distances,
+    name .. "/distance_squared", "float32"), denominator, name .. "/exponent",
+    "float32")
+  local similarity = tf.exp(graph, tf.mul(graph, exponent,
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/negative", "float32"), name .. "/similarity", "float32")
+  return masked_mean(graph, similarity, mask, name)
+end
+
+Metrics.OKS = Metrics.oks
+
+function Metrics.visible_keypoint_count(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "visible_keypoint_count"
+  local _, mask = keypoint_values(graph, labels, predictions, visibility,
+    name)
+  return tf.reduce_sum(graph, mask, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.VisibleKeypointCount = Metrics.visible_keypoint_count
+
 return Metrics
