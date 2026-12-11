@@ -175,7 +175,8 @@
 - symmetric/generalized/Taylor/normalized/bi-tempered cross-entropy losses;
 - keypoint distance/accuracy/PCK/visibility/recall metrics;
 - NME/failure-rate/per-keypoint/OKS/visible-count metrics;
-- 675 graph-mode tests.
+- keypoint L1/L2/distance/wing/OKS losses;
+- 680 graph-mode tests.
 
 ## 0.17.0
 

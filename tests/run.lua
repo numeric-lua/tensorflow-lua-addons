@@ -10293,6 +10293,82 @@ test("visible_keypoint_count counts visible points", function()
     tfa.metrics.visible_keypoint_count)
 end)
 
+test("keypoint_l1 is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "kpl1_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "kpl1_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "kpl1_visibility",
+    "bool")
+  local output = tfa.losses.keypoint_l1(graph, labels, predictions, visibility,
+    { name = "keypoint_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint L1")
+  assert_true(tfa.losses.KeypointL1 == tfa.losses.keypoint_l1)
+end)
+
+test("keypoint_l2 is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "kpl2_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "kpl2_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "kpl2_visibility",
+    "bool")
+  local output = tfa.losses.keypoint_l2(graph, labels, predictions, visibility,
+    { name = "keypoint_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint L2")
+  assert_true(tfa.losses.KeypointL2 == tfa.losses.keypoint_l2)
+end)
+
+test("keypoint_distance_loss is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "kpd_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "kpd_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "kpd_visibility",
+    "bool")
+  local output = tfa.losses.keypoint_distance_loss(graph, labels, predictions,
+    visibility, { name = "keypoint_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint distance loss")
+  assert_true(tfa.losses.KeypointDistanceLoss ==
+    tfa.losses.keypoint_distance_loss)
+end)
+
+test("wing_loss is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "wing_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "wing_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "wing_visibility",
+    "bool")
+  local output = tfa.losses.wing_loss(graph, labels, predictions, visibility,
+    { name = "wing" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "wing loss")
+  assert_true(tfa.losses.WingLoss == tfa.losses.wing_loss)
+end)
+
+test("oks_loss is zero for perfect keypoints", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "oksl_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "oksl_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "oksl_visibility",
+    "bool")
+  local output = tfa.losses.oks_loss(graph, labels, predictions, visibility,
+    { scale = 1, name = "oks_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "OKS loss")
+  assert_true(tfa.losses.OKSLoss == tfa.losses.oks_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

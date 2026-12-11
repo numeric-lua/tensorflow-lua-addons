@@ -3572,4 +3572,116 @@ end
 
 Losses.BiTempered = Losses.bi_tempered
 
+local function keypoint_components(graph, labels, predictions, visibility, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  visibility = tf.cast(graph, visibility, visibility.dtype or "bool",
+    "float32", name .. "/visibility")
+  local difference = tf.sub(graph, predictions, labels,
+    name .. "/difference", "float32")
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  local distance = tf.sqrt(graph, tf.reduce_sum(graph, squared, { 2 },
+    name .. "/squared_sum", "float32", false), name .. "/distance", "float32")
+  return difference, squared, distance, visibility
+end
+
+local function keypoint_masked_mean(graph, values, mask, name)
+  local numerator = tf.reduce_sum(graph, tf.mul(graph, values, mask,
+    name .. "/product", "float32"), { 0, 1 }, name .. "/numerator", "float32",
+    false)
+  local denominator = tf.reduce_sum(graph, mask, { 0, 1 },
+    name .. "/denominator", "float32", false)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+function Losses.keypoint_l1(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "keypoint_l1"
+  local difference, _, _, mask = keypoint_components(graph, labels,
+    predictions, visibility, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local per_keypoint = tf.reduce_mean(graph, absolute, { 2 },
+    name .. "/per_keypoint", "float32", false)
+  return keypoint_masked_mean(graph, per_keypoint, mask, name)
+end
+
+Losses.KeypointL1 = Losses.keypoint_l1
+
+function Losses.keypoint_l2(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "keypoint_l2"
+  local _, squared, _, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local per_keypoint = tf.reduce_mean(graph, squared, { 2 },
+    name .. "/per_keypoint", "float32", false)
+  return keypoint_masked_mean(graph, per_keypoint, mask, name)
+end
+
+Losses.KeypointL2 = Losses.keypoint_l2
+
+function Losses.keypoint_distance_loss(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "keypoint_distance_loss"
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  return keypoint_masked_mean(graph, distance, mask, name)
+end
+
+Losses.KeypointDistanceLoss = Losses.keypoint_distance_loss
+
+function Losses.wing_loss(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "wing_loss"
+  local wing = options.wing or 1
+  local epsilon = options.epsilon or 0.1
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local ratio = tf.div(graph, distance, tf.constant(graph, epsilon,
+    name .. "/epsilon_value", "float32"), name .. "/ratio", "float32")
+  local argument = tf.add(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), ratio, name .. "/log_argument", "float32")
+  local logarithm = tf.log(graph, argument, name .. "/log", "float32")
+  local inside = tf.mul(graph, tf.constant(graph, wing, name .. "/wing",
+    "float32"), logarithm, name .. "/inside", "float32")
+  local constant = wing - wing * math.log(1 + wing / epsilon)
+  local outside = tf.sub(graph, distance, tf.constant(graph, constant,
+    name .. "/constant", "float32"), name .. "/outside", "float32")
+  local condition = tf.less(graph, distance, tf.constant(graph, wing,
+    name .. "/threshold", "float32"), name .. "/within", "float32")
+  local values = tf.where(graph, condition, inside, outside,
+    name .. "/values", "float32")
+  return keypoint_masked_mean(graph, values, mask, name)
+end
+
+Losses.WingLoss = Losses.wing_loss
+
+function Losses.oks_loss(graph, labels, predictions, visibility, options)
+  options = options or {}
+  local name = options.name or "oks_loss"
+  local scale = options.scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error(name .. " scale must be positive", 3)
+  end
+  local _, _, distance, mask = keypoint_components(graph, labels, predictions,
+    visibility, name)
+  local denominator = tf.constant(graph, 2 * scale * scale,
+    name .. "/denominator", "float32")
+  local exponent = tf.div(graph, tf.square(graph, distance,
+    name .. "/distance_squared", "float32"), denominator, name .. "/exponent",
+    "float32")
+  local similarity = tf.exp(graph, tf.mul(graph, exponent, tf.constant(graph,
+    -1, name .. "/minus_one", "float32"), name .. "/negative", "float32"),
+    name .. "/similarity", "float32")
+  local mean = keypoint_masked_mean(graph, similarity, mask, name .. "/oks")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_result", "float32"),
+    mean, name, "float32")
+end
+
+Losses.OKSLoss = Losses.oks_loss
+
 return Losses
