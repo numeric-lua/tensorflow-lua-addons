@@ -9844,6 +9844,83 @@ test("quantile_calibration_error compares coverage", function()
     tfa.metrics.quantile_calibration_error)
 end)
 
+test("demographic_parity_difference compares positive rates", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "dp_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "dp_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "dp_groups", "int32")
+  local output = tfa.metrics.demographic_parity_difference(graph, labels,
+    predictions, groups, { name = "dp" })
+  local value = run(graph, {}, output)
+  near(value, 2 / 3, 1e-6, "demographic parity")
+  assert_true(tfa.metrics.DemographicParityDifference ==
+    tfa.metrics.demographic_parity_difference)
+end)
+
+test("equal_opportunity_difference compares TPR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "eo_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "eo_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "eo_groups", "int32")
+  local output = tfa.metrics.equal_opportunity_difference(graph, labels,
+    predictions, groups, { name = "eo" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "equal opportunity")
+  assert_true(tfa.metrics.EqualOpportunityDifference ==
+    tfa.metrics.equal_opportunity_difference)
+end)
+
+test("equalized_odds_difference compares TPR and FPR", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "eod_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "eod_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "eod_groups",
+    "int32")
+  local output = tfa.metrics.equalized_odds_difference(graph, labels,
+    predictions, groups, { name = "eod" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "equalized odds")
+  assert_true(tfa.metrics.EqualizedOddsDifference ==
+    tfa.metrics.equalized_odds_difference)
+end)
+
+test("predictive_parity_difference compares PPV", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "ppv_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "ppv_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "ppv_groups",
+    "int32")
+  local output = tfa.metrics.predictive_parity_difference(graph, labels,
+    predictions, groups, { name = "ppv" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "predictive parity")
+  assert_true(tfa.metrics.PredictiveParityDifference ==
+    tfa.metrics.predictive_parity_difference)
+end)
+
+test("disparate_impact_ratio compares positive rates", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 1, 1, 0, 1, 0, 0 }, "di_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 1, 1, 0, 0, 0, 0 },
+    "di_predictions", "float32")
+  local groups = tf.constant(graph, { 0, 0, 0, 1, 1, 1 }, "di_groups", "int32")
+  local output = tfa.metrics.disparate_impact_ratio(graph, labels, predictions,
+    groups, { name = "di" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "disparate impact")
+  assert_true(tfa.metrics.DisparateImpactRatio ==
+    tfa.metrics.disparate_impact_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

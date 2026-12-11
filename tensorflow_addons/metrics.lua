@@ -4265,4 +4265,128 @@ end
 
 Metrics.QuantileCalibrationError = Metrics.quantile_calibration_error
 
+local function fairness_values(graph, labels, predictions, groups, name)
+  labels = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "float32", "float32", name .. "/labels_int"),
+    name .. "/labels", "float32"), "float32", "float32", name .. "/labels_flat")
+  predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, predictions,
+    predictions.dtype or "float32", "float32", name .. "/predictions_int"),
+    name .. "/predictions", "float32"), "float32", "float32",
+    name .. "/predictions_flat")
+  groups = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, groups,
+    groups.dtype or "int32", "int32", name .. "/groups_int"), name .. "/groups",
+    "int32"), "int32", "int32", name .. "/groups_flat")
+  local results = {}
+  for group = 0, 1 do
+    local mask = tf.cast(graph, tf.equal(graph, groups, tf.constant(graph, group,
+      name .. "/group_" .. group, "int32"), name .. "/mask_" .. group,
+      "int32"), "bool", "float32", name .. "/mask_float_" .. group)
+    local count = tf.reduce_sum(graph, mask, { 0 }, name .. "/count_" .. group,
+      "float32", false)
+    local predicted = tf.reduce_sum(graph, tf.mul(graph, predictions, mask,
+      name .. "/predicted_product_" .. group, "float32"), { 0 },
+      name .. "/predicted_" .. group, "float32", false)
+    local true_positive = tf.reduce_sum(graph, tf.mul(graph, tf.mul(graph,
+      labels, predictions, name .. "/tp_product_" .. group, "float32"), mask,
+      name .. "/tp_mask_" .. group, "float32"), { 0 },
+      name .. "/tp_" .. group, "float32", false)
+    local false_positive = tf.reduce_sum(graph, tf.mul(graph, tf.mul(graph,
+      tf.sub(graph, tf.constant(graph, 1, name .. "/one_fp_" .. group,
+        "float32"), labels, name .. "/label_negative_" .. group, "float32"),
+      predictions, name .. "/fp_product_" .. group, "float32"), mask,
+      name .. "/fp_mask_" .. group, "float32"), { 0 },
+      name .. "/fp_" .. group, "float32", false)
+    local false_negative = tf.reduce_sum(graph, tf.mul(graph, tf.mul(graph,
+      labels, tf.sub(graph, tf.constant(graph, 1, name .. "/one_fn_" .. group,
+        "float32"), predictions, name .. "/prediction_negative_" .. group,
+      "float32"), name .. "/fn_product_" .. group, "float32"), mask,
+      name .. "/fn_mask_" .. group, "float32"), { 0 },
+      name .. "/fn_" .. group, "float32", false)
+    local true_negative = tf.reduce_sum(graph, tf.mul(graph, tf.mul(graph,
+      tf.sub(graph, tf.constant(graph, 1, name .. "/one_tn_" .. group,
+        "float32"), labels, name .. "/label_negative_tn_" .. group, "float32"),
+      tf.sub(graph, tf.constant(graph, 1, name .. "/one_prediction_tn_" .. group,
+        "float32"), predictions, name .. "/prediction_negative_tn_" .. group,
+      "float32"), name .. "/tn_product_" .. group, "float32"), mask,
+      name .. "/tn_mask_" .. group, "float32"), { 0 },
+      name .. "/tn_" .. group, "float32", false)
+    results[group] = {
+      rate = safe_ratio(graph, predicted, count, name .. "/rate_" .. group),
+      tpr = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+        false_negative, name .. "/actual_" .. group, "float32"),
+        name .. "/tpr_" .. group),
+      fpr = safe_ratio(graph, false_positive, tf.add(graph, false_positive,
+        true_negative, name .. "/negative_" .. group, "float32"),
+        name .. "/fpr_" .. group),
+      ppv = safe_ratio(graph, true_positive, tf.add(graph, true_positive,
+        false_positive, name .. "/predicted_positive_" .. group, "float32"),
+        name .. "/ppv_" .. group),
+    }
+  end
+  return results
+end
+
+function Metrics.demographic_parity_difference(graph, labels, predictions,
+    groups, options)
+  options = options or {}
+  local name = options.name or "demographic_parity_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].rate, results[1].rate,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Metrics.DemographicParityDifference = Metrics.demographic_parity_difference
+
+function Metrics.equal_opportunity_difference(graph, labels, predictions,
+    groups, options)
+  options = options or {}
+  local name = options.name or "equal_opportunity_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].tpr, results[1].tpr,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Metrics.EqualOpportunityDifference = Metrics.equal_opportunity_difference
+
+function Metrics.equalized_odds_difference(graph, labels, predictions, groups,
+    options)
+  options = options or {}
+  local name = options.name or "equalized_odds_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  local tpr_difference = tf.abs(graph, tf.sub(graph, results[0].tpr,
+    results[1].tpr, name .. "/tpr_difference", "float32"),
+    name .. "/tpr_absolute", "float32")
+  local fpr_difference = tf.abs(graph, tf.sub(graph, results[0].fpr,
+    results[1].fpr, name .. "/fpr_difference", "float32"),
+    name .. "/fpr_absolute", "float32")
+  return tf.maximum(graph, tpr_difference, fpr_difference, name, "float32")
+end
+
+Metrics.EqualizedOddsDifference = Metrics.equalized_odds_difference
+
+function Metrics.predictive_parity_difference(graph, labels, predictions,
+    groups, options)
+  options = options or {}
+  local name = options.name or "predictive_parity_difference"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  return tf.abs(graph, tf.sub(graph, results[0].ppv, results[1].ppv,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Metrics.PredictiveParityDifference = Metrics.predictive_parity_difference
+
+function Metrics.disparate_impact_ratio(graph, labels, predictions, groups,
+    options)
+  options = options or {}
+  local name = options.name or "disparate_impact_ratio"
+  local results = fairness_values(graph, labels, predictions, groups, name)
+  local first = safe_ratio(graph, results[0].rate, results[1].rate,
+    name .. "/first")
+  local second = safe_ratio(graph, results[1].rate, results[0].rate,
+    name .. "/second")
+  return tf.minimum(graph, first, second, name, "float32")
+end
+
+Metrics.DisparateImpactRatio = Metrics.disparate_impact_ratio
+
 return Metrics

@@ -169,7 +169,8 @@
 - multilabel NPV/FDR/FOR/markedness/informedness metrics;
 - prediction-interval coverage/width/penalty/score/error metrics;
 - quantile/pinball/CRPS/WIS/quantile-calibration metrics;
-- 645 graph-mode tests.
+- demographic/equal-opportunity/equalized-odds/predictive-parity/disparate-impact metrics;
+- 650 graph-mode tests.
 
 ## 0.17.0
 
