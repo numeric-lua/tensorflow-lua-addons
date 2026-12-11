@@ -10137,6 +10137,83 @@ test("bi_tempered is small for confident logits", function()
   assert_true(tfa.losses.BiTempered == tfa.losses.bi_tempered)
 end)
 
+test("keypoint_distance averages visible points", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "kp_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "kp_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "kp_visibility",
+    "bool")
+  local output = tfa.metrics.keypoint_distance(graph, labels, predictions,
+    visibility, { name = "kp_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "keypoint distance")
+  assert_true(tfa.metrics.KeypointDistance == tfa.metrics.keypoint_distance)
+end)
+
+test("keypoint_accuracy counts points within threshold", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "kpa_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "kpa_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "kpa_visibility",
+    "bool")
+  local output = tfa.metrics.keypoint_accuracy(graph, labels, predictions,
+    visibility, 0.1, { name = "kp_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "keypoint accuracy")
+  assert_true(tfa.metrics.KeypointAccuracy == tfa.metrics.keypoint_accuracy)
+end)
+
+test("pck normalizes distance by scale", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "pck_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "pck_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "pck_visibility",
+    "bool")
+  local output = tfa.metrics.pck(graph, labels, predictions, visibility, 0.1,
+    { scale = 1, name = "pck" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "PCK")
+  assert_true(tfa.metrics.PCK == tfa.metrics.pck)
+end)
+
+test("visible_keypoint_ratio measures visibility", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "visible_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "visible_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "visible_mask",
+    "bool")
+  local output = tfa.metrics.visible_keypoint_ratio(graph, labels, predictions,
+    visibility, { name = "visible_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "visible keypoint ratio")
+  assert_true(tfa.metrics.VisibleKeypointRatio ==
+    tfa.metrics.visible_keypoint_ratio)
+end)
+
+test("keypoint_recall_at_threshold averages per keypoint", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } }, "kpr_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { { 0, 0 }, { 1, 1 } } },
+    "kpr_predictions", "float32")
+  local visibility = tf.constant(graph, { { true, true } }, "kpr_visibility",
+    "bool")
+  local output = tfa.metrics.keypoint_recall_at_threshold(graph, labels,
+    predictions, visibility, 0.1, { name = "kp_recall" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "keypoint recall")
+  assert_true(tfa.metrics.KeypointRecallAtThreshold ==
+    tfa.metrics.keypoint_recall_at_threshold)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

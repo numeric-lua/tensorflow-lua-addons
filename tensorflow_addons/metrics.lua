@@ -4458,4 +4458,108 @@ end
 Metrics.NegativePredictiveValueDifference =
   Metrics.negative_predictive_value_difference
 
+local function keypoint_values(graph, labels, predictions, visibility, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  visibility = tf.cast(graph, visibility, visibility.dtype or "bool",
+    "float32", name .. "/visibility")
+  local difference = tf.sub(graph, predictions, labels,
+    name .. "/difference", "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 2 }, name .. "/squared_sum",
+    "float32", false), name .. "/distances", "float32")
+  return distances, visibility
+end
+
+local function masked_mean(graph, values, mask, name)
+  local numerator = tf.reduce_sum(graph, tf.mul(graph, values, mask,
+    name .. "/product", "float32"), { 0, 1 }, name .. "/numerator", "float32",
+    false)
+  local denominator = tf.reduce_sum(graph, mask, { 0, 1 },
+    name .. "/denominator", "float32", false)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name, "float32")
+end
+
+function Metrics.keypoint_distance(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "keypoint_distance"
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  return masked_mean(graph, distances, mask, name)
+end
+
+Metrics.KeypointDistance = Metrics.keypoint_distance
+
+function Metrics.keypoint_accuracy(graph, labels, predictions, visibility,
+    threshold, options)
+  options = options or {}
+  local name = options.name or "keypoint_accuracy"
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, distances,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return masked_mean(graph, correct, mask, name)
+end
+
+Metrics.KeypointAccuracy = Metrics.keypoint_accuracy
+
+function Metrics.pck(graph, labels, predictions, visibility, threshold, options)
+  options = options or {}
+  local name = options.name or "pck"
+  local scale = options.scale or 1
+  if type(scale) ~= "number" or scale <= 0 then
+    error(name .. " scale must be positive", 3)
+  end
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local normalized = tf.div(graph, distances, tf.constant(graph, scale,
+    name .. "/scale", "float32"), name .. "/normalized", "float32")
+  local correct = tf.cast(graph, tf.less_equal(graph, normalized,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return masked_mean(graph, correct, mask, name)
+end
+
+Metrics.PCK = Metrics.pck
+
+function Metrics.visible_keypoint_ratio(graph, labels, predictions, visibility,
+    options)
+  options = options or {}
+  local name = options.name or "visible_keypoint_ratio"
+  local _, mask = keypoint_values(graph, labels, predictions, visibility,
+    name)
+  return tf.reduce_mean(graph, mask, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.VisibleKeypointRatio = Metrics.visible_keypoint_ratio
+
+function Metrics.keypoint_recall_at_threshold(graph, labels, predictions,
+    visibility, threshold, options)
+  options = options or {}
+  local name = options.name or "keypoint_recall_at_threshold"
+  local distances, mask = keypoint_values(graph, labels, predictions,
+    visibility, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, distances,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  local hits = tf.reduce_sum(graph, tf.mul(graph, correct, mask,
+    name .. "/hits_product", "float32"), { 0 }, name .. "/hits", "float32",
+    false)
+  local visible = tf.reduce_sum(graph, mask, { 0 }, name .. "/visible",
+    "float32", false)
+  visible = tf.maximum(graph, visible, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_visible", "float32")
+  local recall = tf.div(graph, hits, visible, name .. "/per_keypoint",
+    "float32")
+  return tf.reduce_mean(graph, recall, { 0 }, name, "float32", false)
+end
+
+Metrics.KeypointRecallAtThreshold = Metrics.keypoint_recall_at_threshold
+
 return Metrics

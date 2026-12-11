@@ -173,7 +173,8 @@
 - accuracy/FPR/FNR/treatment-equality/NPV group-difference metrics;
 - balanced-softmax/class-balanced-focal/weighted cross-entropy losses;
 - symmetric/generalized/Taylor/normalized/bi-tempered cross-entropy losses;
-- 665 graph-mode tests.
+- keypoint distance/accuracy/PCK/visibility/recall metrics;
+- 670 graph-mode tests.
 
 ## 0.17.0
 
