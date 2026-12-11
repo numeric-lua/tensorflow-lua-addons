@@ -569,6 +569,11 @@ normalizes rank-2 rows to unit length. `min_norm` scales rows up to a minimum,
 - `keypoint_pseudo_huber`
 - `keypoint_charbonnier`
 - `keypoint_geman_mcclure`
+- `gram_matrix`
+- `content_loss`
+- `style_loss`
+- `style_transfer_loss`
+- `color_loss`
 
 `mean_squared_error`, `mean_absolute_error`,
 `mean_absolute_percentage_error`, and `mean_squared_logarithmic_error` provide
@@ -609,14 +614,18 @@ cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 and `bi_tempered` target noisy labels. `keypoint_l1`, `keypoint_l2`,
 `keypoint_distance_loss`, `wing_loss`, and `oks_loss` cover pose regression;
 `keypoint_huber`, `keypoint_log_cosh`, `keypoint_pseudo_huber`,
-`keypoint_charbonnier`, and `keypoint_geman_mcclure` add robust variants. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`keypoint_charbonnier`, and `keypoint_geman_mcclure` add robust variants.
+`gram_matrix`, `content_loss`, `style_loss`, `style_transfer_loss`, and
+`color_loss` cover neural style transfer. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
 and `bi_tempered` target noisy labels. `keypoint_l1`, `keypoint_l2`,
 `keypoint_distance_loss`, `wing_loss`, and `oks_loss` cover pose regression;
 `keypoint_huber`, `keypoint_log_cosh`, `keypoint_pseudo_huber`,
-`keypoint_charbonnier`, and `keypoint_geman_mcclure` add robust variants. `ordinal_binary`, `ordinal_mse`,
+`keypoint_charbonnier`, and `keypoint_geman_mcclure` add robust variants.
+`gram_matrix`, `content_loss`, `style_loss`, `style_transfer_loss`, and
+`color_loss` cover neural style transfer. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -628,6 +637,8 @@ and `bi_tempered` target noisy labels. `keypoint_l1`, `keypoint_l2`,
 `keypoint_distance_loss`, `wing_loss`, and `oks_loss` cover pose regression;
 `keypoint_huber`, `keypoint_log_cosh`, `keypoint_pseudo_huber`,
 `keypoint_charbonnier`, and `keypoint_geman_mcclure` add robust variants.
+`gram_matrix`, `content_loss`, `style_loss`, `style_transfer_loss`, and
+`color_loss` cover neural style transfer.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 
@@ -1680,7 +1691,7 @@ Lua functions, and `ProgbarLogger` prints dependency-free batch progress.
 | Regularizers | `l1`, `l2`, `l1_l2`, `orthogonal`, `total_variation`, `elastic_net`, `group_lasso`, `unit_norm_penalty`, `max_norm_penalty`, `smoothness` | further weight penalties |
 | Initializers | `zeros`, `ones`, `constant`, `random_normal`, `truncated_normal`, `glorot_uniform`, `glorot_normal`, `he_uniform`, `he_normal`, `lecun_uniform`, `lecun_normal`, `random_uniform`, `identity`, `orthogonal`, `variance_scaling` | further initializer distributions |
 | Constraints | `max_norm`, `unit_norm`, `non_neg`, `min_max_norm`, `radial`, `min_norm`, `max_abs`, `non_pos`, `clip`, `project_l2_ball` | further weight constraints |
-| Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy`, `gaussian_nll`, `laplace_nll`, `cauchy_nll`, `tweedie`, `gamma`, `charbonnier`, `ssim`, `psnr`, `total_variation`, `gradient_difference`, `iou`, `alpha_iou`, `diou`, `ciou`, `eiou`, `jaccard`, `focal_tversky`, `sensitivity`, `specificity`, `balanced_crossentropy`, `label_smoothed_crossentropy`, `sparse_label_smoothed_crossentropy`, `tukey_biweight`, `andrews_wave`, `fair`, `cauchy`, `geman_mcclure`, `ctc`, `distillation`, `soft_target_crossentropy`, `feature_distillation`, `attention_transfer`, `relational_distillation`, `categorical_dice`, `categorical_jaccard`, `categorical_tversky`, `categorical_focal_tversky`, `categorical_sensitivity`, `bpr`, `hinge_rank`, `ranknet`, `listwise_softmax`, `soft_ndcg`, `nt_xent`, `barlow_twins`, `vicreg_invariance`, `vicreg_variance`, `vicreg_covariance`, `ordinal_binary`, `ordinal_mse`, `coral`, `earth_mover`, `ordinal_ce`, `cosface`, `arcface`, `sphereface`, `angular_softmax`, `center`, `bce_with_logits`, `class_balanced_bce`, `asymmetric_focal`, `multilabel_soft_margin`, `focal_bce`, `balanced_softmax`, `class_balanced_focal`, `weighted_binary_crossentropy`, `weighted_categorical_crossentropy`, `weighted_sparse_categorical_crossentropy`, `symmetric_crossentropy`, `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`, `bi_tempered`, `keypoint_l1`, `keypoint_l2`, `keypoint_distance_loss`, `wing_loss`, `oks_loss`, `keypoint_huber`, `keypoint_log_cosh`, `keypoint_pseudo_huber`, `keypoint_charbonnier`, `keypoint_geman_mcclure` | hard triplet and further specialized losses |
+| Losses | `focal`, `dice`, `tversky`, `triplet`, `contrastive`, `giou`, `log_cosh`, `hinge`, `kl_divergence`, `pinball`, `sigmoid_focal_crossentropy`, `npairs_loss`, `npairs_multilabel_loss`, `triplet_semihard_loss`, `lifted`, `weighted_kappa`, `sparsemax`, `mean_squared_error`, `mean_absolute_error`, `mean_absolute_percentage_error`, `mean_squared_logarithmic_error`, `binary_crossentropy`, `categorical_crossentropy`, `sparse_categorical_crossentropy`, `poisson`, `cosine_similarity`, `categorical_hinge`, `squared_hinge`, `huber`, `log_loss`, `categorical_focal_crossentropy`, `sparse_categorical_focal_crossentropy`, `gaussian_nll`, `laplace_nll`, `cauchy_nll`, `tweedie`, `gamma`, `charbonnier`, `ssim`, `psnr`, `total_variation`, `gradient_difference`, `iou`, `alpha_iou`, `diou`, `ciou`, `eiou`, `jaccard`, `focal_tversky`, `sensitivity`, `specificity`, `balanced_crossentropy`, `label_smoothed_crossentropy`, `sparse_label_smoothed_crossentropy`, `tukey_biweight`, `andrews_wave`, `fair`, `cauchy`, `geman_mcclure`, `ctc`, `distillation`, `soft_target_crossentropy`, `feature_distillation`, `attention_transfer`, `relational_distillation`, `categorical_dice`, `categorical_jaccard`, `categorical_tversky`, `categorical_focal_tversky`, `categorical_sensitivity`, `bpr`, `hinge_rank`, `ranknet`, `listwise_softmax`, `soft_ndcg`, `nt_xent`, `barlow_twins`, `vicreg_invariance`, `vicreg_variance`, `vicreg_covariance`, `ordinal_binary`, `ordinal_mse`, `coral`, `earth_mover`, `ordinal_ce`, `cosface`, `arcface`, `sphereface`, `angular_softmax`, `center`, `bce_with_logits`, `class_balanced_bce`, `asymmetric_focal`, `multilabel_soft_margin`, `focal_bce`, `balanced_softmax`, `class_balanced_focal`, `weighted_binary_crossentropy`, `weighted_categorical_crossentropy`, `weighted_sparse_categorical_crossentropy`, `symmetric_crossentropy`, `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`, `bi_tempered`, `keypoint_l1`, `keypoint_l2`, `keypoint_distance_loss`, `wing_loss`, `oks_loss`, `keypoint_huber`, `keypoint_log_cosh`, `keypoint_pseudo_huber`, `keypoint_charbonnier`, `keypoint_geman_mcclure`, `gram_matrix`, `content_loss`, `style_loss`, `style_transfer_loss`, `color_loss` | hard triplet and further specialized losses |
 | Metrics | `true_positives`, `true_negatives`, `false_positives`, and `false_negatives`
 return binary confusion counts using `options.threshold` or `options.class_id`;
 `specificity` returns the true-negative rate. `true_positive_rate`,

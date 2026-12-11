@@ -10447,6 +10447,62 @@ test("keypoint_geman_mcclure is zero for perfect keypoints", function()
     tfa.losses.keypoint_geman_mcclure)
 end)
 
+test("gram_matrix normalizes feature products", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "gram_features",
+    "float32")
+  local output = tfa.losses.gram_matrix(graph, features,
+    { input_shape = { 2, 2 }, name = "gram" })
+  local value = run(graph, {}, output)
+  near(value[1][1], 0.5, 1e-6, "gram diagonal")
+  near(value[1][2], 0, 1e-6, "gram off diagonal")
+  assert_true(tfa.losses.GramMatrix == tfa.losses.gram_matrix)
+end)
+
+test("content_loss is zero for equal features", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "content_features",
+    "float32")
+  local output = tfa.losses.content_loss(graph, features, features,
+    { name = "content" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "content loss")
+  assert_true(tfa.losses.ContentLoss == tfa.losses.content_loss)
+end)
+
+test("style_loss is zero for equal features", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "style_features",
+    "float32")
+  local output = tfa.losses.style_loss(graph, features, features,
+    { input_shape = { 2, 2 }, name = "style" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "style loss")
+  assert_true(tfa.losses.StyleLoss == tfa.losses.style_loss)
+end)
+
+test("style_transfer_loss combines content and style", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "transfer_features",
+    "float32")
+  local output = tfa.losses.style_transfer_loss(graph, features, features,
+    { input_shape = { 2, 2 }, style_weight = 2, name = "transfer" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "style transfer loss")
+  assert_true(tfa.losses.StyleTransferLoss == tfa.losses.style_transfer_loss)
+end)
+
+test("color_loss is zero for equal channel means", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "color_features",
+    "float32")
+  local output = tfa.losses.color_loss(graph, features, features,
+    { name = "color" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "color loss")
+  assert_true(tfa.losses.ColorLoss == tfa.losses.color_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

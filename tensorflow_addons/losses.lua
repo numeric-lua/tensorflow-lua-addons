@@ -3794,4 +3794,90 @@ end
 
 Losses.KeypointGemanMcClure = Losses.keypoint_geman_mcclure
 
+local function style_features(graph, features, shape, name)
+  shape = shape or features.shape
+  if type(shape) ~= "table" or #shape ~= 2 then
+    error(name .. " requires rank-2 features", 3)
+  end
+  return tf.cast(graph, features, features.dtype or "float32", "float32",
+    name .. "/features"), shape
+end
+
+function Losses.gram_matrix(graph, features, options)
+  options = options or {}
+  local name = options.name or "gram_matrix"
+  local values, shape = style_features(graph, features, options.input_shape,
+    name)
+  local gram = tf.matmul(graph, tf.transpose(graph, values, { 1, 0 },
+    name .. "/transposed", "float32"), values, name .. "/gram", "float32")
+  return tf.div(graph, gram, tf.constant(graph, shape[1],
+    name .. "/positions", "float32"), name, "float32")
+end
+
+Losses.GramMatrix = Losses.gram_matrix
+
+function Losses.content_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "content_loss"
+  local target_values = tf.cast(graph, target, target.dtype or "float32",
+    "float32", name .. "/target")
+  local prediction_values = tf.cast(graph, prediction,
+    prediction.dtype or "float32", "float32", name .. "/prediction")
+  local difference = tf.sub(graph, prediction_values, target_values,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.ContentLoss = Losses.content_loss
+
+function Losses.style_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "style_loss"
+  local target_gram = Losses.gram_matrix(graph, target,
+    { input_shape = options.input_shape, name = name .. "/target_gram" })
+  local prediction_gram = Losses.gram_matrix(graph, prediction,
+    { input_shape = options.input_shape, name = name .. "/prediction_gram" })
+  local difference = tf.sub(graph, prediction_gram, target_gram,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.StyleLoss = Losses.style_loss
+
+function Losses.style_transfer_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "style_transfer_loss"
+  local weight = options.style_weight or 1
+  local content = Losses.content_loss(graph, target, prediction,
+    { name = name .. "/content" })
+  local style = Losses.style_loss(graph, target, prediction,
+    { input_shape = options.input_shape, name = name .. "/style" })
+  return tf.add(graph, content, tf.mul(graph, style, tf.constant(graph, weight,
+    name .. "/weight", "float32"), name .. "/weighted_style", "float32"), name,
+    "float32")
+end
+
+Losses.StyleTransferLoss = Losses.style_transfer_loss
+
+function Losses.color_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "color_loss"
+  local target_values = tf.cast(graph, target, target.dtype or "float32",
+    "float32", name .. "/target")
+  local prediction_values = tf.cast(graph, prediction,
+    prediction.dtype or "float32", "float32", name .. "/prediction")
+  local target_mean = tf.reduce_mean(graph, target_values, { 0 },
+    name .. "/target_mean", "float32", false)
+  local prediction_mean = tf.reduce_mean(graph, prediction_values, { 0 },
+    name .. "/prediction_mean", "float32", false)
+  local difference = tf.sub(graph, prediction_mean, target_mean,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.ColorLoss = Losses.color_loss
+
 return Losses

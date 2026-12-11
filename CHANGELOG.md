@@ -177,7 +177,8 @@
 - NME/failure-rate/per-keypoint/OKS/visible-count metrics;
 - keypoint L1/L2/distance/wing/OKS losses;
 - keypoint Huber/log-cosh/pseudo-Huber/Charbonnier/Geman-McClure losses;
-- 685 graph-mode tests.
+- gram/content/style/transfer/color style losses;
+- 690 graph-mode tests.
 
 ## 0.17.0
 
