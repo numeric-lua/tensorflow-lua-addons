@@ -9781,6 +9781,69 @@ test("coverage_error measures distance from nominal", function()
   assert_true(tfa.metrics.CoverageError == tfa.metrics.coverage_error)
 end)
 
+test("quantile_loss is zero for perfect quantiles", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "quantile_labels",
+    "float32")
+  local predictions = tf.constant(graph, { 0, 1, 2 }, "quantile_predictions",
+    "float32")
+  local output = tfa.metrics.quantile_loss(graph, labels, predictions, 0.5,
+    { name = "quantile_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quantile loss")
+  assert_true(tfa.metrics.QuantileLoss == tfa.metrics.quantile_loss)
+end)
+
+test("mean_pinball_loss averages quantiles", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "pinball_labels", "float32")
+  local prediction = tf.constant(graph, { 0, 1, 2 }, "pinball_prediction",
+    "float32")
+  local output = tfa.metrics.mean_pinball_loss(graph, labels,
+    { prediction, prediction }, { 0.1, 0.9 }, { name = "pinball" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "mean pinball")
+  assert_true(tfa.metrics.MeanPinballLoss == tfa.metrics.mean_pinball_loss)
+end)
+
+test("crps doubles mean pinball", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "crps_labels", "float32")
+  local prediction = tf.constant(graph, { 0, 1, 2 }, "crps_prediction",
+    "float32")
+  local output = tfa.metrics.crps(graph, labels, { prediction, prediction },
+    { 0.1, 0.9 }, { name = "crps" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "CRPS")
+  assert_true(tfa.metrics.CRPS == tfa.metrics.crps)
+end)
+
+test("weighted_interval_score matches interval score", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "wis_labels", "float32")
+  local lower = tf.constant(graph, { 0, 1, 2 }, "wis_lower", "float32")
+  local upper = tf.constant(graph, { 0, 1, 2 }, "wis_upper", "float32")
+  local output = tfa.metrics.weighted_interval_score(graph, labels, lower,
+    upper, { alpha = 0.1, name = "wis" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "weighted interval score")
+  assert_true(tfa.metrics.WeightedIntervalScore ==
+    tfa.metrics.weighted_interval_score)
+end)
+
+test("quantile_calibration_error compares coverage", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { 0, 1, 2 }, "qcal_labels", "float32")
+  local prediction = tf.constant(graph, { 0, 1, 2 }, "qcal_prediction",
+    "float32")
+  local output = tfa.metrics.quantile_calibration_error(graph, labels,
+    { prediction, prediction }, { 0.1, 0.9 }, { name = "qcal" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "quantile calibration error")
+  assert_true(tfa.metrics.QuantileCalibrationError ==
+    tfa.metrics.quantile_calibration_error)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -168,7 +168,8 @@
 - multilabel specificity/balanced-accuracy/prevalence/class-accuracy/FPR metrics;
 - multilabel NPV/FDR/FOR/markedness/informedness metrics;
 - prediction-interval coverage/width/penalty/score/error metrics;
-- 640 graph-mode tests.
+- quantile/pinball/CRPS/WIS/quantile-calibration metrics;
+- 645 graph-mode tests.
 
 ## 0.17.0
 

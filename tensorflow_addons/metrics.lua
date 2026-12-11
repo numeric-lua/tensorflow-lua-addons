@@ -4158,4 +4158,111 @@ end
 
 Metrics.CoverageError = Metrics.coverage_error
 
+local function pinball_values(graph, labels, predictions, quantile, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.cast(graph, predictions, predictions.dtype or "float32",
+    "float32", name .. "/predictions")
+  if type(quantile) ~= "number" or quantile < 0 or quantile > 1 then
+    error(name .. " quantile must be in [0, 1]", 3)
+  end
+  local difference = tf.sub(graph, labels, predictions,
+    name .. "/difference", "float32")
+  local positive = tf.mul(graph, tf.constant(graph, quantile,
+    name .. "/quantile", "float32"), difference, name .. "/positive", "float32")
+  local negative = tf.mul(graph, tf.constant(graph, quantile - 1,
+    name .. "/quantile_minus_one", "float32"), difference, name .. "/negative",
+    "float32")
+  return tf.maximum(graph, tf.maximum(graph, positive, negative,
+    name .. "/maximum", "float32"), tf.constant(graph, 0, name .. "/zero",
+    "float32"), name .. "/values", "float32")
+end
+
+function Metrics.quantile_loss(graph, labels, predictions, quantile, options)
+  options = options or {}
+  local name = options.name or "quantile_loss"
+  local values = pinball_values(graph, labels, predictions, quantile, name)
+  return tf.reduce_mean(graph, Ops.flatten(graph, values, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.QuantileLoss = Metrics.quantile_loss
+
+function Metrics.mean_pinball_loss(graph, labels, predictions, quantiles,
+    options)
+  options = options or {}
+  local name = options.name or "mean_pinball_loss"
+  if type(predictions) ~= "table" or type(quantiles) ~= "table" or
+      #predictions ~= #quantiles then
+    error(name .. " requires matching prediction and quantile lists", 3)
+  end
+  local total
+  for index, prediction in ipairs(predictions) do
+    local values = pinball_values(graph, labels, prediction, quantiles[index],
+      name .. "/quantile_" .. index)
+    local mean = tf.reduce_mean(graph, Ops.flatten(graph, values,
+      name .. "/flat_" .. index, "float32"), { 0 }, name .. "/mean_" .. index,
+      "float32", false)
+    total = total == nil and mean or tf.add(graph, total, mean,
+      name .. "/total_" .. index, "float32")
+  end
+  return tf.div(graph, total, tf.constant(graph, #predictions,
+    name .. "/count", "float32"), name, "float32")
+end
+
+Metrics.MeanPinballLoss = Metrics.mean_pinball_loss
+
+function Metrics.crps(graph, labels, predictions, quantiles, options)
+  options = options or {}
+  local name = options.name or "crps"
+  local mean = Metrics.mean_pinball_loss(graph, labels, predictions, quantiles,
+    { name = name .. "/pinball" })
+  return tf.mul(graph, mean, tf.constant(graph, 2, name .. "/two", "float32"),
+    name, "float32")
+end
+
+Metrics.CRPS = Metrics.crps
+
+function Metrics.weighted_interval_score(graph, labels, lower, upper, options)
+  options = options or {}
+  local name = options.name or "weighted_interval_score"
+  return Metrics.interval_score(graph, labels, lower, upper,
+    { alpha = options.alpha, name = name })
+end
+
+Metrics.WeightedIntervalScore = Metrics.weighted_interval_score
+
+function Metrics.quantile_calibration_error(graph, labels, predictions,
+    quantiles, options)
+  options = options or {}
+  local name = options.name or "quantile_calibration_error"
+  if type(predictions) ~= "table" or type(quantiles) ~= "table" or
+      #predictions ~= #quantiles then
+    error(name .. " requires matching prediction and quantile lists", 3)
+  end
+  local total
+  for index, prediction in ipairs(predictions) do
+    local label_values = tf.cast(graph, labels, labels.dtype or "float32",
+      "float32", name .. "/labels_" .. index)
+    local prediction_values = tf.cast(graph, prediction,
+      prediction.dtype or "float32", "float32",
+      name .. "/predictions_" .. index)
+    local below = tf.cast(graph, tf.less_equal(graph, label_values,
+      prediction_values, name .. "/below_" .. index, "float32"), "bool",
+      "float32", name .. "/below_float_" .. index)
+    local coverage = tf.reduce_mean(graph, below, { 0 },
+      name .. "/coverage_" .. index, "float32", false)
+    local error_value = tf.abs(graph, tf.sub(graph, coverage,
+      tf.constant(graph, quantiles[index], name .. "/quantile_" .. index,
+        "float32"), name .. "/difference_" .. index, "float32"),
+      name .. "/error_" .. index, "float32")
+    total = total == nil and error_value or tf.add(graph, total, error_value,
+      name .. "/total_" .. index, "float32")
+  end
+  return tf.div(graph, total, tf.constant(graph, #predictions,
+    name .. "/count", "float32"), name, "float32")
+end
+
+Metrics.QuantileCalibrationError = Metrics.quantile_calibration_error
+
 return Metrics
