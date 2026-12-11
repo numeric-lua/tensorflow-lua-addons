@@ -172,7 +172,8 @@
 - demographic/equal-opportunity/equalized-odds/predictive-parity/disparate-impact metrics;
 - accuracy/FPR/FNR/treatment-equality/NPV group-difference metrics;
 - balanced-softmax/class-balanced-focal/weighted cross-entropy losses;
-- 660 graph-mode tests.
+- symmetric/generalized/Taylor/normalized/bi-tempered cross-entropy losses;
+- 665 graph-mode tests.
 
 ## 0.17.0
 

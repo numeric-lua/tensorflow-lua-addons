@@ -3461,4 +3461,115 @@ end
 Losses.WeightedSparseCategoricalCrossentropy =
   Losses.weighted_sparse_categorical_crossentropy
 
+local function probability_ce(graph, labels, predictions, name)
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  predictions = tf.clip_by_value(graph, predictions, 1e-7, 1,
+    name .. "/clipped", "float32")
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, labels,
+    tf.log(graph, predictions, name .. "/log", "float32"),
+    name .. "/products", "float32"), { 1 }, name .. "/sum", "float32", false),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/values", "float32")
+  return values, labels, predictions
+end
+
+function Losses.symmetric_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "symmetric_crossentropy"
+  local beta = options.beta or 1
+  local values, target, output = probability_ce(graph, labels, predictions,
+    name)
+  target = tf.clip_by_value(graph, target, 1e-7, 1, name .. "/target_clipped",
+    "float32")
+  local reverse = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, output,
+    tf.log(graph, target, name .. "/reverse_log", "float32"),
+    name .. "/reverse_products", "float32"), { 1 },
+    name .. "/reverse_sum", "float32", false), tf.constant(graph, -1,
+    name .. "/reverse_minus_one", "float32"), name .. "/reverse", "float32")
+  local combined = tf.add(graph, values, tf.mul(graph, tf.constant(graph, beta,
+    name .. "/beta", "float32"), reverse, name .. "/reverse_weighted",
+    "float32"), name .. "/combined", "float32")
+  return reduce_elementwise(graph, combined, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.SymmetricCrossentropy = Losses.symmetric_crossentropy
+
+function Losses.generalized_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "generalized_crossentropy"
+  local q = options.q or 0.7
+  local values = probability_ce(graph, labels, predictions, name)
+  local exponential = tf.exp(graph, tf.mul(graph, values,
+    tf.constant(graph, -1, name .. "/negative_one", "float32"),
+    name .. "/negative", "float32"), name .. "/exponential", "float32")
+  local powered = tf.pow(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), exponential, name .. "/base", "float32"),
+    tf.constant(graph, q, name .. "/q", "float32"), name .. "/powered",
+    "float32")
+  local loss_values = tf.div(graph, powered, tf.constant(graph, q,
+    name .. "/q_divisor", "float32"), name .. "/losses", "float32")
+  return reduce_elementwise(graph, loss_values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.GeneralizedCrossentropy = Losses.generalized_crossentropy
+
+function Losses.taylor_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "taylor_crossentropy"
+  local values = probability_ce(graph, labels, predictions, name)
+  local squared = tf.square(graph, values, name .. "/squared", "float32")
+  local cubed = tf.mul(graph, squared, values, name .. "/cubed", "float32")
+  local loss_values = tf.add(graph, tf.sub(graph, values, tf.div(graph, squared,
+    tf.constant(graph, 2, name .. "/two", "float32"), name .. "/quadratic",
+    "float32"), name .. "/linear", "float32"), tf.div(graph, cubed,
+    tf.constant(graph, 3, name .. "/three", "float32"), name .. "/cubic",
+    "float32"), name .. "/losses", "float32")
+  return reduce_elementwise(graph, loss_values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.TaylorCrossentropy = Losses.taylor_crossentropy
+
+function Losses.normalized_crossentropy(graph, labels, predictions, options)
+  options = options or {}
+  local name = options.name or "normalized_crossentropy"
+  local values = probability_ce(graph, labels, predictions, name)
+  local denominator = tf.add(graph, values, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/denominator", "float32")
+  local loss_values = tf.div(graph, values, denominator, name .. "/losses",
+    "float32")
+  return reduce_elementwise(graph, loss_values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.NormalizedCrossentropy = Losses.normalized_crossentropy
+
+function Losses.bi_tempered(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "bi_tempered"
+  local t1 = options.t1 or 1
+  if type(t1) ~= "number" or t1 <= 0 then
+    error(name .. " t1 must be positive", 3)
+  end
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  logits = tf.cast(graph, logits, logits.dtype or "float32", "float32",
+    name .. "/logits")
+  local scaled = tf.div(graph, logits, tf.constant(graph, t1,
+    name .. "/t1", "float32"), name .. "/scaled", "float32")
+  local log_probabilities = tf.nn.log_softmax(graph, scaled,
+    name .. "/log_probabilities", "float32")
+  local values = tf.mul(graph, tf.reduce_sum(graph, tf.mul(graph, labels,
+    log_probabilities, name .. "/products", "float32"), { 1 },
+    name .. "/sum", "float32", false), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/values", "float32")
+  return reduce_elementwise(graph, values, options, name, "float32",
+    "sum_over_batch_size")
+end
+
+Losses.BiTempered = Losses.bi_tempered
+
 return Losses

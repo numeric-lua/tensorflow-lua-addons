@@ -10068,6 +10068,75 @@ test("weighted_sparse_categorical_crossentropy weights ids", function()
     tfa.losses.weighted_sparse_categorical_crossentropy)
 end)
 
+test("symmetric_crossentropy is small for correct labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "sce_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "sce_predictions", "float32")
+  local output = tfa.losses.symmetric_crossentropy(graph, labels, predictions,
+    { name = "sce" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "symmetric crossentropy")
+  assert_true(tfa.losses.SymmetricCrossentropy ==
+    tfa.losses.symmetric_crossentropy)
+end)
+
+test("generalized_crossentropy is zero for correct labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "gce_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "gce_predictions", "float32")
+  local output = tfa.losses.generalized_crossentropy(graph, labels, predictions,
+    { name = "gce" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "generalized crossentropy")
+  assert_true(tfa.losses.GeneralizedCrossentropy ==
+    tfa.losses.generalized_crossentropy)
+end)
+
+test("taylor_crossentropy is zero for correct labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "taylor_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "taylor_predictions", "float32")
+  local output = tfa.losses.taylor_crossentropy(graph, labels, predictions,
+    { name = "taylor" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Taylor crossentropy")
+  assert_true(tfa.losses.TaylorCrossentropy ==
+    tfa.losses.taylor_crossentropy)
+end)
+
+test("normalized_crossentropy is zero for correct labels", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "nce_labels",
+    "float32")
+  local predictions = tf.constant(graph, { { 1, 0 }, { 0, 1 } },
+    "nce_predictions", "float32")
+  local output = tfa.losses.normalized_crossentropy(graph, labels, predictions,
+    { name = "nce" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normalized crossentropy")
+  assert_true(tfa.losses.NormalizedCrossentropy ==
+    tfa.losses.normalized_crossentropy)
+end)
+
+test("bi_tempered is small for confident logits", function()
+  local graph = tf.Graph.new()
+  local labels = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "bi_labels",
+    "float32")
+  local logits = tf.constant(graph, { { 10, 0 }, { 0, 10 } }, "bi_logits",
+    "float32")
+  local output = tfa.losses.bi_tempered(graph, labels, logits,
+    { name = "bi_tempered" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "bi-tempered")
+  assert_true(tfa.losses.BiTempered == tfa.losses.bi_tempered)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
