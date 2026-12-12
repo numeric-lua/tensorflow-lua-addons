@@ -651,7 +651,9 @@ RaLSGAN, and BEGAN objectives; `feature_matching_loss`, `dragan_loss`,
 `non_saturating_generator_loss` add stabilization objectives; `cycle_consistency_loss`,
 `identity_loss`, `perceptual_loss`, `feature_consistency_loss`, and `cycle_gan_loss`
 cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
-`scale_invariant_loss` cover depth regression. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`scale_invariant_loss` cover depth regression. `abs_relative_error`,
+`squared_relative_error`, `depth_rmse`, `depth_log_rmse`, and `depth_accuracy`
+cover depth metrics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -670,7 +672,9 @@ RaLSGAN, and BEGAN objectives; `feature_matching_loss`, `dragan_loss`,
 `non_saturating_generator_loss` add stabilization objectives; `cycle_consistency_loss`,
 `identity_loss`, `perceptual_loss`, `feature_consistency_loss`, and `cycle_gan_loss`
 cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
-`scale_invariant_loss` cover depth regression. `ordinal_binary`, `ordinal_mse`,
+`scale_invariant_loss` cover depth regression. `abs_relative_error`,
+`squared_relative_error`, `depth_rmse`, `depth_log_rmse`, and `depth_accuracy`
+cover depth metrics. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -693,7 +697,9 @@ RaLSGAN, and BEGAN objectives; `feature_matching_loss`, `dragan_loss`,
 `non_saturating_generator_loss` add stabilization objectives; `cycle_consistency_loss`,
 `identity_loss`, `perceptual_loss`, `feature_consistency_loss`, and `cycle_gan_loss`
 cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
-`scale_invariant_loss` cover depth regression.
+`scale_invariant_loss` cover depth regression. `abs_relative_error`,
+`squared_relative_error`, `depth_rmse`, `depth_log_rmse`, and `depth_accuracy`
+cover depth metrics.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

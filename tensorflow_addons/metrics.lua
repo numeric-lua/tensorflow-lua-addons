@@ -4644,4 +4644,98 @@ end
 
 Metrics.VisibleKeypointCount = Metrics.visible_keypoint_count
 
+local function depth_metric_values(graph, target, prediction, name)
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, target,
+    target.dtype or "float32", "float32", name .. "/target_int"),
+    name .. "/target", "float32"), "float32", "float32", name .. "/target_flat")
+  local predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    prediction, prediction.dtype or "float32", "float32",
+    name .. "/prediction_int"), name .. "/prediction", "float32"), "float32",
+    "float32", name .. "/prediction_flat")
+  local safe_targets = tf.maximum(graph, targets, tf.constant(graph, 1e-7,
+    name .. "/target_epsilon", "float32"), name .. "/target_safe", "float32")
+  local difference = tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+  return targets, predictions, safe_targets, difference
+end
+
+function Metrics.abs_relative_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "abs_relative_error"
+  local _, _, safe_targets, difference = depth_metric_values(graph, target,
+    prediction, name)
+  local relative = tf.div(graph, tf.abs(graph, difference,
+    name .. "/absolute", "float32"), safe_targets, name .. "/relative",
+    "float32")
+  return tf.reduce_mean(graph, relative, { 0 }, name, "float32", false)
+end
+
+Metrics.AbsRelativeError = Metrics.abs_relative_error
+
+function Metrics.squared_relative_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "squared_relative_error"
+  local _, _, safe_targets, difference = depth_metric_values(graph, target,
+    prediction, name)
+  local relative = tf.div(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), safe_targets, name .. "/relative",
+    "float32")
+  return tf.reduce_mean(graph, relative, { 0 }, name, "float32", false)
+end
+
+Metrics.SquaredRelativeError = Metrics.squared_relative_error
+
+function Metrics.depth_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "depth_rmse"
+  local _, _, _, difference = depth_metric_values(graph, target, prediction,
+    name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.DepthRMSE = Metrics.depth_rmse
+
+function Metrics.depth_log_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "depth_log_rmse"
+  local targets, predictions = depth_metric_values(graph, target, prediction,
+    name)
+  local target_log = tf.log(graph, tf.maximum(graph, targets,
+    tf.constant(graph, 1e-7, name .. "/log_target_epsilon", "float32"),
+    name .. "/log_target_safe", "float32"), name .. "/target_log", "float32")
+  local prediction_log = tf.log(graph, tf.maximum(graph, predictions,
+    tf.constant(graph, 1e-7, name .. "/log_prediction_epsilon", "float32"),
+    name .. "/log_prediction_safe", "float32"), name .. "/prediction_log",
+    "float32")
+  local difference = tf.sub(graph, prediction_log, target_log,
+    name .. "/log_difference", "float32")
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.DepthLogRMSE = Metrics.depth_log_rmse
+
+function Metrics.depth_accuracy(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "depth_accuracy"
+  local threshold = options.threshold or 1.25
+  local targets, predictions = depth_metric_values(graph, target, prediction,
+    name)
+  local forward = tf.div(graph, predictions, targets, name .. "/forward",
+    "float32")
+  local backward = tf.div(graph, targets, predictions, name .. "/backward",
+    "float32")
+  local ratio = tf.maximum(graph, forward, backward, name .. "/ratio",
+    "float32")
+  local correct = tf.cast(graph, tf.less_equal(graph, ratio,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.DepthAccuracy = Metrics.depth_accuracy
+
 return Metrics

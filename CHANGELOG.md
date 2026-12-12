@@ -9,10 +9,11 @@
 - feature-matching/DRAGAN/WGAN/non-saturating losses;
 - cycle-consistency/identity/perceptual/feature-consistency/CycleGAN losses;
 - depth L1/L2/BerHu/SILog/scale-invariant losses;
+- absolute/squared-relative/RMSE/log-RMSE/depth-accuracy metrics;
 
 ### Tests
 
-- 715 graph-mode tests.
+- 720 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

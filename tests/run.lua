@@ -10781,6 +10781,62 @@ test("scale_invariant_loss is zero for equal depths", function()
     tfa.losses.scale_invariant_loss)
 end)
 
+test("abs_relative_error is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "abs_rel_depth",
+    "float32")
+  local output = tfa.metrics.abs_relative_error(graph, depth, depth,
+    { name = "abs_relative" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "absolute relative error")
+  assert_true(tfa.metrics.AbsRelativeError == tfa.metrics.abs_relative_error)
+end)
+
+test("squared_relative_error is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "sq_rel_depth",
+    "float32")
+  local output = tfa.metrics.squared_relative_error(graph, depth, depth,
+    { name = "squared_relative" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "squared relative error")
+  assert_true(tfa.metrics.SquaredRelativeError ==
+    tfa.metrics.squared_relative_error)
+end)
+
+test("depth_rmse is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "rmse_depth",
+    "float32")
+  local output = tfa.metrics.depth_rmse(graph, depth, depth,
+    { name = "depth_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "depth RMSE")
+  assert_true(tfa.metrics.DepthRMSE == tfa.metrics.depth_rmse)
+end)
+
+test("depth_log_rmse is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "log_rmse_depth",
+    "float32")
+  local output = tfa.metrics.depth_log_rmse(graph, depth, depth,
+    { name = "depth_log_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "depth log RMSE")
+  assert_true(tfa.metrics.DepthLogRMSE == tfa.metrics.depth_log_rmse)
+end)
+
+test("depth_accuracy is one for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "accuracy_depth",
+    "float32")
+  local output = tfa.metrics.depth_accuracy(graph, depth, depth,
+    { threshold = 1.25, name = "depth_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "depth accuracy")
+  assert_true(tfa.metrics.DepthAccuracy == tfa.metrics.depth_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
