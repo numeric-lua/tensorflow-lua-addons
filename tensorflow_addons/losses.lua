@@ -4272,4 +4272,105 @@ end
 
 Losses.CycleGANLoss = Losses.cycle_gan_loss
 
+local function depth_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  return target, prediction, tf.sub(graph, prediction, target,
+    name .. "/difference", "float32")
+end
+
+function Losses.depth_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "depth_l1"
+  local _, _, difference = depth_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, absolute, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.DepthL1 = Losses.depth_l1
+
+function Losses.depth_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "depth_l2"
+  local _, _, difference = depth_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, squared, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.DepthL2 = Losses.depth_l2
+
+function Losses.berhu(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "berhu"
+  local threshold = options.threshold or 0.2
+  local _, _, difference = depth_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local quadratic = tf.div(graph, tf.add(graph, tf.square(graph, absolute,
+    name .. "/squared", "float32"), tf.constant(graph, threshold * threshold,
+    name .. "/threshold_squared", "float32"), name .. "/quadratic_sum",
+    "float32"), tf.constant(graph, 2 * threshold, name .. "/twice_threshold",
+    "float32"), name .. "/quadratic", "float32")
+  local values = tf.where(graph, tf.less_equal(graph, absolute,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), absolute, quadratic, name .. "/values",
+    "float32")
+  return tf.reduce_mean(graph, Ops.flatten(graph, values, name .. "/flat",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.BerHu = Losses.berhu
+
+local function log_depth_difference(graph, target, prediction, name)
+  local target_values, prediction_values = depth_values(graph, target,
+    prediction, name)
+  local target_log = tf.log(graph, tf.maximum(graph, target_values,
+    tf.constant(graph, 1e-7, name .. "/target_epsilon", "float32"),
+    name .. "/target_safe", "float32"), name .. "/target_log", "float32")
+  local prediction_log = tf.log(graph, tf.maximum(graph, prediction_values,
+    tf.constant(graph, 1e-7, name .. "/prediction_epsilon", "float32"),
+    name .. "/prediction_safe", "float32"), name .. "/prediction_log",
+    "float32")
+  return tf.sub(graph, prediction_log, target_log, name .. "/log_difference",
+    "float32")
+end
+
+function Losses.silog(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "silog"
+  local lambda = options.lambda or 0.5
+  local difference = log_depth_difference(graph, target, prediction, name)
+  local flat = Ops.flatten(graph, difference, name .. "/flat", "float32")
+  local squared_mean = tf.reduce_mean(graph, tf.square(graph, flat,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_mean", "float32",
+    false)
+  local mean = tf.reduce_mean(graph, flat, { 0 }, name .. "/mean", "float32",
+    false)
+  local penalty = tf.mul(graph, tf.square(graph, mean, name .. "/mean_squared",
+    "float32"), tf.constant(graph, lambda, name .. "/lambda", "float32"),
+    name .. "/penalty", "float32")
+  return tf.sub(graph, squared_mean, penalty, name, "float32")
+end
+
+Losses.SILog = Losses.silog
+
+function Losses.scale_invariant_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "scale_invariant_loss"
+  local difference = log_depth_difference(graph, target, prediction, name)
+  local flat = Ops.flatten(graph, difference, name .. "/flat", "float32")
+  local squared_mean = tf.reduce_mean(graph, tf.square(graph, flat,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_mean", "float32",
+    false)
+  local mean = tf.reduce_mean(graph, flat, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.sub(graph, squared_mean, tf.square(graph, mean,
+    name .. "/mean_squared", "float32"), name, "float32")
+end
+
+Losses.ScaleInvariantLoss = Losses.scale_invariant_loss
+
 return Losses

@@ -10729,6 +10729,58 @@ test("cycle_gan_loss combines cycle and identity terms", function()
   assert_true(tfa.losses.CycleGANLoss == tfa.losses.cycle_gan_loss)
 end)
 
+test("depth_l1 is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "depth_l1_input",
+    "float32")
+  local output = tfa.losses.depth_l1(graph, depth, depth, { name = "depth_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "depth L1")
+  assert_true(tfa.losses.DepthL1 == tfa.losses.depth_l1)
+end)
+
+test("depth_l2 is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "depth_l2_input",
+    "float32")
+  local output = tfa.losses.depth_l2(graph, depth, depth, { name = "depth_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "depth L2")
+  assert_true(tfa.losses.DepthL2 == tfa.losses.depth_l2)
+end)
+
+test("berhu is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "berhu_input",
+    "float32")
+  local output = tfa.losses.berhu(graph, depth, depth, { name = "berhu" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "BerHu")
+  assert_true(tfa.losses.BerHu == tfa.losses.berhu)
+end)
+
+test("silog is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "silog_input",
+    "float32")
+  local output = tfa.losses.silog(graph, depth, depth, { name = "silog" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "SILog")
+  assert_true(tfa.losses.SILog == tfa.losses.silog)
+end)
+
+test("scale_invariant_loss is zero for equal depths", function()
+  local graph = tf.Graph.new()
+  local depth = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "scale_invariant_input", "float32")
+  local output = tfa.losses.scale_invariant_loss(graph, depth, depth,
+    { name = "scale_invariant" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "scale-invariant loss")
+  assert_true(tfa.losses.ScaleInvariantLoss ==
+    tfa.losses.scale_invariant_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
