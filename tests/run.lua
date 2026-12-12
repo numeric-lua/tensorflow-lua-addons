@@ -10556,6 +10556,65 @@ test("hinge_loss penalizes incorrect margins", function()
   assert_true(tfa.losses.HingeGANLoss == tfa.losses.hinge_gan_loss)
 end)
 
+test("least_squares_generator_loss penalizes low fake scores", function()
+  local graph = tf.Graph.new()
+  local fake = tf.constant(graph, { -1, -1 }, "lsg_fake", "float32")
+  local output = tfa.losses.least_squares_generator_loss(graph, fake,
+    { name = "lsg" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "LSGAN generator")
+  assert_true(tfa.losses.LeastSquaresGeneratorLoss ==
+    tfa.losses.least_squares_generator_loss)
+end)
+
+test("least_squares_discriminator_loss separates real and fake", function()
+  local graph = tf.Graph.new()
+  local real = tf.constant(graph, { 1, 1 }, "lsd_real", "float32")
+  local fake = tf.constant(graph, { -1, -1 }, "lsd_fake", "float32")
+  local output = tfa.losses.least_squares_discriminator_loss(graph, real,
+    fake, { name = "lsd" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "LSGAN discriminator")
+  assert_true(tfa.losses.LeastSquaresDiscriminatorLoss ==
+    tfa.losses.least_squares_discriminator_loss)
+end)
+
+test("relativistic_generator_loss uses relative scores", function()
+  local graph = tf.Graph.new()
+  local real = tf.constant(graph, { 1, 1 }, "rg_real", "float32")
+  local fake = tf.constant(graph, { -1, -1 }, "rg_fake", "float32")
+  local output = tfa.losses.relativistic_generator_loss(graph, real, fake,
+    { name = "rg" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "RaLSGAN generator")
+  assert_true(tfa.losses.RelativisticGeneratorLoss ==
+    tfa.losses.relativistic_generator_loss)
+end)
+
+test("relativistic_discriminator_loss uses relative scores", function()
+  local graph = tf.Graph.new()
+  local real = tf.constant(graph, { 1, 1 }, "rd_real", "float32")
+  local fake = tf.constant(graph, { -1, -1 }, "rd_fake", "float32")
+  local output = tfa.losses.relativistic_discriminator_loss(graph, real, fake,
+    { name = "rd" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "RaLSGAN discriminator")
+  assert_true(tfa.losses.RelativisticDiscriminatorLoss ==
+    tfa.losses.relativistic_discriminator_loss)
+end)
+
+test("boundary_equilibrium_loss measures score gap", function()
+  local graph = tf.Graph.new()
+  local real = tf.constant(graph, { 1, 1 }, "be_real", "float32")
+  local fake = tf.constant(graph, { -1, -1 }, "be_fake", "float32")
+  local output = tfa.losses.boundary_equilibrium_loss(graph, real, fake,
+    { name = "be" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "BEGAN loss")
+  assert_true(tfa.losses.BoundaryEquilibriumLoss ==
+    tfa.losses.boundary_equilibrium_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

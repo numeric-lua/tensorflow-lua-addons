@@ -5,10 +5,11 @@
 ### Added
 
 - adversarial/generator/discriminator/Wasserstein/hinge-GAN losses;
+- least-squares/relativistic/BEGAN losses;
 
 ### Tests
 
-- 695 graph-mode tests.
+- 700 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

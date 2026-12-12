@@ -3982,4 +3982,122 @@ end
 
 Losses.HingeGANLoss = Losses.hinge_gan_loss
 
+function Losses.least_squares_generator_loss(graph, fake_logits, options)
+  options = options or {}
+  local name = options.name or "least_squares_generator_loss"
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local difference = tf.sub(graph, fake, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/difference", "float32")
+  local losses = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.mul(graph, tf.reduce_mean(graph, losses, { 0 },
+    name .. "/mean", "float32", false), tf.constant(graph, 0.5,
+    name .. "/half", "float32"), name, "float32")
+end
+
+Losses.LeastSquaresGeneratorLoss = Losses.least_squares_generator_loss
+
+function Losses.least_squares_discriminator_loss(graph, real_logits,
+    fake_logits, options)
+  options = options or {}
+  local name = options.name or "least_squares_discriminator_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_difference = tf.sub(graph, real, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/real_difference", "float32")
+  local real_loss = tf.square(graph, real_difference,
+    name .. "/real_squared", "float32")
+  local fake_loss = tf.square(graph, fake, name .. "/fake_squared", "float32")
+  local combined = tf.add(graph, tf.reduce_mean(graph, real_loss, { 0 },
+    name .. "/real_mean", "float32", false), tf.reduce_mean(graph, fake_loss,
+    { 0 }, name .. "/fake_mean", "float32", false), name .. "/combined",
+    "float32")
+  return tf.mul(graph, combined, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.LeastSquaresDiscriminatorLoss =
+  Losses.least_squares_discriminator_loss
+
+local function relativistic_terms(graph, real, fake, name)
+  local real_mean = tf.reduce_mean(graph, real, { 0 }, name .. "/real_mean",
+    "float32", false)
+  local fake_mean = tf.reduce_mean(graph, fake, { 0 }, name .. "/fake_mean",
+    "float32", false)
+  return real_mean, fake_mean
+end
+
+function Losses.relativistic_generator_loss(graph, real_logits, fake_logits,
+    options)
+  options = options or {}
+  local name = options.name or "relativistic_generator_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_mean, fake_mean = relativistic_terms(graph, real, fake, name)
+  local real_difference = tf.sub(graph, tf.sub(graph, real, fake_mean,
+    name .. "/real_fake_mean", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one_real", "float32"), name .. "/real_difference",
+    "float32")
+  local fake_difference = tf.sub(graph, tf.add(graph, fake, real_mean,
+    name .. "/fake_real_mean", "float32"), tf.constant(graph, 1,
+    name .. "/one_fake", "float32"), name .. "/fake_difference", "float32")
+  local combined = tf.add(graph, tf.reduce_mean(graph, tf.square(graph,
+    real_difference, name .. "/real_squared", "float32"), { 0 },
+    name .. "/real_loss", "float32", false), tf.reduce_mean(graph, tf.square(
+    graph, fake_difference, name .. "/fake_squared", "float32"), { 0 },
+    name .. "/fake_loss", "float32", false), name .. "/combined", "float32")
+  return tf.mul(graph, combined, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.RelativisticGeneratorLoss = Losses.relativistic_generator_loss
+
+function Losses.relativistic_discriminator_loss(graph, real_logits,
+    fake_logits, options)
+  options = options or {}
+  local name = options.name or "relativistic_discriminator_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_mean, fake_mean = relativistic_terms(graph, real, fake, name)
+  local real_difference = tf.sub(graph, tf.sub(graph, real, fake_mean,
+    name .. "/real_fake_mean", "float32"), tf.constant(graph, 1,
+    name .. "/one_real", "float32"), name .. "/real_difference", "float32")
+  local fake_difference = tf.sub(graph, tf.add(graph, fake, real_mean,
+    name .. "/fake_real_mean", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one_fake", "float32"), name .. "/fake_difference",
+    "float32")
+  local combined = tf.add(graph, tf.reduce_mean(graph, tf.square(graph,
+    real_difference, name .. "/real_squared", "float32"), { 0 },
+    name .. "/real_loss", "float32", false), tf.reduce_mean(graph, tf.square(
+    graph, fake_difference, name .. "/fake_squared", "float32"), { 0 },
+    name .. "/fake_loss", "float32", false), name .. "/combined", "float32")
+  return tf.mul(graph, combined, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.RelativisticDiscriminatorLoss =
+  Losses.relativistic_discriminator_loss
+
+function Losses.boundary_equilibrium_loss(graph, real_logits, fake_logits,
+    options)
+  options = options or {}
+  local name = options.name or "boundary_equilibrium_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local difference = tf.sub(graph, real, fake, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.BoundaryEquilibriumLoss = Losses.boundary_equilibrium_loss
+
 return Losses
