@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- adversarial/generator/discriminator/Wasserstein/hinge-GAN losses;
+
+### Tests
+
+- 695 graph-mode tests.
+
 ## [0.22.0] — 2026-12-11
 
 ### Added

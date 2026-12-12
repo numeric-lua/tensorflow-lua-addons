@@ -3880,4 +3880,106 @@ end
 
 Losses.ColorLoss = Losses.color_loss
 
+local function softplus(graph, values, name)
+  local absolute = tf.abs(graph, values, name .. "/absolute", "float32")
+  local negative = tf.mul(graph, absolute, tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/negative", "float32")
+  local exponential = tf.exp(graph, negative, name .. "/exponential",
+    "float32")
+  local logarithm = tf.log(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), exponential, name .. "/log_argument",
+    "float32"), name .. "/log", "float32")
+  return tf.add(graph, logarithm, tf.maximum(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/positive", "float32"),
+    name .. "/softplus", "float32")
+end
+
+function Losses.adversarial_loss(graph, labels, logits, options)
+  options = options or {}
+  local name = options.name or "adversarial_loss"
+  labels = tf.cast(graph, labels, labels.dtype or "float32", "float32",
+    name .. "/labels")
+  logits = tf.cast(graph, logits, logits.dtype or "float32", "float32",
+    name .. "/logits")
+  local losses = stable_bce(graph, logits, labels, name)
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.AdversarialLoss = Losses.adversarial_loss
+
+function Losses.generator_loss(graph, fake_logits, options)
+  options = options or {}
+  local name = options.name or "generator_loss"
+  local values = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local negative = tf.mul(graph, values, tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/negative", "float32")
+  local losses = softplus(graph, negative, name .. "/softplus")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.GeneratorLoss = Losses.generator_loss
+
+function Losses.discriminator_loss(graph, real_logits, fake_logits, options)
+  options = options or {}
+  local name = options.name or "discriminator_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_loss = softplus(graph, tf.mul(graph, real, tf.constant(graph, -1,
+    name .. "/minus_one_real", "float32"), name .. "/negative_real",
+    "float32"), name .. "/real_softplus")
+  local fake_loss = softplus(graph, fake, name .. "/fake_softplus")
+  local combined = tf.add(graph, tf.reduce_mean(graph, real_loss, { 0 },
+    name .. "/real_mean", "float32", false), tf.reduce_mean(graph, fake_loss,
+    { 0 }, name .. "/fake_mean", "float32", false), name .. "/combined",
+    "float32")
+  return tf.mul(graph, combined, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.DiscriminatorLoss = Losses.discriminator_loss
+
+function Losses.wasserstein_loss(graph, real_logits, fake_logits, options)
+  options = options or {}
+  local name = options.name or "wasserstein_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_mean = tf.reduce_mean(graph, real, { 0 }, name .. "/real_mean",
+    "float32", false)
+  local fake_mean = tf.reduce_mean(graph, fake, { 0 }, name .. "/fake_mean",
+    "float32", false)
+  return tf.sub(graph, fake_mean, real_mean, name, "float32")
+end
+
+Losses.WassersteinLoss = Losses.wasserstein_loss
+
+function Losses.hinge_gan_loss(graph, real_logits, fake_logits, options)
+  options = options or {}
+  local name = options.name or "hinge_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_loss = tf.maximum(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_real", "float32"), real, name .. "/real_difference",
+    "float32"), tf.constant(graph, 0, name .. "/zero_real", "float32"),
+    name .. "/real_hinge", "float32")
+  local fake_loss = tf.maximum(graph, tf.add(graph, tf.constant(graph, 1,
+    name .. "/one_fake", "float32"), fake, name .. "/fake_sum", "float32"),
+    tf.constant(graph, 0, name .. "/zero_fake", "float32"),
+    name .. "/fake_hinge", "float32")
+  local combined = tf.add(graph, tf.reduce_mean(graph, real_loss, { 0 },
+    name .. "/real_mean", "float32", false), tf.reduce_mean(graph, fake_loss,
+    { 0 }, name .. "/fake_mean", "float32", false), name .. "/combined",
+    "float32")
+  return tf.mul(graph, combined, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.HingeGANLoss = Losses.hinge_gan_loss
+
 return Losses
