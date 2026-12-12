@@ -4738,4 +4738,100 @@ end
 
 Metrics.DepthAccuracy = Metrics.depth_accuracy
 
+local function flow_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+local function flow_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, prediction, target,
+    name .. "/difference", "float32")
+  local endpoint = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/difference_squared", "float32"), { 1 },
+    name .. "/difference_sum", "float32", false), name .. "/endpoint",
+    "float32")
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    prediction, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, target, prediction,
+    name .. "/dot_product", "float32"), { 1 }, name .. "/dot", "float32",
+    false)
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosine = tf.div(graph, dot, denominator, name .. "/cosine", "float32")
+  cosine = tf.maximum(graph, tf.minimum(graph, cosine, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_max", "float32")
+  return endpoint, target_norm, prediction_norm, cosine
+end
+
+function Metrics.endpoint_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "endpoint_error"
+  local endpoint = flow_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, endpoint, { 0 }, name, "float32", false)
+end
+
+Metrics.EndpointError = Metrics.endpoint_error
+
+function Metrics.angular_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "angular_error"
+  local _, _, _, cosine = flow_values(graph, target, prediction, name)
+  local angle = flow_acos(graph, cosine, name .. "/angle")
+  return tf.reduce_mean(graph, angle, { 0 }, name, "float32", false)
+end
+
+Metrics.AngularError = Metrics.angular_error
+
+function Metrics.flow_magnitude_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "flow_magnitude_error"
+  local _, target_norm, prediction_norm = flow_values(graph, target,
+    prediction, name)
+  local difference = tf.abs(graph, tf.sub(graph, prediction_norm, target_norm,
+    name .. "/magnitude_difference", "float32"), name .. "/absolute",
+    "float32")
+  return tf.reduce_mean(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.FlowMagnitudeError = Metrics.flow_magnitude_error
+
+function Metrics.flow_outlier_rate(graph, target, prediction, threshold, options)
+  options = options or {}
+  local name = options.name or "flow_outlier_rate"
+  local endpoint = flow_values(graph, target, prediction, name)
+  local outlier = tf.cast(graph, tf.greater(graph, endpoint,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/outside", "float32"), "bool", "float32", name .. "/outlier")
+  return tf.reduce_mean(graph, outlier, { 0 }, name, "float32", false)
+end
+
+Metrics.FlowOutlierRate = Metrics.flow_outlier_rate
+
+function Metrics.flow_accuracy(graph, target, prediction, threshold, options)
+  options = options or {}
+  local name = options.name or "flow_accuracy"
+  local endpoint = flow_values(graph, target, prediction, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, endpoint,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.FlowAccuracy = Metrics.flow_accuracy
+
 return Metrics

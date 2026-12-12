@@ -10837,6 +10837,62 @@ test("depth_accuracy is one for equal depths", function()
   assert_true(tfa.metrics.DepthAccuracy == tfa.metrics.depth_accuracy)
 end)
 
+test("endpoint_error is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "endpoint_flow",
+    "float32")
+  local output = tfa.metrics.endpoint_error(graph, flow, flow,
+    { name = "endpoint" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "endpoint error")
+  assert_true(tfa.metrics.EndpointError == tfa.metrics.endpoint_error)
+end)
+
+test("angular_error is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "angular_flow",
+    "float32")
+  local output = tfa.metrics.angular_error(graph, flow, flow,
+    { name = "angular" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "angular error")
+  assert_true(tfa.metrics.AngularError == tfa.metrics.angular_error)
+end)
+
+test("flow_magnitude_error is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "magnitude_flow",
+    "float32")
+  local output = tfa.metrics.flow_magnitude_error(graph, flow, flow,
+    { name = "magnitude" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "flow magnitude error")
+  assert_true(tfa.metrics.FlowMagnitudeError ==
+    tfa.metrics.flow_magnitude_error)
+end)
+
+test("flow_outlier_rate is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "outlier_flow",
+    "float32")
+  local output = tfa.metrics.flow_outlier_rate(graph, flow, flow, 0.1,
+    { name = "outlier" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "flow outlier rate")
+  assert_true(tfa.metrics.FlowOutlierRate == tfa.metrics.flow_outlier_rate)
+end)
+
+test("flow_accuracy is one for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "flow_accuracy_input",
+    "float32")
+  local output = tfa.metrics.flow_accuracy(graph, flow, flow, 0.1,
+    { name = "flow_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "flow accuracy")
+  assert_true(tfa.metrics.FlowAccuracy == tfa.metrics.flow_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -653,7 +653,9 @@ RaLSGAN, and BEGAN objectives; `feature_matching_loss`, `dragan_loss`,
 cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
 `scale_invariant_loss` cover depth regression. `abs_relative_error`,
 `squared_relative_error`, `depth_rmse`, `depth_log_rmse`, and `depth_accuracy`
-cover depth metrics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+cover depth metrics; `endpoint_error`, `angular_error`,
+`flow_magnitude_error`, `flow_outlier_rate`, and `flow_accuracy` cover optical
+flow. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -674,7 +676,9 @@ RaLSGAN, and BEGAN objectives; `feature_matching_loss`, `dragan_loss`,
 cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
 `scale_invariant_loss` cover depth regression. `abs_relative_error`,
 `squared_relative_error`, `depth_rmse`, `depth_log_rmse`, and `depth_accuracy`
-cover depth metrics. `ordinal_binary`, `ordinal_mse`,
+cover depth metrics; `endpoint_error`, `angular_error`,
+`flow_magnitude_error`, `flow_outlier_rate`, and `flow_accuracy` cover optical
+flow. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -699,7 +703,9 @@ RaLSGAN, and BEGAN objectives; `feature_matching_loss`, `dragan_loss`,
 cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
 `scale_invariant_loss` cover depth regression. `abs_relative_error`,
 `squared_relative_error`, `depth_rmse`, `depth_log_rmse`, and `depth_accuracy`
-cover depth metrics.
+cover depth metrics; `endpoint_error`, `angular_error`,
+`flow_magnitude_error`, `flow_outlier_rate`, and `flow_accuracy` cover optical
+flow.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

@@ -10,10 +10,11 @@
 - cycle-consistency/identity/perceptual/feature-consistency/CycleGAN losses;
 - depth L1/L2/BerHu/SILog/scale-invariant losses;
 - absolute/squared-relative/RMSE/log-RMSE/depth-accuracy metrics;
+- endpoint/angular/magnitude/outlier/accuracy optical-flow metrics;
 
 ### Tests
 
-- 720 graph-mode tests.
+- 725 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
