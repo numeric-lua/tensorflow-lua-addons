@@ -1,3 +1,37 @@
+# tensorflow-lua-addons 0.22.0
+
+- sequence and categorical losses/metrics: Jaccard, focal Tversky,
+  sensitivity/specificity, balanced BCE, categorical dice/Jaccard/Tversky,
+  macro/weighted precision/recall, micro-F1, multilabel precision/recall/F1,
+  and multilabel NPV/FDR/FOR/markedness/informedness;
+- CTC loss with greedy and beam-search decoding, edit-distance and error-rate
+  metrics, and normalized/thresholded sequence metrics;
+- cross-entropy variants: label-smoothed, balanced-softmax, class-balanced
+  focal, weighted, symmetric, generalized, Taylor, normalized, and bi-tempered,
+  plus perplexity and bits-per-token;
+- robust losses: Tukey, Andrews, Fair, Cauchy, Geman-McClure, Huber, log-cosh,
+  pseudo-Huber, and Charbonnier;
+- ranking and retrieval: BPR, hinge-rank, RankNet, listwise-softmax, soft-NDCG,
+  NT-Xent, Barlow Twins, and VICReg;
+- face and embedding losses: CosFace, ArcFace, SphereFace, angular-softmax,
+  and center loss;
+- keypoint support: distance/accuracy/PCK/visibility metrics, NME, failure rate,
+  OKS, and L1/L2/distance/wing/OKS losses;
+- clustering, calibration, and fairness metrics: Rand, pairwise-F1,
+  adjusted-Rand, homogeneity, completeness, V-measure, Fowlkes-Mallows,
+  Calinski-Harabasz, Davies-Bouldin, silhouette, prediction-interval coverage,
+  quantile/pinball/CRPS/WIS, and demographic/equal-opportunity/equalized-odds/
+  predictive-parity/disparate-impact group differences;
+- forecasting metrics: forecast bias, Theil U, Durbin-Watson, lag
+  autocorrelation, and tracking signal;
+- image and geometry helpers: zoom, fit, square-pad, explicit crop,
+  constant/reflect/symmetric padding, size/aspect-ratio padding, and
+  affine/perspective transforms;
+- learning-rate schedules and callbacks: exponential, cosine, polynomial,
+  inverse-time, piecewise, plateau, warmup, and CSV TensorBoard logging;
+- style and distillation losses, plus ordinal binary/MSE/CORAL/earth-mover/CE;
+- 690 graph-mode tests.
+
 # tensorflow-lua-addons 0.21.0
 
 - image color-space conversions (RGB/HSL/Lab/XYZ/Luv) and quality metrics

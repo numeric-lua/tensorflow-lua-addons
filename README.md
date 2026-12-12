@@ -7,7 +7,7 @@ image/text helpers for
 [`tensorflow-lua`](https://github.com/numeric-lua/tensorflow-lua), modeled
 after TensorFlow Addons.
 
-This is a 0.21.0 parity subset, not yet a complete TensorFlow Addons port.
+This is a 0.22.0 parity subset, not yet a complete TensorFlow Addons port.
 See the parity table below for what exists today.
 
 ## Install

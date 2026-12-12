@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.22.0] — 2026-12-11
+
+### Added
+
+- Jaccard, focal Tversky, sensitivity/specificity, and balanced BCE losses;
+- token/sequence/masked/balanced/top-k token accuracy metrics;
+- cross-entropy/perplexity/bits-per-token and label-smoothed losses;
+- zoom, fit, square-pad, and explicit crop helpers;
+- Tukey, Andrews, Fair, Cauchy, and Geman-McClure robust losses;
+- CTC loss/greedy decoding plus edit-distance/error-rate metrics;
+- CTC beam search/decode dispatcher and normalized/thresholded sequence metrics;
+- box IoU/accuracy/center/corner/DIoU metrics;
+- constant/reflect/symmetric padding plus size/aspect-ratio padding;
+- exponential/cosine/polynomial/inverse-time/piecewise learning-rate schedules;
+- learning-rate, plateau, warmup, cosine, and CSV TensorBoard callbacks;
+- forecast bias/Theil U/Durbin-Watson/lag autocorrelation/tracking-signal metrics;
+- distillation, soft-target, feature, attention, and relational losses;
+- categorical dice/Jaccard/Tversky/focal-Tversky/sensitivity losses;
+- categorical dice/Jaccard/Tversky/sensitivity/specificity metrics;
+- affine/perspective transforms with translation/rotation/affine matrices;
+- BPR, hinge-rank, RankNet, listwise-softmax, and soft-NDCG losses;
+- NT-Xent, Barlow Twins, and VICReg self-supervised losses;
+- ordinal binary/MSE/CORAL/earth-mover/CE losses;
+- Rand/pairwise-F1/adjusted-Rand/homogeneity/completeness clustering metrics;
+- V-measure/Fowlkes-Mallows/Calinski-Harabasz/Davies-Bouldin/silhouette metrics;
+- CosFace/ArcFace/SphereFace/angular-softmax/center losses;
+- macro/weighted precision/recall and micro-F1 metrics;
+- multilabel micro/weighted precision/recall/F1 metrics;
+- stable BCE, class-balanced BCE, asymmetric focal, soft-margin, focal-BCE losses;
+- multilabel specificity/balanced-accuracy/prevalence/class-accuracy/FPR metrics;
+- multilabel NPV/FDR/FOR/markedness/informedness metrics;
+- prediction-interval coverage/width/penalty/score/error metrics;
+- quantile/pinball/CRPS/WIS/quantile-calibration metrics;
+- demographic/equal-opportunity/equalized-odds/predictive-parity/disparate-impact metrics;
+- accuracy/FPR/FNR/treatment-equality/NPV group-difference metrics;
+- balanced-softmax/class-balanced-focal/weighted cross-entropy losses;
+- symmetric/generalized/Taylor/normalized/bi-tempered cross-entropy losses;
+- keypoint distance/accuracy/PCK/visibility/recall metrics;
+- NME/failure-rate/per-keypoint/OKS/visible-count metrics;
+- keypoint L1/L2/distance/wing/OKS losses;
+- keypoint Huber/log-cosh/pseudo-Huber/Charbonnier/Geman-McClure losses;
+- gram/content/style/transfer/color style losses;
+
+### Tests
+
+- 690 graph-mode tests.
+
 ## [0.21.0] — 2026-12-07
 
 ### Added
@@ -140,45 +187,7 @@
 - Brier/NLL and expected/maximum calibration error metrics with curves;
 - IoU, Alpha-IoU, DIoU, CIoU, and EIoU bounding-box losses;
 - pixel/mean accuracy, mean dice, frequency-weighted IoU, and specificity metrics;
-- Jaccard, focal Tversky, sensitivity/specificity, and balanced BCE losses;
-- token/sequence/masked/balanced/top-k token accuracy metrics;
-- cross-entropy/perplexity/bits-per-token and label-smoothed losses;
-- zoom, fit, square-pad, and explicit crop helpers;
-- Tukey, Andrews, Fair, Cauchy, and Geman-McClure robust losses;
-- CTC loss/greedy decoding plus edit-distance/error-rate metrics;
-- CTC beam search/decode dispatcher and normalized/thresholded sequence metrics;
-- box IoU/accuracy/center/corner/DIoU metrics;
-- constant/reflect/symmetric padding plus size/aspect-ratio padding;
-- exponential/cosine/polynomial/inverse-time/piecewise learning-rate schedules;
-- learning-rate, plateau, warmup, cosine, and CSV TensorBoard callbacks;
-- forecast bias/Theil U/Durbin-Watson/lag autocorrelation/tracking-signal metrics;
-- distillation, soft-target, feature, attention, and relational losses;
-- categorical dice/Jaccard/Tversky/focal-Tversky/sensitivity losses;
-- categorical dice/Jaccard/Tversky/sensitivity/specificity metrics;
-- affine/perspective transforms with translation/rotation/affine matrices;
-- BPR, hinge-rank, RankNet, listwise-softmax, and soft-NDCG losses;
-- NT-Xent, Barlow Twins, and VICReg self-supervised losses;
-- ordinal binary/MSE/CORAL/earth-mover/CE losses;
-- Rand/pairwise-F1/adjusted-Rand/homogeneity/completeness clustering metrics;
-- V-measure/Fowlkes-Mallows/Calinski-Harabasz/Davies-Bouldin/silhouette metrics;
-- CosFace/ArcFace/SphereFace/angular-softmax/center losses;
-- macro/weighted precision/recall and micro-F1 metrics;
-- multilabel micro/weighted precision/recall/F1 metrics;
-- stable BCE, class-balanced BCE, asymmetric focal, soft-margin, focal-BCE losses;
-- multilabel specificity/balanced-accuracy/prevalence/class-accuracy/FPR metrics;
-- multilabel NPV/FDR/FOR/markedness/informedness metrics;
-- prediction-interval coverage/width/penalty/score/error metrics;
-- quantile/pinball/CRPS/WIS/quantile-calibration metrics;
-- demographic/equal-opportunity/equalized-odds/predictive-parity/disparate-impact metrics;
-- accuracy/FPR/FNR/treatment-equality/NPV group-difference metrics;
-- balanced-softmax/class-balanced-focal/weighted cross-entropy losses;
-- symmetric/generalized/Taylor/normalized/bi-tempered cross-entropy losses;
-- keypoint distance/accuracy/PCK/visibility/recall metrics;
-- NME/failure-rate/per-keypoint/OKS/visible-count metrics;
-- keypoint L1/L2/distance/wing/OKS losses;
-- keypoint Huber/log-cosh/pseudo-Huber/Charbonnier/Geman-McClure losses;
-- gram/content/style/transfer/color style losses;
-- 690 graph-mode tests.
+- 500 graph-mode tests.
 
 ## 0.17.0
 
