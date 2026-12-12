@@ -4190,4 +4190,86 @@ end
 
 Losses.NonSaturatingGeneratorLoss = Losses.non_saturating_generator_loss
 
+local function image_difference(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  return tf.sub(graph, prediction, target, name .. "/difference", "float32")
+end
+
+function Losses.cycle_consistency_loss(graph, original, reconstructed, options)
+  options = options or {}
+  local name = options.name or "cycle_consistency_loss"
+  local difference = image_difference(graph, original, reconstructed, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1, 2 }, name, "float32", false)
+end
+
+Losses.CycleConsistencyLoss = Losses.cycle_consistency_loss
+
+function Losses.identity_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "identity_loss"
+  local difference = image_difference(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1, 2 }, name, "float32", false)
+end
+
+Losses.IdentityLoss = Losses.identity_loss
+
+function Losses.perceptual_loss(graph, target_features, prediction_features,
+    options)
+  options = options or {}
+  local name = options.name or "perceptual_loss"
+  local target = tf.cast(graph, target_features,
+    target_features.dtype or "float32", "float32", name .. "/target_features")
+  local prediction = tf.cast(graph, prediction_features,
+    prediction_features.dtype or "float32", "float32",
+    name .. "/prediction_features")
+  local difference = tf.sub(graph, prediction, target,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.PerceptualLoss = Losses.perceptual_loss
+
+function Losses.feature_consistency_loss(graph, target_features,
+    prediction_features, options)
+  options = options or {}
+  local name = options.name or "feature_consistency_loss"
+  local target = tf.cast(graph, target_features,
+    target_features.dtype or "float32", "float32", name .. "/target_features")
+  local prediction = tf.cast(graph, prediction_features,
+    prediction_features.dtype or "float32", "float32",
+    name .. "/prediction_features")
+  local difference = tf.sub(graph, prediction, target,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.abs(graph, difference,
+    name .. "/absolute", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.FeatureConsistencyLoss = Losses.feature_consistency_loss
+
+function Losses.cycle_gan_loss(graph, original, reconstructed, target,
+    identity_prediction, options)
+  options = options or {}
+  local name = options.name or "cycle_gan_loss"
+  local cycle_weight = options.cycle_weight or 10
+  local identity_weight = options.identity_weight or 5
+  local cycle = Losses.cycle_consistency_loss(graph, original, reconstructed,
+    { name = name .. "/cycle" })
+  local identity = Losses.identity_loss(graph, target, identity_prediction,
+    { name = name .. "/identity" })
+  local weighted_cycle = tf.mul(graph, cycle, tf.constant(graph, cycle_weight,
+    name .. "/cycle_weight", "float32"), name .. "/weighted_cycle", "float32")
+  local weighted_identity = tf.mul(graph, identity, tf.constant(graph,
+    identity_weight, name .. "/identity_weight", "float32"),
+    name .. "/weighted_identity", "float32")
+  return tf.add(graph, weighted_cycle, weighted_identity, name, "float32")
+end
+
+Losses.CycleGANLoss = Losses.cycle_gan_loss
+
 return Losses

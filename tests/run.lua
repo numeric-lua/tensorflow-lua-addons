@@ -10672,6 +10672,63 @@ test("non_saturating_generator_loss is small for confident fakes", function()
     tfa.losses.non_saturating_generator_loss)
 end)
 
+test("cycle_consistency_loss is zero for reconstructions", function()
+  local graph = tf.Graph.new()
+  local image = tf.constant(graph, { { { 1, 2 }, { 3, 4 } } }, "cycle_image",
+    "float32")
+  local output = tfa.losses.cycle_consistency_loss(graph, image, image,
+    { name = "cycle" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "cycle consistency")
+  assert_true(tfa.losses.CycleConsistencyLoss ==
+    tfa.losses.cycle_consistency_loss)
+end)
+
+test("identity_loss is zero for identical images", function()
+  local graph = tf.Graph.new()
+  local image = tf.constant(graph, { { { 1, 2 }, { 3, 4 } } }, "identity_image",
+    "float32")
+  local output = tfa.losses.identity_loss(graph, image, image,
+    { name = "identity" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "identity loss")
+  assert_true(tfa.losses.IdentityLoss == tfa.losses.identity_loss)
+end)
+
+test("perceptual_loss is zero for equal features", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "perceptual_features", "float32")
+  local output = tfa.losses.perceptual_loss(graph, features, features,
+    { name = "perceptual" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "perceptual loss")
+  assert_true(tfa.losses.PerceptualLoss == tfa.losses.perceptual_loss)
+end)
+
+test("feature_consistency_loss is zero for equal features", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 2 }, { 3, 4 } },
+    "consistency_features", "float32")
+  local output = tfa.losses.feature_consistency_loss(graph, features, features,
+    { name = "feature_consistency" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "feature consistency")
+  assert_true(tfa.losses.FeatureConsistencyLoss ==
+    tfa.losses.feature_consistency_loss)
+end)
+
+test("cycle_gan_loss combines cycle and identity terms", function()
+  local graph = tf.Graph.new()
+  local image = tf.constant(graph, { { { 1, 2 }, { 3, 4 } } }, "cyclegan_image",
+    "float32")
+  local output = tfa.losses.cycle_gan_loss(graph, image, image, image, image,
+    { cycle_weight = 10, identity_weight = 5, name = "cyclegan" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "CycleGAN")
+  assert_true(tfa.losses.CycleGANLoss == tfa.losses.cycle_gan_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
