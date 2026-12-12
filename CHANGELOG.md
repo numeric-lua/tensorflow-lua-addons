@@ -6,10 +6,11 @@
 
 - adversarial/generator/discriminator/Wasserstein/hinge-GAN losses;
 - least-squares/relativistic/BEGAN losses;
+- feature-matching/DRAGAN/WGAN/non-saturating losses;
 
 ### Tests
 
-- 700 graph-mode tests.
+- 705 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -4100,4 +4100,94 @@ end
 
 Losses.BoundaryEquilibriumLoss = Losses.boundary_equilibrium_loss
 
+function Losses.feature_matching_loss(graph, real_features, fake_features,
+    options)
+  options = options or {}
+  local name = options.name or "feature_matching_loss"
+  local real = tf.cast(graph, real_features, real_features.dtype or "float32",
+    "float32", name .. "/real_features")
+  local fake = tf.cast(graph, fake_features, fake_features.dtype or "float32",
+    "float32", name .. "/fake_features")
+  local real_mean = tf.reduce_mean(graph, real, { 0 }, name .. "/real_mean",
+    "float32", false)
+  local fake_mean = tf.reduce_mean(graph, fake, { 0 }, name .. "/fake_mean",
+    "float32", false)
+  local difference = tf.sub(graph, fake_mean, real_mean, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.FeatureMatchingLoss = Losses.feature_matching_loss
+
+function Losses.dragan_loss(graph, real_logits, fake_logits, options)
+  options = options or {}
+  local name = options.name or "dragan_loss"
+  local consistency = options.consistency or 0
+  local adversarial = Losses.adversarial_loss(graph, tf.constant(graph, 1,
+    name .. "/real_label", "float32"), real_logits,
+    { name = name .. "/real_adversarial" })
+  local fake_labels = tf.constant(graph, 0, name .. "/fake_label", "float32")
+  local fake_adversarial = Losses.adversarial_loss(graph, fake_labels,
+    fake_logits, { name = name .. "/fake_adversarial" })
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local difference = tf.sub(graph, real, fake, name .. "/difference",
+    "float32")
+  local consistency_loss = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/consistency", "float32",
+    false)
+  return tf.add(graph, tf.add(graph, adversarial, fake_adversarial,
+    name .. "/adversarial_total", "float32"), tf.mul(graph, consistency_loss,
+    tf.constant(graph, consistency, name .. "/consistency_weight", "float32"),
+    name .. "/weighted_consistency", "float32"), name, "float32")
+end
+
+Losses.DRAGANLoss = Losses.dragan_loss
+
+function Losses.wasserstein_generator_loss(graph, fake_logits, options)
+  options = options or {}
+  local name = options.name or "wasserstein_generator_loss"
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local mean = tf.reduce_mean(graph, fake, { 0 }, name .. "/mean", "float32",
+    false)
+  return tf.mul(graph, mean, tf.constant(graph, -1, name .. "/minus_one",
+    "float32"), name, "float32")
+end
+
+Losses.WassersteinGeneratorLoss = Losses.wasserstein_generator_loss
+
+function Losses.wasserstein_discriminator_loss(graph, real_logits, fake_logits,
+    options)
+  options = options or {}
+  local name = options.name or "wasserstein_discriminator_loss"
+  local real = tf.cast(graph, real_logits, real_logits.dtype or "float32",
+    "float32", name .. "/real_logits")
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local real_mean = tf.reduce_mean(graph, real, { 0 }, name .. "/real_mean",
+    "float32", false)
+  local fake_mean = tf.reduce_mean(graph, fake, { 0 }, name .. "/fake_mean",
+    "float32", false)
+  return tf.sub(graph, real_mean, fake_mean, name, "float32")
+end
+
+Losses.WassersteinDiscriminatorLoss =
+  Losses.wasserstein_discriminator_loss
+
+function Losses.non_saturating_generator_loss(graph, fake_logits, options)
+  options = options or {}
+  local name = options.name or "non_saturating_generator_loss"
+  local fake = tf.cast(graph, fake_logits, fake_logits.dtype or "float32",
+    "float32", name .. "/fake_logits")
+  local labels = tf.constant(graph, 1, name .. "/label", "float32")
+  local losses = stable_bce(graph, fake, labels, name)
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.NonSaturatingGeneratorLoss = Losses.non_saturating_generator_loss
+
 return Losses

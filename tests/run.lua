@@ -10615,6 +10615,63 @@ test("boundary_equilibrium_loss measures score gap", function()
     tfa.losses.boundary_equilibrium_loss)
 end)
 
+test("feature_matching_loss is zero for equal features", function()
+  local graph = tf.Graph.new()
+  local features = tf.constant(graph, { { 1, 1 }, { 2, 2 } }, "fm_features",
+    "float32")
+  local output = tfa.losses.feature_matching_loss(graph, features, features,
+    { name = "feature_matching" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "feature matching")
+  assert_true(tfa.losses.FeatureMatchingLoss ==
+    tfa.losses.feature_matching_loss)
+end)
+
+test("dragan_loss is small for separated logits", function()
+  local graph = tf.Graph.new()
+  local real = tf.constant(graph, { 10, 10 }, "dragan_real", "float32")
+  local fake = tf.constant(graph, { -10, -10 }, "dragan_fake", "float32")
+  local output = tfa.losses.dragan_loss(graph, real, fake,
+    { name = "dragan" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "DRAGAN loss")
+  assert_true(tfa.losses.DRAGANLoss == tfa.losses.dragan_loss)
+end)
+
+test("wasserstein_generator_loss rewards high fake scores", function()
+  local graph = tf.Graph.new()
+  local fake = tf.constant(graph, { -1, -1 }, "wgen_fake", "float32")
+  local output = tfa.losses.wasserstein_generator_loss(graph, fake,
+    { name = "wgan_generator" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "WGAN generator")
+  assert_true(tfa.losses.WassersteinGeneratorLoss ==
+    tfa.losses.wasserstein_generator_loss)
+end)
+
+test("wasserstein_discriminator_loss measures critic gap", function()
+  local graph = tf.Graph.new()
+  local real = tf.constant(graph, { 1, 1 }, "wdis_real", "float32")
+  local fake = tf.constant(graph, { -1, -1 }, "wdis_fake", "float32")
+  local output = tfa.losses.wasserstein_discriminator_loss(graph, real, fake,
+    { name = "wgan_discriminator" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "WGAN discriminator")
+  assert_true(tfa.losses.WassersteinDiscriminatorLoss ==
+    tfa.losses.wasserstein_discriminator_loss)
+end)
+
+test("non_saturating_generator_loss is small for confident fakes", function()
+  local graph = tf.Graph.new()
+  local fake = tf.constant(graph, { 10, 10 }, "nonsat_fake", "float32")
+  local output = tfa.losses.non_saturating_generator_loss(graph, fake,
+    { name = "non_saturating" })
+  local value = run(graph, {}, output)
+  assert_true(value < 1e-4, "non-saturating generator")
+  assert_true(tfa.losses.NonSaturatingGeneratorLoss ==
+    tfa.losses.non_saturating_generator_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
