@@ -662,7 +662,9 @@ flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
 `nearest_neighbor_accuracy`, `pointcloud_rmse`, `pointcloud_mae`, and
 `pointcloud_outlier_rate` cover point-cloud metrics. `translation_error`,
 `rotation_error`, `pose_error`, `scale_error`, and `registration_accuracy`
-cover point-cloud registration. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+cover point-cloud registration; `translation_loss`, `rotation_loss`,
+`scale_loss`, `pose_loss`, and `registration_loss` provide registration
+objectives. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -692,7 +694,9 @@ flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
 `nearest_neighbor_accuracy`, `pointcloud_rmse`, `pointcloud_mae`, and
 `pointcloud_outlier_rate` cover point-cloud metrics. `translation_error`,
 `rotation_error`, `pose_error`, `scale_error`, and `registration_accuracy`
-cover point-cloud registration. `ordinal_binary`, `ordinal_mse`,
+cover point-cloud registration; `translation_loss`, `rotation_loss`,
+`scale_loss`, `pose_loss`, and `registration_loss` provide registration
+objectives. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -726,7 +730,9 @@ flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
 `nearest_neighbor_accuracy`, `pointcloud_rmse`, `pointcloud_mae`, and
 `pointcloud_outlier_rate` cover point-cloud metrics. `translation_error`,
 `rotation_error`, `pose_error`, `scale_error`, and `registration_accuracy`
-cover point-cloud registration.
+cover point-cloud registration; `translation_loss`, `rotation_loss`,
+`scale_loss`, `pose_loss`, and `registration_loss` provide registration
+objectives.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

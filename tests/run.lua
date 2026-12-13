@@ -11117,6 +11117,64 @@ test("registration_accuracy is one for equal poses", function()
     tfa.metrics.registration_accuracy)
 end)
 
+test("translation_loss is zero for equal translations", function()
+  local graph = tf.Graph.new()
+  local translation = tf.constant(graph, { 0, 0, 0 }, "tl_target", "float32")
+  local output = tfa.losses.translation_loss(graph, translation, translation,
+    { name = "translation_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "translation loss")
+  assert_true(tfa.losses.TranslationLoss == tfa.losses.translation_loss)
+end)
+
+test("rotation_loss is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "rl_target", "float32")
+  local output = tfa.losses.rotation_loss(graph, rotation, rotation,
+    { name = "rotation_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "rotation loss")
+  assert_true(tfa.losses.RotationLoss == tfa.losses.rotation_loss)
+end)
+
+test("scale_loss is zero for equal scales", function()
+  local graph = tf.Graph.new()
+  local scale = tf.constant(graph, { 1, 1, 1 }, "sl_target", "float32")
+  local output = tfa.losses.scale_loss(graph, scale, scale,
+    { name = "scale_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "scale loss")
+  assert_true(tfa.losses.ScaleLoss == tfa.losses.scale_loss)
+end)
+
+test("pose_loss combines translation and rotation", function()
+  local graph = tf.Graph.new()
+  local translation = tf.constant(graph, { 0, 0, 0 }, "pl_translation",
+    "float32")
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "pl_rotation", "float32")
+  local output = tfa.losses.pose_loss(graph, translation, translation,
+    rotation, rotation, { name = "pose_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "pose loss")
+  assert_true(tfa.losses.PoseLoss == tfa.losses.pose_loss)
+end)
+
+test("registration_loss combines pose and scale", function()
+  local graph = tf.Graph.new()
+  local translation = tf.constant(graph, { 0, 0, 0 }, "reg_translation",
+    "float32")
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "reg_rotation", "float32")
+  local scale = tf.constant(graph, { 1, 1, 1 }, "reg_scale", "float32")
+  local output = tfa.losses.registration_loss(graph, translation, translation,
+    rotation, rotation, scale, scale, { name = "registration_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "registration loss")
+  assert_true(tfa.losses.RegistrationLoss == tfa.losses.registration_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

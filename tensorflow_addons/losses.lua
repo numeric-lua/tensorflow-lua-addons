@@ -4555,4 +4555,83 @@ end
 
 Losses.PointCloudL2 = Losses.pointcloud_l2
 
+function Losses.translation_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "translation_loss"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.TranslationLoss = Losses.translation_loss
+
+function Losses.rotation_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_loss"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.RotationLoss = Losses.rotation_loss
+
+function Losses.scale_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "scale_loss"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.ScaleLoss = Losses.scale_loss
+
+function Losses.pose_loss(graph, target_translation, predicted_translation,
+    target_rotation, predicted_rotation, options)
+  options = options or {}
+  local name = options.name or "pose_loss"
+  local rotation_weight = options.rotation_weight or 1
+  local translation = Losses.translation_loss(graph, target_translation,
+    predicted_translation, { name = name .. "/translation" })
+  local rotation = Losses.rotation_loss(graph, target_rotation,
+    predicted_rotation, { name = name .. "/rotation" })
+  return tf.add(graph, translation, tf.mul(graph, rotation, tf.constant(graph,
+    rotation_weight, name .. "/rotation_weight", "float32"),
+    name .. "/weighted_rotation", "float32"), name, "float32")
+end
+
+Losses.PoseLoss = Losses.pose_loss
+
+function Losses.registration_loss(graph, target_translation,
+    predicted_translation, target_rotation, predicted_rotation, target_scale,
+    predicted_scale, options)
+  options = options or {}
+  local name = options.name or "registration_loss"
+  local scale_weight = options.scale_weight or 1
+  local pose = Losses.pose_loss(graph, target_translation,
+    predicted_translation, target_rotation, predicted_rotation,
+    { rotation_weight = options.rotation_weight, name = name .. "/pose" })
+  local scale = Losses.scale_loss(graph, target_scale, predicted_scale,
+    { name = name .. "/scale" })
+  return tf.add(graph, pose, tf.mul(graph, scale, tf.constant(graph,
+    scale_weight, name .. "/scale_weight", "float32"),
+    name .. "/weighted_scale", "float32"), name, "float32")
+end
+
+Losses.RegistrationLoss = Losses.registration_loss
+
 return Losses

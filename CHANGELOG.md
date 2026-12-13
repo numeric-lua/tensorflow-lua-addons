@@ -15,10 +15,11 @@
 - Chamfer/nearest-neighbor/earth-mover/point-cloud L1/L2 losses;
 - Chamfer/nearest-neighbor-accuracy/RMSE/MAE/outlier point-cloud metrics;
 - translation/rotation/pose/scale/registration-accuracy metrics;
+- translation/rotation/scale/pose/registration losses;
 
 ### Tests
 
-- 745 graph-mode tests.
+- 750 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
