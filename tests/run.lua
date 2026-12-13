@@ -11289,6 +11289,67 @@ test("normal_consistency_loss is zero for equal normals", function()
     tfa.losses.normal_consistency_loss)
 end)
 
+test("mesh_edge_length averages triangle edges", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "edge_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "edge_faces", "int32")
+  local output = tfa.metrics.mesh_edge_length(graph, vertices, faces,
+    { name = "mesh_edge_length" })
+  local value = run(graph, {}, output)
+  near(value, 1.138071, 1e-5, "mesh edge length")
+  assert_true(tfa.metrics.MeshEdgeLength == tfa.metrics.mesh_edge_length)
+end)
+
+test("mesh_face_area computes triangle area", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "area_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "area_faces", "int32")
+  local output = tfa.metrics.mesh_face_area(graph, vertices, faces,
+    { name = "mesh_face_area" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-5, "mesh face area")
+  assert_true(tfa.metrics.MeshFaceArea == tfa.metrics.mesh_face_area)
+end)
+
+test("mesh_face_perimeter computes triangle perimeter", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "perimeter_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "perimeter_faces", "int32")
+  local output = tfa.metrics.mesh_face_perimeter(graph, vertices, faces,
+    { name = "mesh_face_perimeter" })
+  local value = run(graph, {}, output)
+  near(value, 2 + math.sqrt(2), 1e-5, "mesh face perimeter")
+  assert_true(tfa.metrics.MeshFacePerimeter == tfa.metrics.mesh_face_perimeter)
+end)
+
+test("mesh_triangle_aspect_ratio computes edge ratio", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "aspect_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "aspect_faces", "int32")
+  local output = tfa.metrics.mesh_triangle_aspect_ratio(graph, vertices, faces,
+    { name = "mesh_aspect" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-5, "mesh aspect ratio")
+  assert_true(tfa.metrics.MeshTriangleAspectRatio ==
+    tfa.metrics.mesh_triangle_aspect_ratio)
+end)
+
+test("mesh_surface_area sums face areas", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "surface_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "surface_faces", "int32")
+  local output = tfa.metrics.mesh_surface_area(graph, vertices, faces,
+    { name = "mesh_surface_area" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-5, "mesh surface area")
+  assert_true(tfa.metrics.MeshSurfaceArea == tfa.metrics.mesh_surface_area)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -18,10 +18,11 @@
 - translation/rotation/scale/pose/registration losses;
 - normal angular/accuracy/RMSE/MAE/outlier metrics;
 - normal cosine/L1/L2/angular/consistency losses;
+- mesh edge/face-area/perimeter/aspect-ratio/surface-area metrics;
 
 ### Tests
 
-- 760 graph-mode tests.
+- 765 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
