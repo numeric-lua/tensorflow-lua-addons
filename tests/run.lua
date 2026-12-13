@@ -11232,6 +11232,63 @@ test("normal_outlier_rate is zero for equal normals", function()
     tfa.metrics.normal_outlier_rate)
 end)
 
+test("normal_cosine_loss is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "cosine_normals", "float32")
+  local output = tfa.losses.normal_cosine_loss(graph, normals, normals,
+    { name = "normal_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal cosine loss")
+  assert_true(tfa.losses.NormalCosineLoss == tfa.losses.normal_cosine_loss)
+end)
+
+test("normal_l1 is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "normal_l1_normals", "float32")
+  local output = tfa.losses.normal_l1(graph, normals, normals,
+    { name = "normal_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal L1")
+  assert_true(tfa.losses.NormalL1 == tfa.losses.normal_l1)
+end)
+
+test("normal_l2 is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "normal_l2_normals", "float32")
+  local output = tfa.losses.normal_l2(graph, normals, normals,
+    { name = "normal_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal L2")
+  assert_true(tfa.losses.NormalL2 == tfa.losses.normal_l2)
+end)
+
+test("normal_angular_loss is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "normal_angular_normals", "float32")
+  local output = tfa.losses.normal_angular_loss(graph, normals, normals,
+    { name = "normal_angular_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal angular loss")
+  assert_true(tfa.losses.NormalAngularLoss ==
+    tfa.losses.normal_angular_loss)
+end)
+
+test("normal_consistency_loss is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "normal_consistency_normals", "float32")
+  local output = tfa.losses.normal_consistency_loss(graph, normals, normals,
+    { name = "normal_consistency" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal consistency loss")
+  assert_true(tfa.losses.NormalConsistencyLoss ==
+    tfa.losses.normal_consistency_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

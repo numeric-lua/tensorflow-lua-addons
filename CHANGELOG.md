@@ -17,10 +17,11 @@
 - translation/rotation/pose/scale/registration-accuracy metrics;
 - translation/rotation/scale/pose/registration losses;
 - normal angular/accuracy/RMSE/MAE/outlier metrics;
+- normal cosine/L1/L2/angular/consistency losses;
 
 ### Tests
 
-- 755 graph-mode tests.
+- 760 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

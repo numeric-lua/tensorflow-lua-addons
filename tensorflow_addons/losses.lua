@@ -4634,4 +4634,92 @@ end
 
 Losses.RegistrationLoss = Losses.registration_loss
 
+local function normal_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+local function normal_loss_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    prediction, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, target, prediction,
+    name .. "/dot_product", "float32"), { 1 }, name .. "/dot", "float32",
+    false)
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosines = tf.div(graph, dot, denominator, name .. "/cosine", "float32")
+  cosines = tf.maximum(graph, tf.minimum(graph, cosines, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_max", "float32")
+  return cosines, tf.sub(graph, prediction, target, name .. "/difference",
+    "float32")
+end
+
+function Losses.normal_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_cosine_loss"
+  local cosines = normal_loss_values(graph, target, prediction, name)
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss",
+    "float32"), cosines, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.NormalCosineLoss = Losses.normal_cosine_loss
+
+function Losses.normal_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_l1"
+  local _, difference = normal_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Losses.NormalL1 = Losses.normal_l1
+
+function Losses.normal_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_l2"
+  local _, difference = normal_loss_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0, 1 }, name, "float32", false)
+end
+
+Losses.NormalL2 = Losses.normal_l2
+
+function Losses.normal_angular_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_angular_loss"
+  local cosines = normal_loss_values(graph, target, prediction, name)
+  local angle = normal_acos(graph, cosines, name .. "/angle")
+  return tf.reduce_mean(graph, angle, { 0 }, name, "float32", false)
+end
+
+Losses.NormalAngularLoss = Losses.normal_angular_loss
+
+function Losses.normal_consistency_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_consistency_loss"
+  local cosines = normal_loss_values(graph, target, prediction, name)
+  local losses = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_consistency", "float32"), tf.abs(graph, cosines,
+    name .. "/absolute_cosine", "float32"), name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.NormalConsistencyLoss = Losses.normal_consistency_loss
+
 return Losses
