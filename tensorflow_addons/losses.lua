@@ -4467,4 +4467,92 @@ end
 
 Losses.FlowMagnitudeLoss = Losses.flow_magnitude_loss
 
+local function pointcloud_distances(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local target_expanded = tf.expand_dims(graph, target, 1,
+    name .. "/target_expanded", "float32")
+  local prediction_expanded = tf.expand_dims(graph, prediction, 0,
+    name .. "/prediction_expanded", "float32")
+  local difference = tf.sub(graph, prediction_expanded, target_expanded,
+    name .. "/difference", "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 2 },
+    name .. "/squared_sum", "float32", false), name .. "/distances",
+    "float32")
+  local target_min = tf.reduce_min(graph, distances, { 1 },
+    name .. "/target_min", "float32", false)
+  local prediction_min = tf.reduce_min(graph, distances, { 0 },
+    name .. "/prediction_min", "float32", false)
+  return target, prediction, target_min, prediction_min
+end
+
+function Losses.chamfer_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "chamfer_distance"
+  local _, _, target_min, prediction_min = pointcloud_distances(graph, target,
+    prediction, name)
+  local total = tf.add(graph, tf.reduce_mean(graph, target_min, { 0 },
+    name .. "/target_mean", "float32", false), tf.reduce_mean(graph,
+    prediction_min, { 0 }, name .. "/prediction_mean", "float32", false),
+    name .. "/total", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.ChamferDistance = Losses.chamfer_distance
+
+function Losses.nearest_neighbor_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "nearest_neighbor_distance"
+  local _, _, _, prediction_min = pointcloud_distances(graph, target,
+    prediction, name)
+  return tf.reduce_mean(graph, prediction_min, { 0 }, name, "float32", false)
+end
+
+Losses.NearestNeighborDistance = Losses.nearest_neighbor_distance
+
+function Losses.earth_mover_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "earth_mover_distance"
+  local _, _, target_min = pointcloud_distances(graph, target, prediction,
+    name)
+  return tf.reduce_mean(graph, target_min, { 0 }, name, "float32", false)
+end
+
+Losses.EarthMoverDistance = Losses.earth_mover_distance
+
+function Losses.pointcloud_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "pointcloud_l1"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.abs(graph, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, tf.reduce_sum(graph, difference, { 1 },
+    name .. "/per_point", "float32", false), { 0 }, name, "float32", false)
+end
+
+Losses.PointCloudL1 = Losses.pointcloud_l1
+
+function Losses.pointcloud_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "pointcloud_l2"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 1 }, name .. "/per_point",
+    "float32", false), { 0 }, name, "float32", false)
+end
+
+Losses.PointCloudL2 = Losses.pointcloud_l2
+
 return Losses

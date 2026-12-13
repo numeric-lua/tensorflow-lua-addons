@@ -12,10 +12,11 @@
 - absolute/squared-relative/RMSE/log-RMSE/depth-accuracy metrics;
 - endpoint/angular/magnitude/outlier/accuracy optical-flow metrics;
 - flow L1/L2/endpoint/angular/magnitude losses;
+- Chamfer/nearest-neighbor/earth-mover/point-cloud L1/L2 losses;
 
 ### Tests
 
-- 730 graph-mode tests.
+- 735 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

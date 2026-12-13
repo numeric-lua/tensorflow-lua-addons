@@ -10946,6 +10946,63 @@ test("flow_magnitude_loss is zero for equal flow", function()
   assert_true(tfa.losses.FlowMagnitudeLoss == tfa.losses.flow_magnitude_loss)
 end)
 
+test("chamfer_distance is zero for equal point clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "chamfer_points", "float32")
+  local output = tfa.losses.chamfer_distance(graph, points, points,
+    { name = "chamfer" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Chamfer distance")
+  assert_true(tfa.losses.ChamferDistance == tfa.losses.chamfer_distance)
+end)
+
+test("nearest_neighbor_distance is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "neighbor_points", "float32")
+  local output = tfa.losses.nearest_neighbor_distance(graph, points, points,
+    { name = "nearest_neighbor" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "nearest-neighbor distance")
+  assert_true(tfa.losses.NearestNeighborDistance ==
+    tfa.losses.nearest_neighbor_distance)
+end)
+
+test("earth_mover_distance is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "mover_points", "float32")
+  local output = tfa.losses.earth_mover_distance(graph, points, points,
+    { name = "earth_mover" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "earth mover distance")
+  assert_true(tfa.losses.EarthMoverDistance ==
+    tfa.losses.earth_mover_distance)
+end)
+
+test("pointcloud_l1 is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "pointcloud_l1_points", "float32")
+  local output = tfa.losses.pointcloud_l1(graph, points, points,
+    { name = "pointcloud_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point-cloud L1")
+  assert_true(tfa.losses.PointCloudL1 == tfa.losses.pointcloud_l1)
+end)
+
+test("pointcloud_l2 is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "pointcloud_l2_points", "float32")
+  local output = tfa.losses.pointcloud_l2(graph, points, points,
+    { name = "pointcloud_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point-cloud L2")
+  assert_true(tfa.losses.PointCloudL2 == tfa.losses.pointcloud_l2)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

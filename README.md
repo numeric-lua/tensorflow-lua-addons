@@ -656,7 +656,9 @@ cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
 cover depth metrics; `endpoint_error`, `angular_error`,
 `flow_magnitude_error`, `flow_outlier_rate`, and `flow_accuracy` cover optical
 flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
-`flow_magnitude_loss` cover flow regression. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`flow_magnitude_loss` cover flow regression. `chamfer_distance`,
+`nearest_neighbor_distance`, `earth_mover_distance`, `pointcloud_l1`, and
+`pointcloud_l2` cover point-cloud regression. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -680,7 +682,9 @@ cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
 cover depth metrics; `endpoint_error`, `angular_error`,
 `flow_magnitude_error`, `flow_outlier_rate`, and `flow_accuracy` cover optical
 flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
-`flow_magnitude_loss` cover flow regression. `ordinal_binary`, `ordinal_mse`,
+`flow_magnitude_loss` cover flow regression. `chamfer_distance`,
+`nearest_neighbor_distance`, `earth_mover_distance`, `pointcloud_l1`, and
+`pointcloud_l2` cover point-cloud regression. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -708,7 +712,9 @@ cover CycleGAN training; `depth_l1`, `depth_l2`, `berhu`, `silog`, and
 cover depth metrics; `endpoint_error`, `angular_error`,
 `flow_magnitude_error`, `flow_outlier_rate`, and `flow_accuracy` cover optical
 flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
-`flow_magnitude_loss` cover flow regression.
+`flow_magnitude_loss` cover flow regression. `chamfer_distance`,
+`nearest_neighbor_distance`, `earth_mover_distance`, `pointcloud_l1`, and
+`pointcloud_l2` cover point-cloud regression.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 
