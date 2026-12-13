@@ -4924,4 +4924,98 @@ end
 
 Metrics.PointCloudOutlierRate = Metrics.pointcloud_outlier_rate
 
+local function pose_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+function Metrics.translation_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "translation_error"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_sum", "float32",
+    false), name, "float32")
+end
+
+Metrics.TranslationError = Metrics.translation_error
+
+function Metrics.rotation_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_error"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0, 1 }, name .. "/dot", "float32",
+    false)
+  local cosine = tf.div(graph, tf.sub(graph, dot, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_offset", "float32"),
+    tf.constant(graph, 2, name .. "/two", "float32"), name .. "/cosine",
+    "float32")
+  cosine = tf.maximum(graph, tf.minimum(graph, cosine, tf.constant(graph, 1,
+    name .. "/cosine_max", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+  return pose_acos(graph, cosine, name)
+end
+
+Metrics.RotationError = Metrics.rotation_error
+
+function Metrics.pose_error(graph, target_translation, predicted_translation,
+    target_rotation, predicted_rotation, options)
+  options = options or {}
+  local name = options.name or "pose_error"
+  local translation = Metrics.translation_error(graph, target_translation,
+    predicted_translation, { name = name .. "/translation" })
+  local rotation = Metrics.rotation_error(graph, target_rotation,
+    predicted_rotation, { name = name .. "/rotation" })
+  return tf.add(graph, translation, rotation, name, "float32")
+end
+
+Metrics.PoseError = Metrics.pose_error
+
+function Metrics.scale_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "scale_error"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.abs(graph, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.ScaleError = Metrics.scale_error
+
+function Metrics.registration_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "registration_accuracy"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  local errors = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 1 }, name .. "/squared_sum",
+    "float32", false), name .. "/errors", "float32")
+  local correct = tf.cast(graph, tf.less_equal(graph, errors,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.RegistrationAccuracy = Metrics.registration_accuracy
+
 return Metrics

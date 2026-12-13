@@ -11060,6 +11060,63 @@ test("pointcloud_outlier_rate is zero for equal clouds", function()
     tfa.metrics.pointcloud_outlier_rate)
 end)
 
+test("translation_error is zero for equal translations", function()
+  local graph = tf.Graph.new()
+  local translation = tf.constant(graph, { 0, 0, 0 }, "te_translation",
+    "float32")
+  local output = tfa.metrics.translation_error(graph, translation, translation,
+    { name = "translation_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "translation error")
+  assert_true(tfa.metrics.TranslationError == tfa.metrics.translation_error)
+end)
+
+test("rotation_error is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "re_rotation", "float32")
+  local output = tfa.metrics.rotation_error(graph, rotation, rotation,
+    { name = "rotation_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "rotation error")
+  assert_true(tfa.metrics.RotationError == tfa.metrics.rotation_error)
+end)
+
+test("pose_error combines translation and rotation", function()
+  local graph = tf.Graph.new()
+  local translation = tf.constant(graph, { 0, 0, 0 }, "pe_translation",
+    "float32")
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "pe_rotation", "float32")
+  local output = tfa.metrics.pose_error(graph, translation, translation,
+    rotation, rotation, { name = "pose_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "pose error")
+  assert_true(tfa.metrics.PoseError == tfa.metrics.pose_error)
+end)
+
+test("scale_error is zero for equal scales", function()
+  local graph = tf.Graph.new()
+  local scale = tf.constant(graph, { 1, 1, 1 }, "scale_value", "float32")
+  local output = tfa.metrics.scale_error(graph, scale, scale,
+    { name = "scale_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "scale error")
+  assert_true(tfa.metrics.ScaleError == tfa.metrics.scale_error)
+end)
+
+test("registration_accuracy is one for equal poses", function()
+  local graph = tf.Graph.new()
+  local translations = tf.constant(graph, { { 0, 0, 0 } },
+    "registration_translations", "float32")
+  local output = tfa.metrics.registration_accuracy(graph, translations,
+    translations, 0.1, { name = "registration_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "registration accuracy")
+  assert_true(tfa.metrics.RegistrationAccuracy ==
+    tfa.metrics.registration_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

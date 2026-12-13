@@ -14,10 +14,11 @@
 - flow L1/L2/endpoint/angular/magnitude losses;
 - Chamfer/nearest-neighbor/earth-mover/point-cloud L1/L2 losses;
 - Chamfer/nearest-neighbor-accuracy/RMSE/MAE/outlier point-cloud metrics;
+- translation/rotation/pose/scale/registration-accuracy metrics;
 
 ### Tests
 
-- 740 graph-mode tests.
+- 745 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
