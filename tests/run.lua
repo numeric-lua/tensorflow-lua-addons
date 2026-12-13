@@ -11003,6 +11003,63 @@ test("pointcloud_l2 is zero for equal clouds", function()
   assert_true(tfa.losses.PointCloudL2 == tfa.losses.pointcloud_l2)
 end)
 
+test("chamfer_distance metric is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "chamfer_metric_points", "float32")
+  local output = tfa.metrics.chamfer_distance(graph, points, points,
+    { name = "chamfer_metric" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "Chamfer metric")
+  assert_true(tfa.metrics.ChamferDistance == tfa.metrics.chamfer_distance)
+end)
+
+test("nearest_neighbor_accuracy is one for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "neighbor_accuracy_points", "float32")
+  local output = tfa.metrics.nearest_neighbor_accuracy(graph, points, points,
+    0.1, { name = "neighbor_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "nearest-neighbor accuracy")
+  assert_true(tfa.metrics.NearestNeighborAccuracy ==
+    tfa.metrics.nearest_neighbor_accuracy)
+end)
+
+test("pointcloud_rmse is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "pointcloud_rmse_points", "float32")
+  local output = tfa.metrics.pointcloud_rmse(graph, points, points,
+    { name = "pointcloud_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point-cloud RMSE")
+  assert_true(tfa.metrics.PointCloudRMSE == tfa.metrics.pointcloud_rmse)
+end)
+
+test("pointcloud_mae is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "pointcloud_mae_points", "float32")
+  local output = tfa.metrics.pointcloud_mae(graph, points, points,
+    { name = "pointcloud_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point-cloud MAE")
+  assert_true(tfa.metrics.PointCloudMAE == tfa.metrics.pointcloud_mae)
+end)
+
+test("pointcloud_outlier_rate is zero for equal clouds", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 1, 1 } },
+    "pointcloud_outlier_points", "float32")
+  local output = tfa.metrics.pointcloud_outlier_rate(graph, points, points,
+    0.1, { name = "pointcloud_outlier" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point-cloud outlier rate")
+  assert_true(tfa.metrics.PointCloudOutlierRate ==
+    tfa.metrics.pointcloud_outlier_rate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

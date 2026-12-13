@@ -13,10 +13,11 @@
 - endpoint/angular/magnitude/outlier/accuracy optical-flow metrics;
 - flow L1/L2/endpoint/angular/magnitude losses;
 - Chamfer/nearest-neighbor/earth-mover/point-cloud L1/L2 losses;
+- Chamfer/nearest-neighbor-accuracy/RMSE/MAE/outlier point-cloud metrics;
 
 ### Tests
 
-- 735 graph-mode tests.
+- 740 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

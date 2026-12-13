@@ -658,7 +658,9 @@ cover depth metrics; `endpoint_error`, `angular_error`,
 flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
 `flow_magnitude_loss` cover flow regression. `chamfer_distance`,
 `nearest_neighbor_distance`, `earth_mover_distance`, `pointcloud_l1`, and
-`pointcloud_l2` cover point-cloud regression. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`pointcloud_l2` cover point-cloud regression; `chamfer_distance`,
+`nearest_neighbor_accuracy`, `pointcloud_rmse`, `pointcloud_mae`, and
+`pointcloud_outlier_rate` cover point-cloud metrics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -684,7 +686,9 @@ cover depth metrics; `endpoint_error`, `angular_error`,
 flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
 `flow_magnitude_loss` cover flow regression. `chamfer_distance`,
 `nearest_neighbor_distance`, `earth_mover_distance`, `pointcloud_l1`, and
-`pointcloud_l2` cover point-cloud regression. `ordinal_binary`, `ordinal_mse`,
+`pointcloud_l2` cover point-cloud regression; `chamfer_distance`,
+`nearest_neighbor_accuracy`, `pointcloud_rmse`, `pointcloud_mae`, and
+`pointcloud_outlier_rate` cover point-cloud metrics. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -714,7 +718,9 @@ cover depth metrics; `endpoint_error`, `angular_error`,
 flow; `flow_l1`, `flow_l2`, `endpoint_loss`, `angular_loss`, and
 `flow_magnitude_loss` cover flow regression. `chamfer_distance`,
 `nearest_neighbor_distance`, `earth_mover_distance`, `pointcloud_l1`, and
-`pointcloud_l2` cover point-cloud regression.
+`pointcloud_l2` cover point-cloud regression; `chamfer_distance`,
+`nearest_neighbor_accuracy`, `pointcloud_rmse`, `pointcloud_mae`, and
+`pointcloud_outlier_rate` cover point-cloud metrics.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

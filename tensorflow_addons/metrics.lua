@@ -4834,4 +4834,94 @@ end
 
 Metrics.FlowAccuracy = Metrics.flow_accuracy
 
+local function pointcloud_metric_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local target_expanded = tf.expand_dims(graph, target, 1,
+    name .. "/target_expanded", "float32")
+  local prediction_expanded = tf.expand_dims(graph, prediction, 0,
+    name .. "/prediction_expanded", "float32")
+  local difference = tf.sub(graph, prediction_expanded, target_expanded,
+    name .. "/difference", "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 2 },
+    name .. "/squared_sum", "float32", false), name .. "/distances",
+    "float32")
+  local target_min = tf.reduce_min(graph, distances, { 1 },
+    name .. "/target_min", "float32", false)
+  local prediction_min = tf.reduce_min(graph, distances, { 0 },
+    name .. "/prediction_min", "float32", false)
+  local aligned = tf.abs(graph, tf.sub(graph, prediction, target,
+    name .. "/aligned_difference", "float32"), name .. "/aligned", "float32")
+  return target_min, prediction_min, aligned
+end
+
+function Metrics.chamfer_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "chamfer_distance"
+  local target_min, prediction_min = pointcloud_metric_values(graph, target,
+    prediction, name)
+  local total = tf.add(graph, tf.reduce_mean(graph, target_min, { 0 },
+    name .. "/target_mean", "float32", false), tf.reduce_mean(graph,
+    prediction_min, { 0 }, name .. "/prediction_mean", "float32", false),
+    name .. "/total", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.ChamferDistance = Metrics.chamfer_distance
+
+function Metrics.nearest_neighbor_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "nearest_neighbor_accuracy"
+  local _, prediction_min = pointcloud_metric_values(graph, target, prediction,
+    name)
+  local correct = tf.cast(graph, tf.less_equal(graph, prediction_min,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.NearestNeighborAccuracy = Metrics.nearest_neighbor_accuracy
+
+function Metrics.pointcloud_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "pointcloud_rmse"
+  local _, _, aligned = pointcloud_metric_values(graph, target, prediction,
+    name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, aligned,
+    name .. "/aligned_squared", "float32"), { 0, 1 }, name .. "/mean",
+    "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.PointCloudRMSE = Metrics.pointcloud_rmse
+
+function Metrics.pointcloud_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "pointcloud_mae"
+  local _, _, aligned = pointcloud_metric_values(graph, target, prediction,
+    name)
+  return tf.reduce_mean(graph, aligned, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.PointCloudMAE = Metrics.pointcloud_mae
+
+function Metrics.pointcloud_outlier_rate(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "pointcloud_outlier_rate"
+  local _, prediction_min = pointcloud_metric_values(graph, target, prediction,
+    name)
+  local outlier = tf.cast(graph, tf.greater(graph, prediction_min,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/outside", "float32"), "bool", "float32", name .. "/outlier")
+  return tf.reduce_mean(graph, outlier, { 0 }, name, "float32", false)
+end
+
+Metrics.PointCloudOutlierRate = Metrics.pointcloud_outlier_rate
+
 return Metrics
