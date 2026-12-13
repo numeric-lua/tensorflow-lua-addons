@@ -11350,6 +11350,74 @@ test("mesh_surface_area sums face areas", function()
   assert_true(tfa.metrics.MeshSurfaceArea == tfa.metrics.mesh_surface_area)
 end)
 
+test("mesh_edge_length_loss squares edge lengths", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "edge_loss_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "edge_loss_faces", "int32")
+  local output = tfa.losses.mesh_edge_length_loss(graph, vertices, faces,
+    { name = "edge_loss" })
+  local value = run(graph, {}, output)
+  near(value, 4 / 3, 1e-5, "mesh edge length loss")
+  assert_true(tfa.losses.MeshEdgeLengthLoss ==
+    tfa.losses.mesh_edge_length_loss)
+end)
+
+test("mesh_face_area_loss squares face areas", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "area_loss_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "area_loss_faces", "int32")
+  local output = tfa.losses.mesh_face_area_loss(graph, vertices, faces,
+    { name = "area_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-5, "mesh face area loss")
+  assert_true(tfa.losses.MeshFaceAreaLoss ==
+    tfa.losses.mesh_face_area_loss)
+end)
+
+test("mesh_perimeter_loss squares perimeters", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "perimeter_loss_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "perimeter_loss_faces",
+    "int32")
+  local output = tfa.losses.mesh_perimeter_loss(graph, vertices, faces,
+    { name = "perimeter_loss" })
+  local value = run(graph, {}, output)
+  near(value, (2 + math.sqrt(2)) ^ 2, 1e-5, "mesh perimeter loss")
+  assert_true(tfa.losses.MeshPerimeterLoss ==
+    tfa.losses.mesh_perimeter_loss)
+end)
+
+test("mesh_aspect_ratio_loss squares aspect ratios", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "aspect_loss_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "aspect_loss_faces",
+    "int32")
+  local output = tfa.losses.mesh_aspect_ratio_loss(graph, vertices, faces,
+    { name = "aspect_loss" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-5, "mesh aspect-ratio loss")
+  assert_true(tfa.losses.MeshAspectRatioLoss ==
+    tfa.losses.mesh_aspect_ratio_loss)
+end)
+
+test("mesh_surface_area_loss squares total area", function()
+  local graph = tf.Graph.new()
+  local vertices = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 }, { 0, 1, 0 } },
+    "surface_loss_vertices", "float32")
+  local faces = tf.constant(graph, { { 0, 1, 2 } }, "surface_loss_faces",
+    "int32")
+  local output = tfa.losses.mesh_surface_area_loss(graph, vertices, faces,
+    { name = "surface_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-5, "mesh surface-area loss")
+  assert_true(tfa.losses.MeshSurfaceAreaLoss ==
+    tfa.losses.mesh_surface_area_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -19,10 +19,11 @@
 - normal angular/accuracy/RMSE/MAE/outlier metrics;
 - normal cosine/L1/L2/angular/consistency losses;
 - mesh edge/face-area/perimeter/aspect-ratio/surface-area metrics;
+- mesh edge/face-area/perimeter/aspect-ratio/surface-area losses;
 
 ### Tests
 
-- 765 graph-mode tests.
+- 770 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

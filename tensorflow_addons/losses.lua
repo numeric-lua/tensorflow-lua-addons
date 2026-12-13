@@ -4722,4 +4722,123 @@ end
 
 Losses.NormalConsistencyLoss = Losses.normal_consistency_loss
 
+local function mesh_loss_vertex(graph, faces, index, suffix, name)
+  local selected = tf.gather(graph, faces, tf.constant(graph, { index },
+    name .. "/index_" .. suffix, "int32"), 1, name .. "/selected_" .. suffix,
+    "float32", "int32")
+  return tf.reshape(graph, selected, { -1, 3 }, name .. "/vertex_" .. suffix,
+    "float32")
+end
+
+local function mesh_loss_lengths(graph, vertices, faces, name)
+  vertices = tf.cast(graph, vertices, vertices.dtype or "float32", "float32",
+    name .. "/vertices")
+  faces = tf.cast(graph, faces, faces.dtype or "int32", "int32",
+    name .. "/faces")
+  local gathered = tf.gather(graph, vertices, faces, 0, name .. "/gather",
+    "float32", "int32")
+  local first = mesh_loss_vertex(graph, gathered, 0, "first", name)
+  local second = mesh_loss_vertex(graph, gathered, 1, "second", name)
+  local third = mesh_loss_vertex(graph, gathered, 2, "third", name)
+  local first_edge = tf.sub(graph, second, first, name .. "/first_edge",
+    "float32")
+  local second_edge = tf.sub(graph, third, second, name .. "/second_edge",
+    "float32")
+  local third_edge = tf.sub(graph, first, third, name .. "/third_edge",
+    "float32")
+  local function length(edge, suffix)
+    return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, edge,
+      name .. "/" .. suffix .. "_squared", "float32"), { 1 },
+      name .. "/" .. suffix .. "_sum", "float32", false),
+      name .. "/" .. suffix .. "_length", "float32")
+  end
+  return tf.stack(graph, { length(first_edge, "first"),
+    length(second_edge, "second"), length(third_edge, "third") }, 1,
+    name .. "/lengths", "float32")
+end
+
+local function mesh_loss_areas(graph, lengths, name)
+  local first = tf.gather(graph, lengths, tf.constant(graph, { 0 },
+    name .. "/first_index", "int32"), 1, name .. "/first", "float32", "int32")
+  local second = tf.gather(graph, lengths, tf.constant(graph, { 1 },
+    name .. "/second_index", "int32"), 1, name .. "/second", "float32",
+    "int32")
+  local third = tf.gather(graph, lengths, tf.constant(graph, { 2 },
+    name .. "/third_index", "int32"), 1, name .. "/third", "float32", "int32")
+  local semi = tf.mul(graph, tf.add(graph, tf.add(graph, first, second,
+    name .. "/length_sum", "float32"), third, name .. "/area_perimeter",
+    "float32"), tf.constant(graph, 0.5, name .. "/half", "float32"),
+    name .. "/semi", "float32")
+  local product = tf.mul(graph, tf.mul(graph, semi, tf.sub(graph, semi, first,
+    name .. "/first_difference", "float32"), name .. "/first_product",
+    "float32"), tf.mul(graph, tf.sub(graph, semi, second,
+    name .. "/second_difference", "float32"), tf.sub(graph, semi, third,
+    name .. "/third_difference", "float32"), name .. "/remaining_product",
+    "float32"), name .. "/product", "float32")
+  product = tf.maximum(graph, product, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/safe_product", "float32")
+  return tf.sqrt(graph, product, name .. "/area", "float32")
+end
+
+function Losses.mesh_edge_length_loss(graph, vertices, faces, options)
+  options = options or {}
+  local name = options.name or "mesh_edge_length_loss"
+  local lengths = mesh_loss_lengths(graph, vertices, faces, name)
+  return tf.reduce_mean(graph, tf.square(graph, lengths,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.MeshEdgeLengthLoss = Losses.mesh_edge_length_loss
+
+function Losses.mesh_face_area_loss(graph, vertices, faces, options)
+  options = options or {}
+  local name = options.name or "mesh_face_area_loss"
+  local lengths = mesh_loss_lengths(graph, vertices, faces, name)
+  local areas = mesh_loss_areas(graph, lengths, name)
+  return tf.reduce_mean(graph, tf.square(graph, areas,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.MeshFaceAreaLoss = Losses.mesh_face_area_loss
+
+function Losses.mesh_perimeter_loss(graph, vertices, faces, options)
+  options = options or {}
+  local name = options.name or "mesh_perimeter_loss"
+  local lengths = mesh_loss_lengths(graph, vertices, faces, name)
+  local perimeters = tf.reduce_sum(graph, lengths, { 1 },
+    name .. "/perimeters", "float32", false)
+  return tf.reduce_mean(graph, tf.square(graph, perimeters,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.MeshPerimeterLoss = Losses.mesh_perimeter_loss
+
+function Losses.mesh_aspect_ratio_loss(graph, vertices, faces, options)
+  options = options or {}
+  local name = options.name or "mesh_aspect_ratio_loss"
+  local lengths = mesh_loss_lengths(graph, vertices, faces, name)
+  local maximum = tf.reduce_max(graph, lengths, { 1 },
+    name .. "/maximum", "float32", false)
+  local minimum = tf.maximum(graph, tf.reduce_min(graph, lengths, { 1 },
+    name .. "/minimum", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_minimum", "float32")
+  local ratios = tf.div(graph, maximum, minimum, name .. "/ratios", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, ratios,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.MeshAspectRatioLoss = Losses.mesh_aspect_ratio_loss
+
+function Losses.mesh_surface_area_loss(graph, vertices, faces, options)
+  options = options or {}
+  local name = options.name or "mesh_surface_area_loss"
+  local lengths = mesh_loss_lengths(graph, vertices, faces, name)
+  local areas = mesh_loss_areas(graph, lengths, name)
+  local total = tf.reduce_sum(graph, areas, { 0, 1 }, name .. "/total",
+    "float32", false)
+  return tf.square(graph, total, name, "float32")
+end
+
+Losses.MeshSurfaceAreaLoss = Losses.mesh_surface_area_loss
+
 return Losses
