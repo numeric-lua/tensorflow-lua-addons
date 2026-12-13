@@ -11175,6 +11175,63 @@ test("registration_loss combines pose and scale", function()
   assert_true(tfa.losses.RegistrationLoss == tfa.losses.registration_loss)
 end)
 
+test("normal_angular_error is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "angular_normals", "float32")
+  local output = tfa.metrics.normal_angular_error(graph, normals, normals,
+    { name = "normal_angular" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal angular error")
+  assert_true(tfa.metrics.NormalAngularError ==
+    tfa.metrics.normal_angular_error)
+end)
+
+test("normal_accuracy is one for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "accuracy_normals", "float32")
+  local output = tfa.metrics.normal_accuracy(graph, normals, normals, 0.1,
+    { name = "normal_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "normal accuracy")
+  assert_true(tfa.metrics.NormalAccuracy == tfa.metrics.normal_accuracy)
+end)
+
+test("normal_rmse is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "rmse_normals", "float32")
+  local output = tfa.metrics.normal_rmse(graph, normals, normals,
+    { name = "normal_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal RMSE")
+  assert_true(tfa.metrics.NormalRMSE == tfa.metrics.normal_rmse)
+end)
+
+test("normal_mae is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "mae_normals", "float32")
+  local output = tfa.metrics.normal_mae(graph, normals, normals,
+    { name = "normal_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal MAE")
+  assert_true(tfa.metrics.NormalMAE == tfa.metrics.normal_mae)
+end)
+
+test("normal_outlier_rate is zero for equal normals", function()
+  local graph = tf.Graph.new()
+  local normals = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 } },
+    "outlier_normals", "float32")
+  local output = tfa.metrics.normal_outlier_rate(graph, normals, normals, 0.1,
+    { name = "normal_outlier" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "normal outlier rate")
+  assert_true(tfa.metrics.NormalOutlierRate ==
+    tfa.metrics.normal_outlier_rate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

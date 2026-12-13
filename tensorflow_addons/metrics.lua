@@ -5018,4 +5018,90 @@ end
 
 Metrics.RegistrationAccuracy = Metrics.registration_accuracy
 
+local function normal_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    prediction, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, target, prediction,
+    name .. "/dot_product", "float32"), { 1 }, name .. "/dot", "float32",
+    false)
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosine = tf.div(graph, dot, denominator, name .. "/cosine", "float32")
+  cosine = tf.maximum(graph, tf.minimum(graph, cosine, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_max", "float32")
+  local angle = flow_acos(graph, cosine, name .. "/angle")
+  local difference = tf.sub(graph, prediction, target, name .. "/difference",
+    "float32")
+  return angle, difference
+end
+
+function Metrics.normal_angular_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_angular_error"
+  local angle = normal_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, angle, { 0 }, name, "float32", false)
+end
+
+Metrics.NormalAngularError = Metrics.normal_angular_error
+
+function Metrics.normal_accuracy(graph, target, prediction, threshold, options)
+  options = options or {}
+  local name = options.name or "normal_accuracy"
+  local angle = normal_values(graph, target, prediction, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, angle,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.NormalAccuracy = Metrics.normal_accuracy
+
+function Metrics.normal_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_rmse"
+  local _, difference = normal_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/mean", "float32",
+    false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.NormalRMSE = Metrics.normal_rmse
+
+function Metrics.normal_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "normal_mae"
+  local _, difference = normal_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, tf.abs(graph, difference,
+    name .. "/absolute", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.NormalMAE = Metrics.normal_mae
+
+function Metrics.normal_outlier_rate(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "normal_outlier_rate"
+  local angle = normal_values(graph, target, prediction, name)
+  local outlier = tf.cast(graph, tf.greater(graph, angle,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/outside", "float32"), "bool", "float32", name .. "/outlier")
+  return tf.reduce_mean(graph, outlier, { 0 }, name, "float32", false)
+end
+
+Metrics.NormalOutlierRate = Metrics.normal_outlier_rate
+
 return Metrics

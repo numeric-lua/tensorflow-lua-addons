@@ -16,10 +16,11 @@
 - Chamfer/nearest-neighbor-accuracy/RMSE/MAE/outlier point-cloud metrics;
 - translation/rotation/pose/scale/registration-accuracy metrics;
 - translation/rotation/scale/pose/registration losses;
+- normal angular/accuracy/RMSE/MAE/outlier metrics;
 
 ### Tests
 
-- 750 graph-mode tests.
+- 755 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
