@@ -10893,6 +10893,59 @@ test("flow_accuracy is one for equal flow", function()
   assert_true(tfa.metrics.FlowAccuracy == tfa.metrics.flow_accuracy)
 end)
 
+test("flow_l1 is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "flow_l1_input",
+    "float32")
+  local output = tfa.losses.flow_l1(graph, flow, flow, { name = "flow_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "flow L1")
+  assert_true(tfa.losses.FlowL1 == tfa.losses.flow_l1)
+end)
+
+test("flow_l2 is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "flow_l2_input",
+    "float32")
+  local output = tfa.losses.flow_l2(graph, flow, flow, { name = "flow_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "flow L2")
+  assert_true(tfa.losses.FlowL2 == tfa.losses.flow_l2)
+end)
+
+test("endpoint_loss is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "endpoint_loss_input",
+    "float32")
+  local output = tfa.losses.endpoint_loss(graph, flow, flow,
+    { name = "endpoint_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "endpoint loss")
+  assert_true(tfa.losses.EndpointLoss == tfa.losses.endpoint_loss)
+end)
+
+test("angular_loss is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "angular_loss_input",
+    "float32")
+  local output = tfa.losses.angular_loss(graph, flow, flow,
+    { name = "angular_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "angular loss")
+  assert_true(tfa.losses.AngularLoss == tfa.losses.angular_loss)
+end)
+
+test("flow_magnitude_loss is zero for equal flow", function()
+  local graph = tf.Graph.new()
+  local flow = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "magnitude_loss_input",
+    "float32")
+  local output = tfa.losses.flow_magnitude_loss(graph, flow, flow,
+    { name = "magnitude_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "flow magnitude loss")
+  assert_true(tfa.losses.FlowMagnitudeLoss == tfa.losses.flow_magnitude_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

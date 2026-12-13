@@ -11,10 +11,11 @@
 - depth L1/L2/BerHu/SILog/scale-invariant losses;
 - absolute/squared-relative/RMSE/log-RMSE/depth-accuracy metrics;
 - endpoint/angular/magnitude/outlier/accuracy optical-flow metrics;
+- flow L1/L2/endpoint/angular/magnitude losses;
 
 ### Tests
 
-- 725 graph-mode tests.
+- 730 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
