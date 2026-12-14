@@ -11705,6 +11705,62 @@ test("box3d_diagonal_accuracy is one for equal boxes", function()
     tfa.metrics.box3d_diagonal_accuracy)
 end)
 
+test("box3d_iou_accuracy is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_acc_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_accuracy(graph, boxes, boxes, 0.5,
+    { name = "box_iou_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D IoU accuracy")
+  assert_true(tfa.metrics.Box3DIoUAccuracy == tfa.metrics.box3d_iou_accuracy)
+end)
+
+test("box3d_iou_outlier_rate is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_outlier_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_outlier_rate(graph, boxes, boxes, 0.5,
+    { name = "box_iou_outlier" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D IoU outlier rate")
+  assert_true(tfa.metrics.Box3DIoUOutlierRate ==
+    tfa.metrics.box3d_iou_outlier_rate)
+end)
+
+test("box3d_iou_mae is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_mae_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_mae(graph, boxes, boxes,
+    { name = "box_iou_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D IoU MAE")
+  assert_true(tfa.metrics.Box3DIoUMAE == tfa.metrics.box3d_iou_mae)
+end)
+
+test("box3d_iou_rmse is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_rmse_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_rmse(graph, boxes, boxes,
+    { name = "box_iou_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D IoU RMSE")
+  assert_true(tfa.metrics.Box3DIoURMSE == tfa.metrics.box3d_iou_rmse)
+end)
+
+test("box3d_iou_min is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_min_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_min(graph, boxes, boxes,
+    { name = "box_iou_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D minimum IoU")
+  assert_true(tfa.metrics.Box3DIoUMin == tfa.metrics.box3d_iou_min)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

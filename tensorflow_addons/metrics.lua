@@ -5611,4 +5611,104 @@ end
 
 Metrics.Box3DDiagonalAccuracy = Metrics.box3d_diagonal_accuracy
 
+local function box3d_iou_values(graph, target, prediction, name)
+  local target_centers, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local prediction_centers, prediction_sizes = box3d_metric_components(graph,
+    prediction, name .. "/prediction")
+  local target_half = tf.mul(graph, target_sizes, tf.constant(graph, 0.5,
+    name .. "/target_half", "float32"), name .. "/target_half_sizes",
+    "float32")
+  local prediction_half = tf.mul(graph, prediction_sizes, tf.constant(graph,
+    0.5, name .. "/prediction_half", "float32"),
+    name .. "/prediction_half_sizes", "float32")
+  local target_high = tf.add(graph, target_centers, target_half,
+    name .. "/target_high", "float32")
+  local prediction_high = tf.add(graph, prediction_centers, prediction_half,
+    name .. "/prediction_high", "float32")
+  local target_low = tf.sub(graph, target_centers, target_half,
+    name .. "/target_low", "float32")
+  local prediction_low = tf.sub(graph, prediction_centers, prediction_half,
+    name .. "/prediction_low", "float32")
+  local high = tf.minimum(graph, target_high, prediction_high,
+    name .. "/high", "float32")
+  local low = tf.maximum(graph, target_low, prediction_low, name .. "/low",
+    "float32")
+  local overlap = tf.maximum(graph, tf.sub(graph, high, low,
+    name .. "/difference", "float32"), tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/overlap", "float32")
+  local intersection = tf.reduce_prod(graph, overlap, { 1 },
+    name .. "/intersection", "float32", false)
+  local target_volume = tf.reduce_prod(graph, target_sizes, { 1 },
+    name .. "/target_volume", "float32", false)
+  local prediction_volume = tf.reduce_prod(graph, prediction_sizes, { 1 },
+    name .. "/prediction_volume", "float32", false)
+  local union = tf.sub(graph, tf.add(graph, target_volume, prediction_volume,
+    name .. "/volume_sum", "float32"), intersection, name .. "/union",
+    "float32")
+  union = tf.maximum(graph, union, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_union", "float32")
+  return tf.div(graph, intersection, union, name .. "/iou_values", "float32")
+end
+
+function Metrics.box3d_iou_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_iou_accuracy"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  local correct = tf.cast(graph, tf.greater_equal(graph, values,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoUAccuracy = Metrics.box3d_iou_accuracy
+
+function Metrics.box3d_iou_outlier_rate(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_iou_outlier_rate"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  local outlier = tf.cast(graph, tf.less(graph, values,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/outside", "float32"), "bool", "float32", name .. "/outlier")
+  return tf.reduce_mean(graph, outlier, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoUOutlierRate = Metrics.box3d_iou_outlier_rate
+
+function Metrics.box3d_iou_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_mae"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  local errors = tf.abs(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), values, name .. "/error", "float32"),
+    name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, errors, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoUMAE = Metrics.box3d_iou_mae
+
+function Metrics.box3d_iou_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_rmse"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  local errors = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), values, name .. "/error", "float32")
+  local mean = tf.reduce_mean(graph, tf.square(graph, errors,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.Box3DIoURMSE = Metrics.box3d_iou_rmse
+
+function Metrics.box3d_iou_min(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_min"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoUMin = Metrics.box3d_iou_min
+
 return Metrics
