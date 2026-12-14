@@ -689,7 +689,8 @@ losses.
 `box3d_iou_outlier_rate`, `box3d_iou_mae`, `box3d_iou_rmse`, and
 `box3d_iou_min` add IoU diagnostics; `box3d_iou_max`, `box3d_iou_variance`,
 `box3d_iou_std`, `box3d_center_distance_max`, and `box3d_size_error_max` add
-batch statistics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+batch statistics; `box3d_giou`, `box3d_diou`, `box3d_giou_accuracy`,
+`box3d_diou_accuracy`, and `box3d_diou_mae` add GIoU/DIoU diagnostics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -746,7 +747,8 @@ losses.
 `box3d_iou_outlier_rate`, `box3d_iou_mae`, `box3d_iou_rmse`, and
 `box3d_iou_min` add IoU diagnostics; `box3d_iou_max`, `box3d_iou_variance`,
 `box3d_iou_std`, `box3d_center_distance_max`, and `box3d_size_error_max` add
-batch statistics. `ordinal_binary`, `ordinal_mse`,
+batch statistics; `box3d_giou`, `box3d_diou`, `box3d_giou_accuracy`,
+`box3d_diou_accuracy`, and `box3d_diou_mae` add GIoU/DIoU diagnostics. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -807,7 +809,8 @@ losses.
 `box3d_iou_outlier_rate`, `box3d_iou_mae`, `box3d_iou_rmse`, and
 `box3d_iou_min` add IoU diagnostics; `box3d_iou_max`, `box3d_iou_variance`,
 `box3d_iou_std`, `box3d_center_distance_max`, and `box3d_size_error_max` add
-batch statistics.
+batch statistics; `box3d_giou`, `box3d_diou`, `box3d_giou_accuracy`,
+`box3d_diou_accuracy`, and `box3d_diou_mae` add GIoU/DIoU diagnostics.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 
