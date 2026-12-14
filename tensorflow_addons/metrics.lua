@@ -5711,4 +5711,55 @@ end
 
 Metrics.Box3DIoUMin = Metrics.box3d_iou_min
 
+function Metrics.box3d_iou_max(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_max"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoUMax = Metrics.box3d_iou_max
+
+function Metrics.box3d_iou_variance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_variance"
+  local values = box3d_iou_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/variance_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoUVariance = Metrics.box3d_iou_variance
+
+function Metrics.box3d_iou_std(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_std"
+  local variance = Metrics.box3d_iou_variance(graph, target, prediction,
+    { name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.Box3DIoUStd = Metrics.box3d_iou_std
+
+function Metrics.box3d_center_distance_max(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_center_distance_max"
+  local distances = box3d_center_distances(graph, target, prediction, name)
+  return tf.reduce_max(graph, distances, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DCenterDistanceMax = Metrics.box3d_center_distance_max
+
+function Metrics.box3d_size_error_max(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_size_error_max"
+  local errors = box3d_size_errors(graph, target, prediction, name)
+  return tf.reduce_max(graph, errors, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DSizeErrorMax = Metrics.box3d_size_error_max
+
 return Metrics

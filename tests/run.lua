@@ -11761,6 +11761,63 @@ test("box3d_iou_min is one for equal boxes", function()
   assert_true(tfa.metrics.Box3DIoUMin == tfa.metrics.box3d_iou_min)
 end)
 
+test("box3d_iou_max is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_max_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_max(graph, boxes, boxes,
+    { name = "box_iou_max" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D maximum IoU")
+  assert_true(tfa.metrics.Box3DIoUMax == tfa.metrics.box3d_iou_max)
+end)
+
+test("box3d_iou_variance is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_variance_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_variance(graph, boxes, boxes,
+    { name = "box_iou_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D IoU variance")
+  assert_true(tfa.metrics.Box3DIoUVariance == tfa.metrics.box3d_iou_variance)
+end)
+
+test("box3d_iou_std is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "iou_std_boxes", "float32")
+  local output = tfa.metrics.box3d_iou_std(graph, boxes, boxes,
+    { name = "box_iou_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D IoU standard deviation")
+  assert_true(tfa.metrics.Box3DIoUStd == tfa.metrics.box3d_iou_std)
+end)
+
+test("box3d_center_distance_max is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "center_max_boxes", "float32")
+  local output = tfa.metrics.box3d_center_distance_max(graph, boxes, boxes,
+    { name = "box_center_max" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D maximum center distance")
+  assert_true(tfa.metrics.Box3DCenterDistanceMax ==
+    tfa.metrics.box3d_center_distance_max)
+end)
+
+test("box3d_size_error_max is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "size_error_max_boxes", "float32")
+  local output = tfa.metrics.box3d_size_error_max(graph, boxes, boxes,
+    { name = "box_size_error_max" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D maximum size error")
+  assert_true(tfa.metrics.Box3DSizeErrorMax ==
+    tfa.metrics.box3d_size_error_max)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
