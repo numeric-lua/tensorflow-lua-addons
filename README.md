@@ -671,7 +671,9 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `mesh_face_area`, `mesh_face_perimeter`, `mesh_triangle_aspect_ratio`, and
 `mesh_surface_area` cover triangle-mesh geometry; `mesh_edge_length_loss`,
 `mesh_face_area_loss`, `mesh_perimeter_loss`, `mesh_aspect_ratio_loss`, and
-`mesh_surface_area_loss` provide mesh regularization objectives. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`mesh_surface_area_loss` provide mesh regularization objectives.
+`box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
+`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -710,7 +712,9 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `mesh_face_area`, `mesh_face_perimeter`, `mesh_triangle_aspect_ratio`, and
 `mesh_surface_area` cover triangle-mesh geometry; `mesh_edge_length_loss`,
 `mesh_face_area_loss`, `mesh_perimeter_loss`, `mesh_aspect_ratio_loss`, and
-`mesh_surface_area_loss` provide mesh regularization objectives. `ordinal_binary`, `ordinal_mse`,
+`mesh_surface_area_loss` provide mesh regularization objectives.
+`box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
+`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -754,6 +758,8 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `mesh_surface_area` cover triangle-mesh geometry; `mesh_edge_length_loss`,
 `mesh_face_area_loss`, `mesh_perimeter_loss`, `mesh_aspect_ratio_loss`, and
 `mesh_surface_area_loss` provide mesh regularization objectives.
+`box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
+`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

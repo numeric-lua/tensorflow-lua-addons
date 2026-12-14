@@ -20,10 +20,11 @@
 - normal cosine/L1/L2/angular/consistency losses;
 - mesh edge/face-area/perimeter/aspect-ratio/surface-area metrics;
 - mesh edge/face-area/perimeter/aspect-ratio/surface-area losses;
+- 3D box center/size/heading/volume/distance losses;
 
 ### Tests
 
-- 770 graph-mode tests.
+- 775 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

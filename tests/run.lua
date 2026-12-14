@@ -11418,6 +11418,61 @@ test("mesh_surface_area_loss squares total area", function()
     tfa.losses.mesh_surface_area_loss)
 end)
 
+test("box3d_center_loss is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 1, 2, 3, 0 } },
+    "center_boxes", "float32")
+  local output = tfa.losses.box3d_center_loss(graph, boxes, boxes,
+    { name = "box_center" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D center loss")
+  assert_true(tfa.losses.Box3DCenterLoss == tfa.losses.box3d_center_loss)
+end)
+
+test("box3d_size_loss is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 1, 2, 3, 0 } }, "size_boxes",
+    "float32")
+  local output = tfa.losses.box3d_size_loss(graph, boxes, boxes,
+    { name = "box_size" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D size loss")
+  assert_true(tfa.losses.Box3DSizeLoss == tfa.losses.box3d_size_loss)
+end)
+
+test("box3d_heading_loss is zero for equal headings", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 1, 2, 3, 0 } },
+    "heading_boxes", "float32")
+  local output = tfa.losses.box3d_heading_loss(graph, boxes, boxes,
+    { name = "box_heading" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D heading loss")
+  assert_true(tfa.losses.Box3DHeadingLoss == tfa.losses.box3d_heading_loss)
+end)
+
+test("box3d_volume_loss is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 1, 2, 3, 0 } },
+    "volume_boxes", "float32")
+  local output = tfa.losses.box3d_volume_loss(graph, boxes, boxes,
+    { name = "box_volume" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D volume loss")
+  assert_true(tfa.losses.Box3DVolumeLoss == tfa.losses.box3d_volume_loss)
+end)
+
+test("box3d_distance_loss is zero for equal centers", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 1, 2, 3, 0 } },
+    "distance_boxes", "float32")
+  local output = tfa.losses.box3d_distance_loss(graph, boxes, boxes,
+    { name = "box_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D distance loss")
+  assert_true(tfa.losses.Box3DDistanceLoss == tfa.losses.box3d_distance_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
