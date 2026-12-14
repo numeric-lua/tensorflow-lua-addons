@@ -5216,4 +5216,148 @@ end
 
 Metrics.MeshSurfaceArea = Metrics.mesh_surface_area
 
+local function box3d_metric_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+local function box3d_metric_components(graph, boxes, name)
+  boxes = tf.cast(graph, boxes, boxes.dtype or "float32", "float32",
+    name .. "/boxes")
+  local centers = tf.gather(graph, boxes, tf.constant(graph, { 0, 1, 2 },
+    name .. "/center_indices", "int32"), 1, name .. "/centers", "float32",
+    "int32")
+  local sizes = tf.gather(graph, boxes, tf.constant(graph, { 3, 4, 5 },
+    name .. "/size_indices", "int32"), 1, name .. "/sizes", "float32", "int32")
+  local heading = tf.gather(graph, boxes, tf.constant(graph, { 6 },
+    name .. "/heading_index", "int32"), 1, name .. "/heading_column",
+    "float32", "int32")
+  heading = tf.reshape(graph, heading, { -1 }, name .. "/heading", "float32")
+  return centers, sizes, heading
+end
+
+function Metrics.box3d_center_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_center_distance"
+  local target_centers = box3d_metric_components(graph, target,
+    name .. "/target")
+  local prediction_centers = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_centers, target_centers,
+    name .. "/difference", "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 1 },
+    name .. "/squared_sum", "float32", false), name .. "/distances",
+    "float32")
+  return tf.reduce_mean(graph, distances, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DCenterDistance = Metrics.box3d_center_distance
+
+function Metrics.box3d_size_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_size_rmse"
+  local _, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, prediction_sizes = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_sizes, target_sizes,
+    name .. "/difference", "float32")
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/mean", "float32",
+    false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.Box3DSizeRMSE = Metrics.box3d_size_rmse
+
+function Metrics.box3d_heading_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_heading_error"
+  local _, _, target_heading = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, _, prediction_heading = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_heading, target_heading,
+    name .. "/difference", "float32")
+  local desc = graph:new_operation("Cos", name .. "/cosine")
+  desc:add_input(difference)
+  desc:set_type("T", "float32")
+  local heading_cosine = desc:finish()
+  local clamped = tf.maximum(graph, tf.minimum(graph, heading_cosine,
+    tf.constant(graph, 1, name .. "/one", "float32"), name .. "/minimum",
+    "float32"), tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/clamped", "float32")
+  local angle = box3d_metric_acos(graph, clamped, name .. "/angle")
+  return tf.reduce_mean(graph, angle, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DHeadingError = Metrics.box3d_heading_error
+
+function Metrics.box3d_volume_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_volume_error"
+  local _, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, prediction_sizes = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local target_volume = tf.reduce_prod(graph, target_sizes, { 1 },
+    name .. "/target_volume", "float32", false)
+  local prediction_volume = tf.reduce_prod(graph, prediction_sizes, { 1 },
+    name .. "/prediction_volume", "float32", false)
+  local difference = tf.abs(graph, tf.sub(graph, prediction_volume,
+    target_volume, name .. "/difference", "float32"), name .. "/absolute",
+    "float32")
+  return tf.reduce_mean(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DVolumeError = Metrics.box3d_volume_error
+
+function Metrics.box3d_iou(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou"
+  local target_centers, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local prediction_centers, prediction_sizes = box3d_metric_components(graph,
+    prediction, name .. "/prediction")
+  local target_half = tf.mul(graph, target_sizes, tf.constant(graph, 0.5,
+    name .. "/target_half", "float32"), name .. "/target_half_sizes",
+    "float32")
+  local prediction_half = tf.mul(graph, prediction_sizes, tf.constant(graph,
+    0.5, name .. "/prediction_half", "float32"),
+    name .. "/prediction_half_sizes", "float32")
+  local target_high = tf.add(graph, target_centers, target_half,
+    name .. "/target_high", "float32")
+  local prediction_high = tf.add(graph, prediction_centers, prediction_half,
+    name .. "/prediction_high", "float32")
+  local target_low = tf.sub(graph, target_centers, target_half,
+    name .. "/target_low", "float32")
+  local prediction_low = tf.sub(graph, prediction_centers, prediction_half,
+    name .. "/prediction_low", "float32")
+  local high = tf.minimum(graph, target_high, prediction_high,
+    name .. "/high", "float32")
+  local low = tf.maximum(graph, target_low, prediction_low, name .. "/low",
+    "float32")
+  local overlap = tf.maximum(graph, tf.sub(graph, high, low,
+    name .. "/difference", "float32"), tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/overlap", "float32")
+  local intersection = tf.reduce_prod(graph, overlap, { 1 },
+    name .. "/intersection", "float32", false)
+  local target_volume = tf.reduce_prod(graph, target_sizes, { 1 },
+    name .. "/target_volume", "float32", false)
+  local prediction_volume = tf.reduce_prod(graph, prediction_sizes, { 1 },
+    name .. "/prediction_volume", "float32", false)
+  local union = tf.sub(graph, tf.add(graph, target_volume, prediction_volume,
+    name .. "/volume_sum", "float32"), intersection, name .. "/union",
+    "float32")
+  union = tf.maximum(graph, union, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_union", "float32")
+  local iou = tf.div(graph, intersection, union, name .. "/iou", "float32")
+  return tf.reduce_mean(graph, iou, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DIoU = Metrics.box3d_iou
+
 return Metrics

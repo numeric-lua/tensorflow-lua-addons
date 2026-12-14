@@ -21,10 +21,11 @@
 - mesh edge/face-area/perimeter/aspect-ratio/surface-area metrics;
 - mesh edge/face-area/perimeter/aspect-ratio/surface-area losses;
 - 3D box center/size/heading/volume/distance losses;
+- 3D box center/size-RMSE/heading/volume/IoU metrics;
 
 ### Tests
 
-- 775 graph-mode tests.
+- 780 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -11473,6 +11473,62 @@ test("box3d_distance_loss is zero for equal centers", function()
   assert_true(tfa.losses.Box3DDistanceLoss == tfa.losses.box3d_distance_loss)
 end)
 
+test("box3d_center_distance is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "m_center_boxes", "float32")
+  local output = tfa.metrics.box3d_center_distance(graph, boxes, boxes,
+    { name = "box_center_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D center distance")
+  assert_true(tfa.metrics.Box3DCenterDistance ==
+    tfa.metrics.box3d_center_distance)
+end)
+
+test("box3d_size_rmse is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } }, "m_size_boxes",
+    "float32")
+  local output = tfa.metrics.box3d_size_rmse(graph, boxes, boxes,
+    { name = "box_size_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D size RMSE")
+  assert_true(tfa.metrics.Box3DSizeRMSE == tfa.metrics.box3d_size_rmse)
+end)
+
+test("box3d_heading_error is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "m_heading_boxes", "float32")
+  local output = tfa.metrics.box3d_heading_error(graph, boxes, boxes,
+    { name = "box_heading_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D heading error")
+  assert_true(tfa.metrics.Box3DHeadingError ==
+    tfa.metrics.box3d_heading_error)
+end)
+
+test("box3d_volume_error is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "m_volume_boxes", "float32")
+  local output = tfa.metrics.box3d_volume_error(graph, boxes, boxes,
+    { name = "box_volume_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D volume error")
+  assert_true(tfa.metrics.Box3DVolumeError == tfa.metrics.box3d_volume_error)
+end)
+
+test("box3d_iou is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } }, "m_iou_boxes",
+    "float32")
+  local output = tfa.metrics.box3d_iou(graph, boxes, boxes, { name = "box_iou" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D IoU")
+  assert_true(tfa.metrics.Box3DIoU == tfa.metrics.box3d_iou)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
