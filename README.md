@@ -673,7 +673,10 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `mesh_face_area_loss`, `mesh_perimeter_loss`, `mesh_aspect_ratio_loss`, and
 `mesh_surface_area_loss` provide mesh regularization objectives.
 `box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
-`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
+`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression;
+`box3d_surface_area_loss`, `box3d_diagonal_loss`,
+`box3d_aspect_ratio_loss`, `box3d_center_l1`, and `box3d_size_l1` extend 3D
+objectives.
 `box3d_center_distance`, `box3d_size_rmse`, `box3d_heading_error`,
 `box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
 `box3d_surface_area_error`, `box3d_diagonal_error`,
@@ -719,7 +722,10 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `mesh_face_area_loss`, `mesh_perimeter_loss`, `mesh_aspect_ratio_loss`, and
 `mesh_surface_area_loss` provide mesh regularization objectives.
 `box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
-`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
+`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression;
+`box3d_surface_area_loss`, `box3d_diagonal_loss`,
+`box3d_aspect_ratio_loss`, `box3d_center_l1`, and `box3d_size_l1` extend 3D
+objectives.
 `box3d_center_distance`, `box3d_size_rmse`, `box3d_heading_error`,
 `box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
 `box3d_surface_area_error`, `box3d_diagonal_error`,
@@ -769,7 +775,10 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `mesh_face_area_loss`, `mesh_perimeter_loss`, `mesh_aspect_ratio_loss`, and
 `mesh_surface_area_loss` provide mesh regularization objectives.
 `box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
-`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
+`box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression;
+`box3d_surface_area_loss`, `box3d_diagonal_loss`,
+`box3d_aspect_ratio_loss`, `box3d_center_l1`, and `box3d_size_l1` extend 3D
+objectives.
 `box3d_center_distance`, `box3d_size_rmse`, `box3d_heading_error`,
 `box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
 `box3d_surface_area_error`, `box3d_diagonal_error`,

@@ -4939,4 +4939,120 @@ end
 
 Losses.Box3DDistanceLoss = Losses.box3d_distance_loss
 
+local function box3d_loss_size_axis(graph, sizes, index, name)
+  return tf.gather(graph, sizes, tf.constant(graph, { index },
+    name .. "/index", "int32"), 1, name .. "/axis", "float32", "int32")
+end
+
+local function box3d_loss_surface_area(graph, sizes, name)
+  local width = box3d_loss_size_axis(graph, sizes, 0, name .. "/width")
+  local length = box3d_loss_size_axis(graph, sizes, 1, name .. "/length")
+  local height = box3d_loss_size_axis(graph, sizes, 2, name .. "/height")
+  local first = tf.mul(graph, width, length, name .. "/width_length",
+    "float32")
+  local second = tf.mul(graph, width, height, name .. "/width_height",
+    "float32")
+  local third = tf.mul(graph, length, height, name .. "/length_height",
+    "float32")
+  local total = tf.add(graph, tf.add(graph, first, second,
+    name .. "/first_sum", "float32"), third, name .. "/sum", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 2, name .. "/two", "float32"),
+    name .. "/surface_area", "float32")
+end
+
+function Losses.box3d_surface_area_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_surface_area_loss"
+  local _, target_sizes = box3d_components(graph, target, name .. "/target")
+  local _, prediction_sizes = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local target_area = box3d_loss_surface_area(graph, target_sizes,
+    name .. "/target")
+  local prediction_area = box3d_loss_surface_area(graph, prediction_sizes,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_area, target_area,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.Box3DSurfaceAreaLoss = Losses.box3d_surface_area_loss
+
+function Losses.box3d_diagonal_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_diagonal_loss"
+  local _, target_sizes = box3d_components(graph, target, name .. "/target")
+  local _, prediction_sizes = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local target_diagonal = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target_sizes, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_diagonal",
+    "float32")
+  local prediction_diagonal = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(
+    graph, prediction_sizes, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false),
+    name .. "/prediction_diagonal", "float32")
+  local difference = tf.sub(graph, prediction_diagonal, target_diagonal,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.Box3DDiagonalLoss = Losses.box3d_diagonal_loss
+
+function Losses.box3d_aspect_ratio_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_aspect_ratio_loss"
+  local _, target_sizes = box3d_components(graph, target, name .. "/target")
+  local _, prediction_sizes = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local target_ratio = tf.div(graph, tf.reduce_max(graph, target_sizes, { 1 },
+    name .. "/target_maximum", "float32", false), tf.maximum(graph,
+    tf.reduce_min(graph, target_sizes, { 1 }, name .. "/target_minimum",
+      "float32", false), tf.constant(graph, 1e-12, name .. "/target_epsilon",
+      "float32"), name .. "/target_safe", "float32"), name .. "/target_ratio",
+    "float32")
+  local prediction_ratio = tf.div(graph, tf.reduce_max(graph, prediction_sizes,
+    { 1 }, name .. "/prediction_maximum", "float32", false), tf.maximum(graph,
+    tf.reduce_min(graph, prediction_sizes, { 1 },
+      name .. "/prediction_minimum", "float32", false), tf.constant(graph,
+      1e-12, name .. "/prediction_epsilon", "float32"),
+    name .. "/prediction_safe", "float32"), name .. "/prediction_ratio",
+    "float32")
+  local difference = tf.sub(graph, prediction_ratio, target_ratio,
+    name .. "/difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.Box3DAspectRatioLoss = Losses.box3d_aspect_ratio_loss
+
+function Losses.box3d_center_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_center_l1"
+  local target_centers = box3d_components(graph, target, name .. "/target")
+  local prediction_centers = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.abs(graph, tf.sub(graph, prediction_centers,
+    target_centers, name .. "/difference", "float32"), name .. "/absolute",
+    "float32")
+  return tf.reduce_mean(graph, difference, { 0, 1 }, name, "float32", false)
+end
+
+Losses.Box3DCenterL1 = Losses.box3d_center_l1
+
+function Losses.box3d_size_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_size_l1"
+  local _, target_sizes = box3d_components(graph, target, name .. "/target")
+  local _, prediction_sizes = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.abs(graph, tf.sub(graph, prediction_sizes,
+    target_sizes, name .. "/difference", "float32"), name .. "/absolute",
+    "float32")
+  return tf.reduce_mean(graph, difference, { 0, 1 }, name, "float32", false)
+end
+
+Losses.Box3DSizeL1 = Losses.box3d_size_l1
+
 return Losses

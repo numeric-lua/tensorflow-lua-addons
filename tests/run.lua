@@ -11587,6 +11587,64 @@ test("box3d_size_mae is zero for equal boxes", function()
   assert_true(tfa.metrics.Box3DSizeMAE == tfa.metrics.box3d_size_mae)
 end)
 
+test("box3d_surface_area_loss is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "surface_loss_boxes", "float32")
+  local output = tfa.losses.box3d_surface_area_loss(graph, boxes, boxes,
+    { name = "box_surface_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D surface-area loss")
+  assert_true(tfa.losses.Box3DSurfaceAreaLoss ==
+    tfa.losses.box3d_surface_area_loss)
+end)
+
+test("box3d_diagonal_loss is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "diagonal_loss_boxes", "float32")
+  local output = tfa.losses.box3d_diagonal_loss(graph, boxes, boxes,
+    { name = "box_diagonal_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D diagonal loss")
+  assert_true(tfa.losses.Box3DDiagonalLoss ==
+    tfa.losses.box3d_diagonal_loss)
+end)
+
+test("box3d_aspect_ratio_loss is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "aspect_loss_boxes", "float32")
+  local output = tfa.losses.box3d_aspect_ratio_loss(graph, boxes, boxes,
+    { name = "box_aspect_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D aspect-ratio loss")
+  assert_true(tfa.losses.Box3DAspectRatioLoss ==
+    tfa.losses.box3d_aspect_ratio_loss)
+end)
+
+test("box3d_center_l1 is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "center_l1_boxes", "float32")
+  local output = tfa.losses.box3d_center_l1(graph, boxes, boxes,
+    { name = "box_center_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D center L1")
+  assert_true(tfa.losses.Box3DCenterL1 == tfa.losses.box3d_center_l1)
+end)
+
+test("box3d_size_l1 is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "size_l1_boxes", "float32")
+  local output = tfa.losses.box3d_size_l1(graph, boxes, boxes,
+    { name = "box_size_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D size L1")
+  assert_true(tfa.losses.Box3DSizeL1 == tfa.losses.box3d_size_l1)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

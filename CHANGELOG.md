@@ -23,10 +23,11 @@
 - 3D box center/size/heading/volume/distance losses;
 - 3D box center/size-RMSE/heading/volume/IoU metrics;
 - 3D box surface-area/diagonal/aspect-ratio/center-RMSE/size-MAE metrics;
+- 3D box surface-area/diagonal/aspect-ratio/center-L1/size-L1 losses;
 
 ### Tests
 
-- 785 graph-mode tests.
+- 790 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
