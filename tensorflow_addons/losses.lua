@@ -5055,4 +5055,146 @@ end
 
 Losses.Box3DSizeL1 = Losses.box3d_size_l1
 
+local function box3d_overlap_terms(graph, target, prediction, name)
+  local target_centers, target_sizes = box3d_components(graph, target,
+    name .. "/target")
+  local prediction_centers, prediction_sizes = box3d_components(graph,
+    prediction, name .. "/prediction")
+  local target_half = tf.mul(graph, target_sizes, tf.constant(graph, 0.5,
+    name .. "/target_half", "float32"), name .. "/target_half_sizes",
+    "float32")
+  local prediction_half = tf.mul(graph, prediction_sizes, tf.constant(graph,
+    0.5, name .. "/prediction_half", "float32"),
+    name .. "/prediction_half_sizes", "float32")
+  local target_high = tf.add(graph, target_centers, target_half,
+    name .. "/target_high", "float32")
+  local prediction_high = tf.add(graph, prediction_centers, prediction_half,
+    name .. "/prediction_high", "float32")
+  local target_low = tf.sub(graph, target_centers, target_half,
+    name .. "/target_low", "float32")
+  local prediction_low = tf.sub(graph, prediction_centers, prediction_half,
+    name .. "/prediction_low", "float32")
+  local high = tf.minimum(graph, target_high, prediction_high,
+    name .. "/high", "float32")
+  local low = tf.maximum(graph, target_low, prediction_low, name .. "/low",
+    "float32")
+  local overlap = tf.maximum(graph, tf.sub(graph, high, low,
+    name .. "/overlap_difference", "float32"), tf.constant(graph, 0,
+    name .. "/overlap_zero", "float32"), name .. "/overlap", "float32")
+  local intersection = tf.reduce_prod(graph, overlap, { 1 },
+    name .. "/intersection", "float32", false)
+  local target_volume = tf.reduce_prod(graph, target_sizes, { 1 },
+    name .. "/target_volume", "float32", false)
+  local prediction_volume = tf.reduce_prod(graph, prediction_sizes, { 1 },
+    name .. "/prediction_volume", "float32", false)
+  local union = tf.sub(graph, tf.add(graph, target_volume, prediction_volume,
+    name .. "/volume_sum", "float32"), intersection, name .. "/union",
+    "float32")
+  local enclosing_high = tf.maximum(graph, target_high, prediction_high,
+    name .. "/enclosing_high", "float32")
+  local enclosing_low = tf.minimum(graph, target_low, prediction_low,
+    name .. "/enclosing_low", "float32")
+  local enclosing_size = tf.sub(graph, enclosing_high, enclosing_low,
+    name .. "/enclosing_size", "float32")
+  local enclosing_volume = tf.reduce_prod(graph, enclosing_size, { 1 },
+    name .. "/enclosing_volume", "float32", false)
+  local center_difference = tf.sub(graph, prediction_centers, target_centers,
+    name .. "/center_difference", "float32")
+  local center_squared = tf.reduce_sum(graph, tf.square(graph,
+    center_difference, name .. "/center_squared", "float32"), { 1 },
+    name .. "/center_squared_sum", "float32", false)
+  local enclosing_diagonal_squared = tf.reduce_sum(graph, tf.square(graph,
+    enclosing_size, name .. "/enclosing_squared", "float32"), { 1 },
+    name .. "/enclosing_squared_sum", "float32", false)
+  return intersection, union, enclosing_volume, center_squared,
+    enclosing_diagonal_squared
+end
+
+local function safe_box3d_ratio(graph, numerator, denominator, name)
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_denominator", "float32")
+  return tf.div(graph, numerator, denominator, name .. "/ratio", "float32")
+end
+
+function Losses.box3d_iou_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_iou_loss"
+  local intersection, union = box3d_overlap_terms(graph, target, prediction,
+    name)
+  local iou = safe_box3d_ratio(graph, intersection, union, name .. "/iou")
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), iou, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.Box3DIoULoss = Losses.box3d_iou_loss
+
+function Losses.box3d_giou_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_giou_loss"
+  local intersection, union, enclosing = box3d_overlap_terms(graph, target,
+    prediction, name)
+  local iou = safe_box3d_ratio(graph, intersection, union, name .. "/iou")
+  local enclosing_ratio = safe_box3d_ratio(graph, tf.sub(graph, enclosing,
+    union, name .. "/difference", "float32"), enclosing, name .. "/enclosing")
+  local giou = tf.sub(graph, iou, enclosing_ratio, name .. "/giou", "float32")
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), giou, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.Box3DGIoULoss = Losses.box3d_giou_loss
+
+function Losses.box3d_diou_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_diou_loss"
+  local intersection, union, _, center_squared, diagonal_squared =
+    box3d_overlap_terms(graph, target, prediction, name)
+  local iou = safe_box3d_ratio(graph, intersection, union, name .. "/iou")
+  local distance_ratio = safe_box3d_ratio(graph, center_squared,
+    diagonal_squared, name .. "/distance")
+  local diou = tf.sub(graph, iou, distance_ratio, name .. "/diou", "float32")
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), diou, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.Box3DDIoULoss = Losses.box3d_diou_loss
+
+function Losses.box3d_heading_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_heading_cosine_loss"
+  local _, _, target_heading = box3d_components(graph, target,
+    name .. "/target")
+  local _, _, prediction_heading = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_heading, target_heading,
+    name .. "/difference", "float32")
+  local desc = graph:new_operation("Cos", name .. "/cosine")
+  desc:add_input(difference)
+  desc:set_type("T", "float32")
+  local heading_cosine = desc:finish()
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), heading_cosine, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.Box3DHeadingCosineLoss = Losses.box3d_heading_cosine_loss
+
+function Losses.box3d_center_rmse_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_center_rmse_loss"
+  local target_centers = box3d_components(graph, target, name .. "/target")
+  local prediction_centers = box3d_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_centers, target_centers,
+    name .. "/difference", "float32")
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/mean", "float32",
+    false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Losses.Box3DCenterRMSELoss = Losses.box3d_center_rmse_loss
+
 return Losses

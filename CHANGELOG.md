@@ -27,10 +27,11 @@
 - 3D box center/size/heading/volume/diagonal accuracy metrics;
 - 3D IoU accuracy/outlier/MAE/RMSE/min metrics;
 - 3D IoU max/variance/std plus center/size-error maxima;
+- 3D IoU/GIoU/DIoU/heading-cosine/center-RMSE losses;
 
 ### Tests
 
-- 805 graph-mode tests.
+- 810 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
