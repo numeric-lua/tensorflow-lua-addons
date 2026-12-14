@@ -11529,6 +11529,64 @@ test("box3d_iou is one for equal boxes", function()
   assert_true(tfa.metrics.Box3DIoU == tfa.metrics.box3d_iou)
 end)
 
+test("box3d_surface_area_error is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "surface_area_boxes", "float32")
+  local output = tfa.metrics.box3d_surface_area_error(graph, boxes, boxes,
+    { name = "box_surface_area" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D surface area error")
+  assert_true(tfa.metrics.Box3DSurfaceAreaError ==
+    tfa.metrics.box3d_surface_area_error)
+end)
+
+test("box3d_diagonal_error is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "diagonal_boxes", "float32")
+  local output = tfa.metrics.box3d_diagonal_error(graph, boxes, boxes,
+    { name = "box_diagonal" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D diagonal error")
+  assert_true(tfa.metrics.Box3DDiagonalError ==
+    tfa.metrics.box3d_diagonal_error)
+end)
+
+test("box3d_aspect_ratio_error is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "aspect_ratio_boxes", "float32")
+  local output = tfa.metrics.box3d_aspect_ratio_error(graph, boxes, boxes,
+    { name = "box_aspect_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D aspect-ratio error")
+  assert_true(tfa.metrics.Box3DAspectRatioError ==
+    tfa.metrics.box3d_aspect_ratio_error)
+end)
+
+test("box3d_center_rmse is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "center_rmse_boxes", "float32")
+  local output = tfa.metrics.box3d_center_rmse(graph, boxes, boxes,
+    { name = "box_center_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D center RMSE")
+  assert_true(tfa.metrics.Box3DCenterRMSE == tfa.metrics.box3d_center_rmse)
+end)
+
+test("box3d_size_mae is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "size_mae_boxes", "float32")
+  local output = tfa.metrics.box3d_size_mae(graph, boxes, boxes,
+    { name = "box_size_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D size MAE")
+  assert_true(tfa.metrics.Box3DSizeMAE == tfa.metrics.box3d_size_mae)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

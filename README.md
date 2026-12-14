@@ -675,7 +675,10 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
 `box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
 `box3d_center_distance`, `box3d_size_rmse`, `box3d_heading_error`,
-`box3d_volume_error`, and `box3d_iou` cover 3D box metrics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
+`box3d_surface_area_error`, `box3d_diagonal_error`,
+`box3d_aspect_ratio_error`, `box3d_center_rmse`, and `box3d_size_mae` extend
+3D diagnostics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -718,7 +721,10 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
 `box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
 `box3d_center_distance`, `box3d_size_rmse`, `box3d_heading_error`,
-`box3d_volume_error`, and `box3d_iou` cover 3D box metrics. `ordinal_binary`, `ordinal_mse`,
+`box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
+`box3d_surface_area_error`, `box3d_diagonal_error`,
+`box3d_aspect_ratio_error`, `box3d_center_rmse`, and `box3d_size_mae` extend
+3D diagnostics. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -765,7 +771,10 @@ objectives. `normal_angular_error`, `normal_accuracy`, `normal_rmse`,
 `box3d_center_loss`, `box3d_size_loss`, `box3d_heading_loss`,
 `box3d_volume_loss`, and `box3d_distance_loss` cover 3D box regression.
 `box3d_center_distance`, `box3d_size_rmse`, `box3d_heading_error`,
-`box3d_volume_error`, and `box3d_iou` cover 3D box metrics.
+`box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
+`box3d_surface_area_error`, `box3d_diagonal_error`,
+`box3d_aspect_ratio_error`, `box3d_center_rmse`, and `box3d_size_mae` extend
+3D diagnostics.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 
