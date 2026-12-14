@@ -11645,6 +11645,66 @@ test("box3d_size_l1 is zero for equal boxes", function()
   assert_true(tfa.losses.Box3DSizeL1 == tfa.losses.box3d_size_l1)
 end)
 
+test("box3d_center_accuracy is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "center_acc_boxes", "float32")
+  local output = tfa.metrics.box3d_center_accuracy(graph, boxes, boxes, 0.1,
+    { name = "box_center_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D center accuracy")
+  assert_true(tfa.metrics.Box3DCenterAccuracy ==
+    tfa.metrics.box3d_center_accuracy)
+end)
+
+test("box3d_size_accuracy is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "size_acc_boxes", "float32")
+  local output = tfa.metrics.box3d_size_accuracy(graph, boxes, boxes, 0.1,
+    { name = "box_size_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D size accuracy")
+  assert_true(tfa.metrics.Box3DSizeAccuracy ==
+    tfa.metrics.box3d_size_accuracy)
+end)
+
+test("box3d_heading_accuracy is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "heading_acc_boxes", "float32")
+  local output = tfa.metrics.box3d_heading_accuracy(graph, boxes, boxes, 0.1,
+    { name = "box_heading_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D heading accuracy")
+  assert_true(tfa.metrics.Box3DHeadingAccuracy ==
+    tfa.metrics.box3d_heading_accuracy)
+end)
+
+test("box3d_volume_accuracy is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "volume_acc_boxes", "float32")
+  local output = tfa.metrics.box3d_volume_accuracy(graph, boxes, boxes, 0.1,
+    { name = "box_volume_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D volume accuracy")
+  assert_true(tfa.metrics.Box3DVolumeAccuracy ==
+    tfa.metrics.box3d_volume_accuracy)
+end)
+
+test("box3d_diagonal_accuracy is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "diagonal_acc_boxes", "float32")
+  local output = tfa.metrics.box3d_diagonal_accuracy(graph, boxes, boxes, 0.1,
+    { name = "box_diagonal_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D diagonal accuracy")
+  assert_true(tfa.metrics.Box3DDiagonalAccuracy ==
+    tfa.metrics.box3d_diagonal_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -5482,4 +5482,133 @@ end
 
 Metrics.Box3DSizeMAE = Metrics.box3d_size_mae
 
+local function box3d_accuracy(graph, values, threshold, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, values,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+local function box3d_center_distances(graph, target, prediction, name)
+  local target_centers = box3d_metric_components(graph, target,
+    name .. "/target")
+  local prediction_centers = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_centers, target_centers,
+    name .. "/difference", "float32")
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 1 }, name .. "/squared_sum", "float32",
+    false), name .. "/distances", "float32")
+end
+
+local function box3d_size_errors(graph, target, prediction, name)
+  local _, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, prediction_sizes = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_sizes, target_sizes,
+    name .. "/difference", "float32")
+  return tf.sqrt(graph, tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 1 }, name .. "/mean", "float32", false),
+    name .. "/sizes", "float32")
+end
+
+local function box3d_heading_errors(graph, target, prediction, name)
+  local _, _, target_heading = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, _, prediction_heading = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, prediction_heading, target_heading,
+    name .. "/difference", "float32")
+  local desc = graph:new_operation("Cos", name .. "/cosine")
+  desc:add_input(difference)
+  desc:set_type("T", "float32")
+  local heading_cosine = desc:finish()
+  local clamped = tf.maximum(graph, tf.minimum(graph, heading_cosine,
+    tf.constant(graph, 1, name .. "/one", "float32"), name .. "/minimum",
+    "float32"), tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/clamped", "float32")
+  return box3d_metric_acos(graph, clamped, name .. "/angle")
+end
+
+local function box3d_volume_errors(graph, target, prediction, name)
+  local _, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, prediction_sizes = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local target_volume = tf.reduce_prod(graph, target_sizes, { 1 },
+    name .. "/target_volume", "float32", false)
+  local prediction_volume = tf.reduce_prod(graph, prediction_sizes, { 1 },
+    name .. "/prediction_volume", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_volume, target_volume,
+    name .. "/difference", "float32"), name .. "/errors", "float32")
+end
+
+local function box3d_diagonal_errors(graph, target, prediction, name)
+  local _, target_sizes = box3d_metric_components(graph, target,
+    name .. "/target")
+  local _, prediction_sizes = box3d_metric_components(graph, prediction,
+    name .. "/prediction")
+  local target_diagonal = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target_sizes, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_diagonal",
+    "float32")
+  local prediction_diagonal = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(
+    graph, prediction_sizes, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false),
+    name .. "/prediction_diagonal", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_diagonal, target_diagonal,
+    name .. "/difference", "float32"), name .. "/errors", "float32")
+end
+
+function Metrics.box3d_center_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_center_accuracy"
+  local distances = box3d_center_distances(graph, target, prediction, name)
+  return box3d_accuracy(graph, distances, threshold, name)
+end
+
+Metrics.Box3DCenterAccuracy = Metrics.box3d_center_accuracy
+
+function Metrics.box3d_size_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_size_accuracy"
+  local errors = box3d_size_errors(graph, target, prediction, name)
+  return box3d_accuracy(graph, errors, threshold, name)
+end
+
+Metrics.Box3DSizeAccuracy = Metrics.box3d_size_accuracy
+
+function Metrics.box3d_heading_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_heading_accuracy"
+  local errors = box3d_heading_errors(graph, target, prediction, name)
+  return box3d_accuracy(graph, errors, threshold, name)
+end
+
+Metrics.Box3DHeadingAccuracy = Metrics.box3d_heading_accuracy
+
+function Metrics.box3d_volume_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_volume_accuracy"
+  local errors = box3d_volume_errors(graph, target, prediction, name)
+  return box3d_accuracy(graph, errors, threshold, name)
+end
+
+Metrics.Box3DVolumeAccuracy = Metrics.box3d_volume_accuracy
+
+function Metrics.box3d_diagonal_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "box3d_diagonal_accuracy"
+  local errors = box3d_diagonal_errors(graph, target, prediction, name)
+  return box3d_accuracy(graph, errors, threshold, name)
+end
+
+Metrics.Box3DDiagonalAccuracy = Metrics.box3d_diagonal_accuracy
+
 return Metrics

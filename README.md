@@ -681,7 +681,9 @@ objectives.
 `box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
 `box3d_surface_area_error`, `box3d_diagonal_error`,
 `box3d_aspect_ratio_error`, `box3d_center_rmse`, and `box3d_size_mae` extend
-3D diagnostics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+3D diagnostics; `box3d_center_accuracy`, `box3d_size_accuracy`,
+`box3d_heading_accuracy`, `box3d_volume_accuracy`, and
+`box3d_diagonal_accuracy` add thresholded 3D accuracies. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -730,7 +732,9 @@ objectives.
 `box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
 `box3d_surface_area_error`, `box3d_diagonal_error`,
 `box3d_aspect_ratio_error`, `box3d_center_rmse`, and `box3d_size_mae` extend
-3D diagnostics. `ordinal_binary`, `ordinal_mse`,
+3D diagnostics; `box3d_center_accuracy`, `box3d_size_accuracy`,
+`box3d_heading_accuracy`, `box3d_volume_accuracy`, and
+`box3d_diagonal_accuracy` add thresholded 3D accuracies. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -783,7 +787,9 @@ objectives.
 `box3d_volume_error`, and `box3d_iou` cover 3D box metrics;
 `box3d_surface_area_error`, `box3d_diagonal_error`,
 `box3d_aspect_ratio_error`, `box3d_center_rmse`, and `box3d_size_mae` extend
-3D diagnostics.
+3D diagnostics; `box3d_center_accuracy`, `box3d_size_accuracy`,
+`box3d_heading_accuracy`, `box3d_volume_accuracy`, and
+`box3d_diagonal_accuracy` add thresholded 3D accuracies.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 
