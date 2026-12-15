@@ -12222,6 +12222,60 @@ test("quaternion_norm_loss is zero for unit quaternions", function()
     tfa.losses.quaternion_norm_loss)
 end)
 
+test("signal_energy sums squared amplitudes", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "energy_signal",
+    "float32")
+  local output = tfa.metrics.signal_energy(graph, signal,
+    { name = "signal_energy" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "signal energy")
+  assert_true(tfa.metrics.SignalEnergy == tfa.metrics.signal_energy)
+end)
+
+test("root_mean_square computes RMS", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "rms_signal", "float32")
+  local output = tfa.metrics.root_mean_square(graph, signal,
+    { name = "root_mean_square" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "root mean square")
+  assert_true(tfa.metrics.RootMeanSquare == tfa.metrics.root_mean_square)
+end)
+
+test("crest_factor compares peak to RMS", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "crest_signal",
+    "float32")
+  local output = tfa.metrics.crest_factor(graph, signal,
+    { name = "crest_factor" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "crest factor")
+  assert_true(tfa.metrics.CrestFactor == tfa.metrics.crest_factor)
+end)
+
+test("rms_error is zero for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "rms_error_signal",
+    "float32")
+  local output = tfa.metrics.rms_error(graph, signal, signal,
+    { name = "rms_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "RMS error")
+  assert_true(tfa.metrics.RMSError == tfa.metrics.rms_error)
+end)
+
+test("signal_to_noise_ratio is large for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "snr_signal", "float32")
+  local output = tfa.metrics.signal_to_noise_ratio(graph, signal, signal,
+    { name = "snr" })
+  local value = run(graph, {}, output)
+  assert_true(value > 100, "signal-to-noise ratio")
+  assert_true(tfa.metrics.SignalToNoiseRatio ==
+    tfa.metrics.signal_to_noise_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

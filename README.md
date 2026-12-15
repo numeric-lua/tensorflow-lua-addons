@@ -701,7 +701,9 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `quaternion_distance`, `quaternion_norm_error`, `quaternion_accuracy`, and
 `quaternion_dot` cover quaternion metrics; `quaternion_l1`, `quaternion_l2`,
 `quaternion_cosine_loss`, `quaternion_angular_loss`, and `quaternion_norm_loss`
-provide quaternion objectives. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+provide quaternion objectives. `signal_energy`, `root_mean_square`,
+`crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
+diagnostics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -770,7 +772,9 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `quaternion_distance`, `quaternion_norm_error`, `quaternion_accuracy`, and
 `quaternion_dot` cover quaternion metrics; `quaternion_l1`, `quaternion_l2`,
 `quaternion_cosine_loss`, `quaternion_angular_loss`, and `quaternion_norm_loss`
-provide quaternion objectives. `ordinal_binary`, `ordinal_mse`,
+provide quaternion objectives. `signal_energy`, `root_mean_square`,
+`crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
+diagnostics. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -843,7 +847,9 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `quaternion_distance`, `quaternion_norm_error`, `quaternion_accuracy`, and
 `quaternion_dot` cover quaternion metrics; `quaternion_l1`, `quaternion_l2`,
 `quaternion_cosine_loss`, `quaternion_angular_loss`, and `quaternion_norm_loss`
-provide quaternion objectives.
+provide quaternion objectives. `signal_energy`, `root_mean_square`,
+`crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
+diagnostics.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

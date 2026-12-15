@@ -34,10 +34,11 @@
 - rotation-matrix L1/L2/orthogonality/determinant/geodesic losses;
 - quaternion angular/distance/norm-error/accuracy/dot metrics;
 - quaternion L1/L2/cosine/angular/norm losses;
+- signal energy/RMS/crest/RMS-error/SNR metrics;
 
 ### Tests
 
-- 840 graph-mode tests.
+- 845 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

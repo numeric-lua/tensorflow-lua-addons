@@ -6168,4 +6168,85 @@ end
 
 Metrics.QuaternionDot = Metrics.quaternion_dot
 
+local function signal_values(graph, signal, name)
+  return tf.cast(graph, Ops.flatten(graph, tf.cast(graph, signal,
+    signal.dtype or "float32", "float32", name .. "/signal_int"),
+    name .. "/signal", "float32"), "float32", "float32",
+    name .. "/signal_flat")
+end
+
+function Metrics.signal_energy(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_energy"
+  local values = signal_values(graph, signal, name)
+  return tf.reduce_sum(graph, tf.square(graph, values, name .. "/squared",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.SignalEnergy = Metrics.signal_energy
+
+function Metrics.root_mean_square(graph, signal, options)
+  options = options or {}
+  local name = options.name or "root_mean_square"
+  local values = signal_values(graph, signal, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.RootMeanSquare = Metrics.root_mean_square
+
+function Metrics.crest_factor(graph, signal, options)
+  options = options or {}
+  local name = options.name or "crest_factor"
+  local values = signal_values(graph, signal, name)
+  local peak = tf.reduce_max(graph, tf.abs(graph, values,
+    name .. "/absolute", "float32"), { 0 }, name .. "/peak", "float32", false)
+  local rms = Metrics.root_mean_square(graph, signal, { name = name .. "/rms" })
+  rms = tf.maximum(graph, rms, tf.constant(graph, 1e-12, name .. "/epsilon",
+    "float32"), name .. "/safe_rms", "float32")
+  return tf.div(graph, peak, rms, name, "float32")
+end
+
+Metrics.CrestFactor = Metrics.crest_factor
+
+function Metrics.rms_error(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "rms_error"
+  local clean_values = signal_values(graph, clean, name .. "/clean")
+  local noisy_values = signal_values(graph, noisy, name .. "/noisy")
+  local difference = tf.sub(graph, noisy_values, clean_values,
+    name .. "/difference", "float32")
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.RMSError = Metrics.rms_error
+
+function Metrics.signal_to_noise_ratio(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "signal_to_noise_ratio"
+  local clean_values = signal_values(graph, clean, name .. "/clean")
+  local noisy_values = signal_values(graph, noisy, name .. "/noisy")
+  local clean_energy = tf.reduce_sum(graph, tf.square(graph, clean_values,
+    name .. "/clean_squared", "float32"), { 0 }, name .. "/clean_energy",
+    "float32", false)
+  local difference = tf.sub(graph, noisy_values, clean_values,
+    name .. "/difference", "float32")
+  local noise_energy = tf.maximum(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/noise_squared", "float32"), { 0 },
+    name .. "/noise_energy", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_noise_energy", "float32")
+  local ratio = tf.div(graph, clean_energy, noise_energy, name .. "/ratio",
+    "float32")
+  local logarithm = tf.div(graph, tf.log(graph, ratio, name .. "/log",
+    "float32"), tf.constant(graph, math.log(10), name .. "/log_ten",
+    "float32"), name .. "/log10", "float32")
+  return tf.mul(graph, logarithm, tf.constant(graph, 10, name .. "/ten",
+    "float32"), name, "float32")
+end
+
+Metrics.SignalToNoiseRatio = Metrics.signal_to_noise_ratio
+
 return Metrics
