@@ -5197,4 +5197,123 @@ end
 
 Losses.Box3DCenterRMSELoss = Losses.box3d_center_rmse_loss
 
+local function rotation_loss_matrices(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  return target, prediction
+end
+
+function Losses.rotation_matrix_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_matrix_l1"
+  local targets, predictions = rotation_loss_matrices(graph, target, prediction,
+    name)
+  local difference = tf.abs(graph, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, difference, { 0, 1 }, name, "float32", false)
+end
+
+Losses.RotationMatrixL1 = Losses.rotation_matrix_l1
+
+function Losses.rotation_matrix_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_matrix_l2"
+  local targets, predictions = rotation_loss_matrices(graph, target, prediction,
+    name)
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.RotationMatrixL2 = Losses.rotation_matrix_l2
+
+function Losses.rotation_orthogonality_loss(graph, rotation, options)
+  options = options or {}
+  local name = options.name or "rotation_orthogonality_loss"
+  local matrix = tf.cast(graph, rotation, rotation.dtype or "float32",
+    "float32", name .. "/rotation")
+  local transposed = tf.transpose(graph, matrix, { 1, 0 },
+    name .. "/transposed", "float32")
+  local product = tf.matmul(graph, transposed, matrix, name .. "/product",
+    "float32")
+  local identity = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, name .. "/identity", "float32")
+  local difference = tf.sub(graph, product, identity, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.RotationOrthogonalityLoss = Losses.rotation_orthogonality_loss
+
+local function rotation_loss_determinant(graph, rotation, name)
+  local matrix = tf.cast(graph, rotation, rotation.dtype or "float32",
+    "float32", name .. "/rotation")
+  local flat = tf.reshape(graph, matrix, { 9 }, name .. "/flat", "float32")
+  local function entry(index, suffix)
+    return tf.gather(graph, flat, tf.constant(graph, index,
+      name .. "/index_" .. suffix, "int32"), 0, name .. "/entry_" .. suffix,
+      "float32", "int32")
+  end
+  local a = entry(0, "a")
+  local b = entry(1, "b")
+  local c = entry(2, "c")
+  local d = entry(3, "d")
+  local e = entry(4, "e")
+  local f = entry(5, "f")
+  local g = entry(6, "g")
+  local h = entry(7, "h")
+  local i = entry(8, "i")
+  local first = tf.mul(graph, a, tf.sub(graph, tf.mul(graph, e, i,
+    name .. "/ei", "float32"), tf.mul(graph, f, h, name .. "/fh", "float32"),
+    name .. "/ei_fh", "float32"), name .. "/first", "float32")
+  local second = tf.mul(graph, b, tf.sub(graph, tf.mul(graph, d, i,
+    name .. "/di", "float32"), tf.mul(graph, f, g, name .. "/fg", "float32"),
+    name .. "/di_fg", "float32"), name .. "/second", "float32")
+  local third = tf.mul(graph, c, tf.sub(graph, tf.mul(graph, d, h,
+    name .. "/dh", "float32"), tf.mul(graph, e, g, name .. "/eg", "float32"),
+    name .. "/dh_eg", "float32"), name .. "/third", "float32")
+  return tf.add(graph, tf.sub(graph, first, second,
+    name .. "/first_minus_second", "float32"), third,
+    name .. "/determinant", "float32")
+end
+
+function Losses.rotation_determinant_loss(graph, rotation, options)
+  options = options or {}
+  local name = options.name or "rotation_determinant_loss"
+  local determinant = rotation_loss_determinant(graph, rotation, name)
+  local difference = tf.sub(graph, determinant, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/difference", "float32")
+  return tf.square(graph, difference, name, "float32")
+end
+
+Losses.RotationDeterminantLoss = Losses.rotation_determinant_loss
+
+function Losses.rotation_geodesic_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_geodesic_loss"
+  local targets, predictions = rotation_loss_matrices(graph, target, prediction,
+    name)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0, 1 }, name .. "/dot", "float32",
+    false)
+  local geodesic_cosine = tf.div(graph, tf.sub(graph, dot, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/offset", "float32"),
+    tf.constant(graph, 2, name .. "/two", "float32"), name .. "/cosine",
+    "float32")
+  geodesic_cosine = tf.maximum(graph, tf.minimum(graph, geodesic_cosine, tf.constant(graph, 1,
+    name .. "/cosine_max", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+  local desc = graph:new_operation("Acos", name .. "/angle")
+  desc:add_input(geodesic_cosine)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+Losses.RotationGeodesicLoss = Losses.rotation_geodesic_loss
+
 return Losses

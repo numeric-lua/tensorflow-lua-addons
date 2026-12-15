@@ -12047,6 +12047,64 @@ test("rotation_determinant_accuracy is one for identity", function()
     tfa.metrics.rotation_determinant_accuracy)
 end)
 
+test("rotation_matrix_l1 is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "l1_rotation", "float32")
+  local output = tfa.losses.rotation_matrix_l1(graph, rotation, rotation,
+    { name = "rotation_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "rotation matrix L1")
+  assert_true(tfa.losses.RotationMatrixL1 == tfa.losses.rotation_matrix_l1)
+end)
+
+test("rotation_matrix_l2 is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "l2_rotation", "float32")
+  local output = tfa.losses.rotation_matrix_l2(graph, rotation, rotation,
+    { name = "rotation_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "rotation matrix L2")
+  assert_true(tfa.losses.RotationMatrixL2 == tfa.losses.rotation_matrix_l2)
+end)
+
+test("rotation_orthogonality_loss is zero for identity", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "orthogonality_loss_rotation", "float32")
+  local output = tfa.losses.rotation_orthogonality_loss(graph, rotation,
+    { name = "orthogonality_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "orthogonality loss")
+  assert_true(tfa.losses.RotationOrthogonalityLoss ==
+    tfa.losses.rotation_orthogonality_loss)
+end)
+
+test("rotation_determinant_loss is zero for identity", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "determinant_loss_rotation", "float32")
+  local output = tfa.losses.rotation_determinant_loss(graph, rotation,
+    { name = "determinant_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "determinant loss")
+  assert_true(tfa.losses.RotationDeterminantLoss ==
+    tfa.losses.rotation_determinant_loss)
+end)
+
+test("rotation_geodesic_loss is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "geodesic_rotation", "float32")
+  local output = tfa.losses.rotation_geodesic_loss(graph, rotation, rotation,
+    { name = "geodesic_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "geodesic loss")
+  assert_true(tfa.losses.RotationGeodesicLoss ==
+    tfa.losses.rotation_geodesic_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
