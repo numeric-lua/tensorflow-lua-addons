@@ -5415,4 +5415,102 @@ end
 
 Losses.QuaternionNormLoss = Losses.quaternion_norm_loss
 
+local function signal_loss_values(graph, target, prediction, name)
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, target,
+    target.dtype or "float32", "float32", name .. "/target_int"),
+    name .. "/target", "float32"), "float32", "float32",
+    name .. "/target_flat")
+  local predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    prediction, prediction.dtype or "float32", "float32",
+    name .. "/prediction_int"), name .. "/prediction", "float32"), "float32",
+    "float32", name .. "/prediction_flat")
+  return targets, predictions, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+end
+
+function Losses.signal_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "signal_l1"
+  local _, _, difference = signal_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Losses.SignalL1 = Losses.signal_l1
+
+function Losses.signal_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "signal_l2"
+  local _, _, difference = signal_loss_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0 }, name, "float32", false)
+end
+
+Losses.SignalL2 = Losses.signal_l2
+
+function Losses.signal_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "signal_rmse"
+  local _, _, difference = signal_loss_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Losses.SignalRMSE = Losses.signal_rmse
+
+function Losses.signal_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "signal_cosine_loss"
+  local targets, predictions = signal_loss_values(graph, target, prediction,
+    name)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    predictions, name .. "/prediction_squared", "float32"), { 0 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local signal_cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  signal_cosine = tf.maximum(graph, tf.minimum(graph, signal_cosine, tf.constant(graph, 1,
+    name .. "/one_cosine", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    signal_cosine, name, "float32")
+end
+
+Losses.SignalCosineLoss = Losses.signal_cosine_loss
+
+function Losses.signal_snr_loss(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "signal_snr_loss"
+  local targets, _, difference = signal_loss_values(graph, clean, noisy, name)
+  local clean_energy = tf.maximum(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/clean_squared", "float32"), { 0 },
+    name .. "/clean_energy_raw", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/clean_epsilon", "float32"), name .. "/clean_energy", "float32")
+  local noise_energy = tf.maximum(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/noise_squared", "float32"), { 0 },
+    name .. "/noise_energy_raw", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/noise_epsilon", "float32"), name .. "/noise_energy", "float32")
+  local ratio = tf.div(graph, noise_energy, clean_energy, name .. "/ratio",
+    "float32")
+  local logarithm = tf.div(graph, tf.log(graph, ratio, name .. "/log",
+    "float32"), tf.constant(graph, math.log(10), name .. "/log_ten",
+    "float32"), name .. "/log10", "float32")
+  return tf.mul(graph, logarithm, tf.constant(graph, 10, name .. "/ten",
+    "float32"), name, "float32")
+end
+
+Losses.SignalSNRLoss = Losses.signal_snr_loss
+
 return Losses

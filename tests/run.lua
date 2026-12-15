@@ -12276,6 +12276,61 @@ test("signal_to_noise_ratio is large for equal signals", function()
     tfa.metrics.signal_to_noise_ratio)
 end)
 
+test("signal_l1 is zero for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "signal_l1_input",
+    "float32")
+  local output = tfa.losses.signal_l1(graph, signal, signal,
+    { name = "signal_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "signal L1")
+  assert_true(tfa.losses.SignalL1 == tfa.losses.signal_l1)
+end)
+
+test("signal_l2 is zero for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "signal_l2_input",
+    "float32")
+  local output = tfa.losses.signal_l2(graph, signal, signal,
+    { name = "signal_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "signal L2")
+  assert_true(tfa.losses.SignalL2 == tfa.losses.signal_l2)
+end)
+
+test("signal_rmse is zero for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "signal_rmse_input",
+    "float32")
+  local output = tfa.losses.signal_rmse(graph, signal, signal,
+    { name = "signal_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "signal RMSE")
+  assert_true(tfa.losses.SignalRMSE == tfa.losses.signal_rmse)
+end)
+
+test("signal_cosine_loss is zero for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "signal_cosine_input",
+    "float32")
+  local output = tfa.losses.signal_cosine_loss(graph, signal, signal,
+    { name = "signal_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "signal cosine loss")
+  assert_true(tfa.losses.SignalCosineLoss == tfa.losses.signal_cosine_loss)
+end)
+
+test("signal_snr_loss is negative for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "signal_snr_input",
+    "float32")
+  local output = tfa.losses.signal_snr_loss(graph, signal, signal,
+    { name = "signal_snr" })
+  local value = run(graph, {}, output)
+  assert_true(value < -100, "signal SNR loss")
+  assert_true(tfa.losses.SignalSNRLoss == tfa.losses.signal_snr_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
