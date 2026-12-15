@@ -4684,7 +4684,8 @@ function Losses.normal_l1(graph, target, prediction, options)
   options = options or {}
   local name = options.name or "normal_l1"
   local _, difference = normal_loss_values(graph, target, prediction, name)
-  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/l1_absolute",
+    "float32")
   return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
 end
 
@@ -5315,5 +5316,103 @@ function Losses.rotation_geodesic_loss(graph, target, prediction, options)
 end
 
 Losses.RotationGeodesicLoss = Losses.rotation_geodesic_loss
+
+local function quaternion_loss_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, target, prediction,
+    name .. "/dot_product", "float32"), { 1 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    prediction, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosines = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  cosines = tf.minimum(graph, tf.abs(graph, cosines, name .. "/absolute",
+    "float32"), tf.constant(graph, 1, name .. "/one", "float32"),
+    name .. "/clamped", "float32")
+  return cosines, target_norm, prediction_norm,
+    tf.sub(graph, prediction, target, name .. "/difference", "float32")
+end
+
+function Losses.quaternion_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_l1"
+  local _, _, _, difference = quaternion_loss_values(graph, target, prediction,
+    name)
+  local absolute = tf.abs(graph, difference, name .. "/l1_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Losses.QuaternionL1 = Losses.quaternion_l1
+
+function Losses.quaternion_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_l2"
+  local _, _, _, difference = quaternion_loss_values(graph, target, prediction,
+    name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0, 1 }, name, "float32", false)
+end
+
+Losses.QuaternionL2 = Losses.quaternion_l2
+
+function Losses.quaternion_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_cosine_loss"
+  local cosines = quaternion_loss_values(graph, target, prediction, name)
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss",
+    "float32"), cosines, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.QuaternionCosineLoss = Losses.quaternion_cosine_loss
+
+function Losses.quaternion_angular_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_angular_loss"
+  local cosines = quaternion_loss_values(graph, target, prediction, name)
+  local desc = graph:new_operation("Acos", name .. "/angle")
+  desc:add_input(cosines)
+  desc:set_type("T", "float32")
+  local angle = tf.mul(graph, desc:finish(), tf.constant(graph, 2,
+    name .. "/two", "float32"), name .. "/angular", "float32")
+  return tf.reduce_mean(graph, angle, { 0 }, name, "float32", false)
+end
+
+Losses.QuaternionAngularLoss = Losses.quaternion_angular_loss
+
+function Losses.quaternion_norm_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_norm_loss"
+  local _, target_norm, prediction_norm = quaternion_loss_values(graph, target,
+    prediction, name)
+  local target_error = tf.square(graph, tf.sub(graph, target_norm,
+    tf.constant(graph, 1, name .. "/one_target", "float32"),
+    name .. "/target_difference", "float32"),
+    name .. "/target_error_squared", "float32")
+  local prediction_error = tf.square(graph, tf.sub(graph, prediction_norm,
+    tf.constant(graph, 1, name .. "/one_prediction", "float32"),
+    name .. "/prediction_difference", "float32"),
+    name .. "/prediction_error_squared", "float32")
+  local total = tf.reduce_mean(graph, tf.add(graph, target_error,
+    prediction_error, name .. "/sum", "float32"), { 0 }, name .. "/total",
+    "float32", false)
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.QuaternionNormLoss = Losses.quaternion_norm_loss
 
 return Losses

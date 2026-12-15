@@ -12164,6 +12164,64 @@ test("quaternion_dot is one for equal unit quaternions", function()
   assert_true(tfa.metrics.QuaternionDot == tfa.metrics.quaternion_dot)
 end)
 
+test("quaternion_l1 is zero for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "ql1_quaternion",
+    "float32")
+  local output = tfa.losses.quaternion_l1(graph, quaternion, quaternion,
+    { name = "quaternion_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion L1")
+  assert_true(tfa.losses.QuaternionL1 == tfa.losses.quaternion_l1)
+end)
+
+test("quaternion_l2 is zero for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "ql2_quaternion",
+    "float32")
+  local output = tfa.losses.quaternion_l2(graph, quaternion, quaternion,
+    { name = "quaternion_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion L2")
+  assert_true(tfa.losses.QuaternionL2 == tfa.losses.quaternion_l2)
+end)
+
+test("quaternion_cosine_loss is zero for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qc_quaternion",
+    "float32")
+  local output = tfa.losses.quaternion_cosine_loss(graph, quaternion,
+    quaternion, { name = "quaternion_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion cosine loss")
+  assert_true(tfa.losses.QuaternionCosineLoss ==
+    tfa.losses.quaternion_cosine_loss)
+end)
+
+test("quaternion_angular_loss is zero for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qa_loss_quaternion",
+    "float32")
+  local output = tfa.losses.quaternion_angular_loss(graph, quaternion,
+    quaternion, { name = "quaternion_angular_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion angular loss")
+  assert_true(tfa.losses.QuaternionAngularLoss ==
+    tfa.losses.quaternion_angular_loss)
+end)
+
+test("quaternion_norm_loss is zero for unit quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qn_loss_quaternion",
+    "float32")
+  local output = tfa.losses.quaternion_norm_loss(graph, quaternion,
+    quaternion, { name = "quaternion_norm_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion norm loss")
+  assert_true(tfa.losses.QuaternionNormLoss ==
+    tfa.losses.quaternion_norm_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
