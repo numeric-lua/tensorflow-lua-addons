@@ -5897,4 +5897,63 @@ end
 
 Metrics.Box3DDIoUMAE = Metrics.box3d_diou_mae
 
+function Metrics.box3d_giou_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_giou_mae"
+  local values = box3d_giou_values(graph, target, prediction, name)
+  local errors = tf.abs(graph, tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one", "float32"), values, name .. "/error", "float32"),
+    name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, errors, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DGIoUMAE = Metrics.box3d_giou_mae
+
+function Metrics.box3d_giou_min(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_giou_min"
+  local values = box3d_giou_values(graph, target, prediction, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DGIoUMin = Metrics.box3d_giou_min
+
+function Metrics.box3d_diou_min(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_diou_min"
+  local values = box3d_diou_values(graph, target, prediction, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.Box3DDIoUMin = Metrics.box3d_diou_min
+
+local function box3d_metric_std(graph, values, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean, name .. "/std_difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/variance", "float32",
+    false)
+  return tf.sqrt(graph, variance, name .. "/std", "float32")
+end
+
+function Metrics.box3d_giou_std(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_giou_std"
+  local values = box3d_giou_values(graph, target, prediction, name)
+  return box3d_metric_std(graph, values, name)
+end
+
+Metrics.Box3DGIoUStd = Metrics.box3d_giou_std
+
+function Metrics.box3d_diou_std(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "box3d_diou_std"
+  local values = box3d_diou_values(graph, target, prediction, name)
+  return box3d_metric_std(graph, values, name)
+end
+
+Metrics.Box3DDIoUStd = Metrics.box3d_diou_std
+
 return Metrics

@@ -29,10 +29,11 @@
 - 3D IoU max/variance/std plus center/size-error maxima;
 - 3D IoU/GIoU/DIoU/heading-cosine/center-RMSE losses;
 - 3D GIoU/DIoU/accuracy/MAE metrics;
+- 3D GIoU/DIoU MAE/min/std metrics;
 
 ### Tests
 
-- 815 graph-mode tests.
+- 820 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -11932,6 +11932,61 @@ test("box3d_diou_mae is zero for equal boxes", function()
   assert_true(tfa.metrics.Box3DDIoUMAE == tfa.metrics.box3d_diou_mae)
 end)
 
+test("box3d_giou_mae is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "giou_mae_boxes", "float32")
+  local output = tfa.metrics.box3d_giou_mae(graph, boxes, boxes,
+    { name = "box_giou_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D GIoU MAE")
+  assert_true(tfa.metrics.Box3DGIoUMAE == tfa.metrics.box3d_giou_mae)
+end)
+
+test("box3d_giou_min is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "giou_min_boxes", "float32")
+  local output = tfa.metrics.box3d_giou_min(graph, boxes, boxes,
+    { name = "box_giou_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D minimum GIoU")
+  assert_true(tfa.metrics.Box3DGIoUMin == tfa.metrics.box3d_giou_min)
+end)
+
+test("box3d_diou_min is one for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "diou_min_boxes", "float32")
+  local output = tfa.metrics.box3d_diou_min(graph, boxes, boxes,
+    { name = "box_diou_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "3D minimum DIoU")
+  assert_true(tfa.metrics.Box3DDIoUMin == tfa.metrics.box3d_diou_min)
+end)
+
+test("box3d_giou_std is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "giou_std_boxes", "float32")
+  local output = tfa.metrics.box3d_giou_std(graph, boxes, boxes,
+    { name = "box_giou_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D GIoU standard deviation")
+  assert_true(tfa.metrics.Box3DGIoUStd == tfa.metrics.box3d_giou_std)
+end)
+
+test("box3d_diou_std is zero for equal boxes", function()
+  local graph = tf.Graph.new()
+  local boxes = tf.constant(graph, { { 0, 0, 0, 2, 4, 6, 0 } },
+    "diou_std_boxes", "float32")
+  local output = tfa.metrics.box3d_diou_std(graph, boxes, boxes,
+    { name = "box_diou_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "3D DIoU standard deviation")
+  assert_true(tfa.metrics.Box3DDIoUStd == tfa.metrics.box3d_diou_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
