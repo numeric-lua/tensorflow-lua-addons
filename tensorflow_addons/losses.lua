@@ -5513,4 +5513,106 @@ end
 
 Losses.SignalSNRLoss = Losses.signal_snr_loss
 
+local function signal_regularization_values(graph, signal, name)
+  return tf.cast(graph, Ops.flatten(graph, tf.cast(graph, signal,
+    signal.dtype or "float32", "float32", name .. "/signal_int"),
+    name .. "/signal", "float32"), "float32", "float32",
+    name .. "/signal_flat")
+end
+
+function Losses.signal_gradient_loss(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_gradient_loss"
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local values = signal_regularization_values(graph, signal, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 2 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous = tf.gather(graph, values, tf.constant(graph,
+    previous_indices, name .. "/previous_indices", "int32"), 0,
+    name .. "/previous", "float32", "int32")
+  local following = tf.gather(graph, values, tf.constant(graph,
+    next_indices, name .. "/next_indices", "int32"), 0, name .. "/following",
+    "float32", "int32")
+  local difference = tf.sub(graph, following, previous, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.SignalGradientLoss = Losses.signal_gradient_loss
+
+function Losses.signal_smoothness_loss(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_smoothness_loss"
+  local length = options.length
+  if type(length) ~= "number" or length < 3 then
+    error(name .. " requires options.length >= 3", 3)
+  end
+  local values = signal_regularization_values(graph, signal, name)
+  local previous_indices, center_indices, next_indices = {}, {}, {}
+  for index = 0, length - 3 do
+    previous_indices[#previous_indices + 1] = index
+    center_indices[#center_indices + 1] = index + 1
+    next_indices[#next_indices + 1] = index + 2
+  end
+  local previous = tf.gather(graph, values, tf.constant(graph,
+    previous_indices, name .. "/previous_indices", "int32"), 0,
+    name .. "/previous", "float32", "int32")
+  local center = tf.gather(graph, values, tf.constant(graph, center_indices,
+    name .. "/center_indices", "int32"), 0, name .. "/center", "float32",
+    "int32")
+  local following = tf.gather(graph, values, tf.constant(graph, next_indices,
+    name .. "/next_indices", "int32"), 0, name .. "/following", "float32",
+    "int32")
+  local second = tf.add(graph, tf.sub(graph, following, tf.mul(graph,
+    tf.constant(graph, 2, name .. "/two", "float32"), center,
+    name .. "/center_scaled", "float32"), name .. "/linear_difference",
+    "float32"), previous, name .. "/second_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, second,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.SignalSmoothnessLoss = Losses.signal_smoothness_loss
+
+function Losses.signal_energy_loss(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_energy_loss"
+  local values = signal_regularization_values(graph, signal, name)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.SignalEnergyLoss = Losses.signal_energy_loss
+
+function Losses.signal_peak_loss(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_peak_loss"
+  local values = signal_regularization_values(graph, signal, name)
+  local peak = tf.reduce_max(graph, tf.abs(graph, values,
+    name .. "/absolute", "float32"), { 0 }, name .. "/peak", "float32", false)
+  return tf.square(graph, peak, name, "float32")
+end
+
+Losses.SignalPeakLoss = Losses.signal_peak_loss
+
+function Losses.signal_dynamic_range_loss(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_dynamic_range_loss"
+  local values = signal_regularization_values(graph, signal, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  local range = tf.sub(graph, maximum, minimum, name .. "/range", "float32")
+  return tf.square(graph, range, name, "float32")
+end
+
+Losses.SignalDynamicRangeLoss = Losses.signal_dynamic_range_loss
+
 return Losses

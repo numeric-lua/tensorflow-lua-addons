@@ -12382,6 +12382,62 @@ test("zero_crossing_rate counts sign changes", function()
   assert_true(tfa.metrics.ZeroCrossingRate == tfa.metrics.zero_crossing_rate)
 end)
 
+test("signal_gradient_loss squares adjacent differences", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 4 }, "gradient_signal", "float32")
+  local output = tfa.losses.signal_gradient_loss(graph, signal,
+    { length = 3, name = "signal_gradient" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "signal gradient loss")
+  assert_true(tfa.losses.SignalGradientLoss ==
+    tfa.losses.signal_gradient_loss)
+end)
+
+test("signal_smoothness_loss squares second differences", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 4 }, "smooth_signal", "float32")
+  local output = tfa.losses.signal_smoothness_loss(graph, signal,
+    { length = 3, name = "signal_smoothness" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "signal smoothness loss")
+  assert_true(tfa.losses.SignalSmoothnessLoss ==
+    tfa.losses.signal_smoothness_loss)
+end)
+
+test("signal_energy_loss is mean squared amplitude", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 4 }, "energy_loss_signal",
+    "float32")
+  local output = tfa.losses.signal_energy_loss(graph, signal,
+    { name = "signal_energy" })
+  local value = run(graph, {}, output)
+  near(value, 7, 1e-6, "signal energy loss")
+  assert_true(tfa.losses.SignalEnergyLoss == tfa.losses.signal_energy_loss)
+end)
+
+test("signal_peak_loss is squared peak amplitude", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -2, 2 }, "peak_loss_signal",
+    "float32")
+  local output = tfa.losses.signal_peak_loss(graph, signal,
+    { name = "signal_peak" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "signal peak loss")
+  assert_true(tfa.losses.SignalPeakLoss == tfa.losses.signal_peak_loss)
+end)
+
+test("signal_dynamic_range_loss is squared range", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -2, 2 }, "range_loss_signal",
+    "float32")
+  local output = tfa.losses.signal_dynamic_range_loss(graph, signal,
+    { name = "signal_range" })
+  local value = run(graph, {}, output)
+  near(value, 16, 1e-6, "signal dynamic-range loss")
+  assert_true(tfa.losses.SignalDynamicRangeLoss ==
+    tfa.losses.signal_dynamic_range_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
