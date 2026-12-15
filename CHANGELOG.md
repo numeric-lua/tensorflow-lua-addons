@@ -38,10 +38,11 @@
 - signal L1/L2/RMSE/cosine/SNR losses;
 - signal peak/average/dynamic-range/RMS-to-peak/zero-crossing metrics;
 - signal gradient/smoothness/energy/peak/dynamic-range losses;
+- signal positive/negative/zero-ratio/gradient-energy/smoothness metrics;
 
 ### Tests
 
-- 860 graph-mode tests.
+- 865 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

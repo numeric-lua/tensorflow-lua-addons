@@ -12438,6 +12438,63 @@ test("signal_dynamic_range_loss is squared range", function()
     tfa.losses.signal_dynamic_range_loss)
 end)
 
+test("signal_positive_ratio counts positive samples", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 0, 2 }, "positive_signal",
+    "float32")
+  local output = tfa.metrics.signal_positive_ratio(graph, signal,
+    { name = "positive_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "signal positive ratio")
+  assert_true(tfa.metrics.SignalPositiveRatio ==
+    tfa.metrics.signal_positive_ratio)
+end)
+
+test("signal_negative_ratio counts negative samples", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 0, 2 }, "negative_signal",
+    "float32")
+  local output = tfa.metrics.signal_negative_ratio(graph, signal,
+    { name = "negative_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "signal negative ratio")
+  assert_true(tfa.metrics.SignalNegativeRatio ==
+    tfa.metrics.signal_negative_ratio)
+end)
+
+test("signal_zero_ratio counts zero samples", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 0, 2 }, "zero_signal", "float32")
+  local output = tfa.metrics.signal_zero_ratio(graph, signal,
+    { name = "zero_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "signal zero ratio")
+  assert_true(tfa.metrics.SignalZeroRatio == tfa.metrics.signal_zero_ratio)
+end)
+
+test("signal_gradient_energy measures adjacent energy", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 0, 2 }, "gradient_energy_signal",
+    "float32")
+  local output = tfa.metrics.signal_gradient_energy(graph, signal,
+    { length = 4, name = "gradient_energy" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "signal gradient energy")
+  assert_true(tfa.metrics.SignalGradientEnergy ==
+    tfa.metrics.signal_gradient_energy)
+end)
+
+test("signal_smoothness measures second differences", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 0, 2 }, "smoothness_signal",
+    "float32")
+  local output = tfa.metrics.signal_smoothness(graph, signal,
+    { length = 4, name = "smoothness" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "signal smoothness")
+  assert_true(tfa.metrics.SignalSmoothness == tfa.metrics.signal_smoothness)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

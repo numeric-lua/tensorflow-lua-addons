@@ -6330,4 +6330,100 @@ end
 
 Metrics.ZeroCrossingRate = Metrics.zero_crossing_rate
 
+function Metrics.signal_positive_ratio(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_positive_ratio"
+  local values = signal_values(graph, signal, name)
+  local positive = tf.cast(graph, tf.greater(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/positive", "float32"), "bool",
+    "float32", name .. "/positive_float")
+  return tf.reduce_mean(graph, positive, { 0 }, name, "float32", false)
+end
+
+Metrics.SignalPositiveRatio = Metrics.signal_positive_ratio
+
+function Metrics.signal_negative_ratio(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_negative_ratio"
+  local values = signal_values(graph, signal, name)
+  local negative = tf.cast(graph, tf.less(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/negative", "float32"), "bool",
+    "float32", name .. "/negative_float")
+  return tf.reduce_mean(graph, negative, { 0 }, name, "float32", false)
+end
+
+Metrics.SignalNegativeRatio = Metrics.signal_negative_ratio
+
+function Metrics.signal_zero_ratio(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_zero_ratio"
+  local values = signal_values(graph, signal, name)
+  local zero = tf.cast(graph, tf.equal(graph, values, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/zero_mask", "float32"), "bool",
+    "float32", name .. "/zero_float")
+  return tf.reduce_mean(graph, zero, { 0 }, name, "float32", false)
+end
+
+Metrics.SignalZeroRatio = Metrics.signal_zero_ratio
+
+function Metrics.signal_gradient_energy(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_gradient_energy"
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local values = signal_values(graph, signal, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 2 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous = tf.gather(graph, values, tf.constant(graph,
+    previous_indices, name .. "/previous_indices", "int32"), 0,
+    name .. "/previous", "float32", "int32")
+  local following = tf.gather(graph, values, tf.constant(graph,
+    next_indices, name .. "/next_indices", "int32"), 0, name .. "/following",
+    "float32", "int32")
+  local difference = tf.sub(graph, following, previous, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.SignalGradientEnergy = Metrics.signal_gradient_energy
+
+function Metrics.signal_smoothness(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_smoothness"
+  local length = options.length
+  if type(length) ~= "number" or length < 3 then
+    error(name .. " requires options.length >= 3", 3)
+  end
+  local values = signal_values(graph, signal, name)
+  local previous_indices, center_indices, next_indices = {}, {}, {}
+  for index = 0, length - 3 do
+    previous_indices[#previous_indices + 1] = index
+    center_indices[#center_indices + 1] = index + 1
+    next_indices[#next_indices + 1] = index + 2
+  end
+  local previous = tf.gather(graph, values, tf.constant(graph,
+    previous_indices, name .. "/previous_indices", "int32"), 0,
+    name .. "/previous", "float32", "int32")
+  local center = tf.gather(graph, values, tf.constant(graph, center_indices,
+    name .. "/center_indices", "int32"), 0, name .. "/center", "float32",
+    "int32")
+  local following = tf.gather(graph, values, tf.constant(graph, next_indices,
+    name .. "/next_indices", "int32"), 0, name .. "/following", "float32",
+    "int32")
+  local second = tf.add(graph, tf.sub(graph, following, tf.mul(graph,
+    tf.constant(graph, 2, name .. "/two", "float32"), center,
+    name .. "/center_scaled", "float32"), name .. "/linear_difference",
+    "float32"), previous, name .. "/second_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, second,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.SignalSmoothness = Metrics.signal_smoothness
+
 return Metrics

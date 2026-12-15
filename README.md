@@ -704,7 +704,9 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 provide quaternion objectives. `signal_energy`, `root_mean_square`,
 `crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
 diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
-`rms_to_peak_ratio`, and `zero_crossing_rate` extend them; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`rms_to_peak_ratio`, and `zero_crossing_rate` extend them;
+`signal_positive_ratio`, `signal_negative_ratio`, `signal_zero_ratio`,
+`signal_gradient_energy`, and `signal_smoothness` add regularity metrics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
@@ -779,7 +781,9 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 provide quaternion objectives. `signal_energy`, `root_mean_square`,
 `crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
 diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
-`rms_to_peak_ratio`, and `zero_crossing_rate` extend them; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`rms_to_peak_ratio`, and `zero_crossing_rate` extend them;
+`signal_positive_ratio`, `signal_negative_ratio`, `signal_zero_ratio`,
+`signal_gradient_energy`, and `signal_smoothness` add regularity metrics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms. `ordinal_binary`, `ordinal_mse`,
@@ -858,7 +862,9 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 provide quaternion objectives. `signal_energy`, `root_mean_square`,
 `crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
 diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
-`rms_to_peak_ratio`, and `zero_crossing_rate` extend them; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`rms_to_peak_ratio`, and `zero_crossing_rate` extend them;
+`signal_positive_ratio`, `signal_negative_ratio`, `signal_zero_ratio`,
+`signal_gradient_energy`, and `signal_smoothness` add regularity metrics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms.
