@@ -36,10 +36,11 @@
 - quaternion L1/L2/cosine/angular/norm losses;
 - signal energy/RMS/crest/RMS-error/SNR metrics;
 - signal L1/L2/RMSE/cosine/SNR losses;
+- signal peak/average/dynamic-range/RMS-to-peak/zero-crossing metrics;
 
 ### Tests
 
-- 850 graph-mode tests.
+- 855 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -6249,4 +6249,85 @@ end
 
 Metrics.SignalToNoiseRatio = Metrics.signal_to_noise_ratio
 
+function Metrics.peak_amplitude(graph, signal, options)
+  options = options or {}
+  local name = options.name or "peak_amplitude"
+  local values = signal_values(graph, signal, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.PeakAmplitude = Metrics.peak_amplitude
+
+function Metrics.average_magnitude(graph, signal, options)
+  options = options or {}
+  local name = options.name or "average_magnitude"
+  local values = signal_values(graph, signal, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.AverageMagnitude = Metrics.average_magnitude
+
+function Metrics.dynamic_range(graph, signal, options)
+  options = options or {}
+  local name = options.name or "dynamic_range"
+  local values = signal_values(graph, signal, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.DynamicRange = Metrics.dynamic_range
+
+function Metrics.rms_to_peak_ratio(graph, signal, options)
+  options = options or {}
+  local name = options.name or "rms_to_peak_ratio"
+  local rms = Metrics.root_mean_square(graph, signal, { name = name .. "/rms" })
+  local peak = Metrics.peak_amplitude(graph, signal,
+    { name = name .. "/peak" })
+  peak = tf.maximum(graph, peak, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_peak", "float32")
+  return tf.div(graph, rms, peak, name, "float32")
+end
+
+Metrics.RMSToPeakRatio = Metrics.rms_to_peak_ratio
+
+function Metrics.zero_crossing_rate(graph, signal, options)
+  options = options or {}
+  local name = options.name or "zero_crossing_rate"
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local values = signal_values(graph, signal, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 2 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous = tf.gather(graph, values, tf.constant(graph,
+    previous_indices, name .. "/previous_indices", "int32"), 0,
+    name .. "/previous", "float32", "int32")
+  local following = tf.gather(graph, values, tf.constant(graph,
+    next_indices, name .. "/next_indices", "int32"), 0, name .. "/following",
+    "float32", "int32")
+  local previous_positive = tf.cast(graph, tf.greater(graph, previous,
+    tf.constant(graph, 0, name .. "/zero_previous", "float32"),
+    name .. "/previous_positive", "float32"), "bool", "float32",
+    name .. "/previous_sign")
+  local following_positive = tf.cast(graph, tf.greater(graph, following,
+    tf.constant(graph, 0, name .. "/zero_following", "float32"),
+    name .. "/following_positive", "float32"), "bool", "float32",
+    name .. "/following_sign")
+  local changes = tf.abs(graph, tf.sub(graph, following_positive,
+    previous_positive, name .. "/sign_difference", "float32"),
+    name .. "/changes", "float32")
+  return tf.reduce_mean(graph, changes, { 0 }, name, "float32", false)
+end
+
+Metrics.ZeroCrossingRate = Metrics.zero_crossing_rate
+
 return Metrics

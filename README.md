@@ -703,7 +703,8 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `quaternion_cosine_loss`, `quaternion_angular_loss`, and `quaternion_norm_loss`
 provide quaternion objectives. `signal_energy`, `root_mean_square`,
 `crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
-diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
+`rms_to_peak_ratio`, and `zero_crossing_rate` extend them; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
@@ -775,7 +776,8 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `quaternion_cosine_loss`, `quaternion_angular_loss`, and `quaternion_norm_loss`
 provide quaternion objectives. `signal_energy`, `root_mean_square`,
 `crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
-diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
+`rms_to_peak_ratio`, and `zero_crossing_rate` extend them; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
@@ -851,7 +853,8 @@ rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `quaternion_cosine_loss`, `quaternion_angular_loss`, and `quaternion_norm_loss`
 provide quaternion objectives. `signal_energy`, `root_mean_square`,
 `crest_factor`, `rms_error`, and `signal_to_noise_ratio` cover signal
-diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
+`rms_to_peak_ratio`, and `zero_crossing_rate` extend them; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.

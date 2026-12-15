@@ -12331,6 +12331,57 @@ test("signal_snr_loss is negative for equal signals", function()
   assert_true(tfa.losses.SignalSNRLoss == tfa.losses.signal_snr_loss)
 end)
 
+test("peak_amplitude returns maximum absolute value", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -2, 2 }, "peak_signal", "float32")
+  local output = tfa.metrics.peak_amplitude(graph, signal,
+    { name = "peak_amplitude" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "peak amplitude")
+  assert_true(tfa.metrics.PeakAmplitude == tfa.metrics.peak_amplitude)
+end)
+
+test("average_magnitude returns mean absolute value", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -2, 2 }, "average_signal", "float32")
+  local output = tfa.metrics.average_magnitude(graph, signal,
+    { name = "average_magnitude" })
+  local value = run(graph, {}, output)
+  near(value, 5 / 3, 1e-6, "average magnitude")
+  assert_true(tfa.metrics.AverageMagnitude == tfa.metrics.average_magnitude)
+end)
+
+test("dynamic_range returns max minus min", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -2, 2 }, "range_signal", "float32")
+  local output = tfa.metrics.dynamic_range(graph, signal,
+    { name = "dynamic_range" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "dynamic range")
+  assert_true(tfa.metrics.DynamicRange == tfa.metrics.dynamic_range)
+end)
+
+test("rms_to_peak_ratio returns RMS over peak", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -2, 2 }, "ratio_signal", "float32")
+  local output = tfa.metrics.rms_to_peak_ratio(graph, signal,
+    { name = "rms_to_peak" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(3) / 2, 1e-6, "RMS-to-peak ratio")
+  assert_true(tfa.metrics.RMSToPeakRatio == tfa.metrics.rms_to_peak_ratio)
+end)
+
+test("zero_crossing_rate counts sign changes", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, -1, 1, -1 }, "crossing_signal",
+    "float32")
+  local output = tfa.metrics.zero_crossing_rate(graph, signal,
+    { length = 4, name = "zero_crossing" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "zero crossing rate")
+  assert_true(tfa.metrics.ZeroCrossingRate == tfa.metrics.zero_crossing_rate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
