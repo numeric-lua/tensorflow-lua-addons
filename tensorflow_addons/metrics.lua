@@ -6066,4 +6066,106 @@ end
 
 Metrics.RotationDeterminantAccuracy = Metrics.rotation_determinant_accuracy
 
+local function quaternion_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+local function quaternion_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, target, prediction,
+    name .. "/dot_product", "float32"), { 1 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    prediction, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  cosine = tf.minimum(graph, tf.abs(graph, cosine, name .. "/absolute",
+    "float32"), tf.constant(graph, 1, name .. "/one", "float32"),
+    name .. "/clamped", "float32")
+  local angle = tf.mul(graph, quaternion_acos(graph, cosine, name .. "/angle"),
+    tf.constant(graph, 2, name .. "/two", "float32"), name .. "/angular_error",
+    "float32")
+  return angle, cosine, target_norm, prediction_norm, dot
+end
+
+function Metrics.quaternion_angular_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_angular_error"
+  local angles = quaternion_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, angles, { 0 }, name, "float32", false)
+end
+
+Metrics.QuaternionAngularError = Metrics.quaternion_angular_error
+
+function Metrics.quaternion_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_distance"
+  local _, cosine = quaternion_values(graph, target, prediction, name)
+  local distances = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/one_distance", "float32"), cosine, name .. "/distances",
+    "float32")
+  return tf.reduce_mean(graph, distances, { 0 }, name, "float32", false)
+end
+
+Metrics.QuaternionDistance = Metrics.quaternion_distance
+
+function Metrics.quaternion_norm_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_norm_error"
+  local _, _, target_norm, prediction_norm = quaternion_values(graph, target,
+    prediction, name)
+  local target_error = tf.abs(graph, tf.sub(graph, target_norm,
+    tf.constant(graph, 1, name .. "/one_target", "float32"),
+    name .. "/target_difference", "float32"), name .. "/target_absolute",
+    "float32")
+  local prediction_error = tf.abs(graph, tf.sub(graph, prediction_norm,
+    tf.constant(graph, 1, name .. "/one_prediction", "float32"),
+    name .. "/prediction_difference", "float32"),
+    name .. "/prediction_absolute", "float32")
+  local total = tf.reduce_mean(graph, tf.add(graph, target_error,
+    prediction_error, name .. "/sum", "float32"), { 0 }, name .. "/total",
+    "float32", false)
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.QuaternionNormError = Metrics.quaternion_norm_error
+
+function Metrics.quaternion_accuracy(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "quaternion_accuracy"
+  local angles = quaternion_values(graph, target, prediction, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, angles,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.QuaternionAccuracy = Metrics.quaternion_accuracy
+
+function Metrics.quaternion_dot(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "quaternion_dot"
+  local _, _, _, _, dot = quaternion_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, dot, { 0 }, name, "float32", false)
+end
+
+Metrics.QuaternionDot = Metrics.quaternion_dot
+
 return Metrics

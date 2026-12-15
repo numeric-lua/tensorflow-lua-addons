@@ -697,7 +697,9 @@ batch statistics; `box3d_giou`, `box3d_diou`, `box3d_giou_accuracy`,
 `rotation_determinant_error`, and `rotation_determinant_accuracy` cover
 rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `rotation_orthogonality_loss`, `rotation_determinant_loss`, and
-`rotation_geodesic_loss` provide rotation objectives. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`rotation_geodesic_loss` provide rotation objectives. `quaternion_angular_error`,
+`quaternion_distance`, `quaternion_norm_error`, `quaternion_accuracy`, and
+`quaternion_dot` cover quaternion metrics. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -762,7 +764,9 @@ batch statistics; `box3d_giou`, `box3d_diou`, `box3d_giou_accuracy`,
 `rotation_determinant_error`, and `rotation_determinant_accuracy` cover
 rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `rotation_orthogonality_loss`, `rotation_determinant_loss`, and
-`rotation_geodesic_loss` provide rotation objectives. `ordinal_binary`, `ordinal_mse`,
+`rotation_geodesic_loss` provide rotation objectives. `quaternion_angular_error`,
+`quaternion_distance`, `quaternion_norm_error`, `quaternion_accuracy`, and
+`quaternion_dot` cover quaternion metrics. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -831,7 +835,9 @@ batch statistics; `box3d_giou`, `box3d_diou`, `box3d_giou_accuracy`,
 `rotation_determinant_error`, and `rotation_determinant_accuracy` cover
 rotation-matrix validity; `rotation_matrix_l1`, `rotation_matrix_l2`,
 `rotation_orthogonality_loss`, `rotation_determinant_loss`, and
-`rotation_geodesic_loss` provide rotation objectives.
+`rotation_geodesic_loss` provide rotation objectives. `quaternion_angular_error`,
+`quaternion_distance`, `quaternion_norm_error`, `quaternion_accuracy`, and
+`quaternion_dot` cover quaternion metrics.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

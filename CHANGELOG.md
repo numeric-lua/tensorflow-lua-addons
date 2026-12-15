@@ -32,10 +32,11 @@
 - 3D GIoU/DIoU MAE/min/std metrics;
 - rotation-matrix RMSE/MAE/orthogonality/determinant metrics;
 - rotation-matrix L1/L2/orthogonality/determinant/geodesic losses;
+- quaternion angular/distance/norm-error/accuracy/dot metrics;
 
 ### Tests
 
-- 830 graph-mode tests.
+- 835 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

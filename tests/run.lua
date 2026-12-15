@@ -12105,6 +12105,65 @@ test("rotation_geodesic_loss is zero for equal rotations", function()
     tfa.losses.rotation_geodesic_loss)
 end)
 
+test("quaternion_angular_error is zero for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qa_quaternion",
+    "float32")
+  local output = tfa.metrics.quaternion_angular_error(graph, quaternion,
+    quaternion, { name = "quaternion_angular" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion angular error")
+  assert_true(tfa.metrics.QuaternionAngularError ==
+    tfa.metrics.quaternion_angular_error)
+end)
+
+test("quaternion_distance is zero for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qd_quaternion",
+    "float32")
+  local output = tfa.metrics.quaternion_distance(graph, quaternion, quaternion,
+    { name = "quaternion_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion distance")
+  assert_true(tfa.metrics.QuaternionDistance ==
+    tfa.metrics.quaternion_distance)
+end)
+
+test("quaternion_norm_error is zero for unit quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qn_quaternion",
+    "float32")
+  local output = tfa.metrics.quaternion_norm_error(graph, quaternion,
+    quaternion, { name = "quaternion_norm" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "quaternion norm error")
+  assert_true(tfa.metrics.QuaternionNormError ==
+    tfa.metrics.quaternion_norm_error)
+end)
+
+test("quaternion_accuracy is one for equal quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qacc_quaternion",
+    "float32")
+  local output = tfa.metrics.quaternion_accuracy(graph, quaternion, quaternion,
+    0.1, { name = "quaternion_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "quaternion accuracy")
+  assert_true(tfa.metrics.QuaternionAccuracy ==
+    tfa.metrics.quaternion_accuracy)
+end)
+
+test("quaternion_dot is one for equal unit quaternions", function()
+  local graph = tf.Graph.new()
+  local quaternion = tf.constant(graph, { { 1, 0, 0, 0 } }, "qdot_quaternion",
+    "float32")
+  local output = tfa.metrics.quaternion_dot(graph, quaternion, quaternion,
+    { name = "quaternion_dot" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "quaternion dot")
+  assert_true(tfa.metrics.QuaternionDot == tfa.metrics.quaternion_dot)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
