@@ -5956,4 +5956,114 @@ end
 
 Metrics.Box3DDIoUStd = Metrics.box3d_diou_std
 
+local function rotation_matrices(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  return target, prediction
+end
+
+function Metrics.rotation_matrix_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_matrix_rmse"
+  local targets, predictions = rotation_matrices(graph, target, prediction,
+    name)
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/mean", "float32",
+    false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.RotationMatrixRMSE = Metrics.rotation_matrix_rmse
+
+function Metrics.rotation_matrix_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "rotation_matrix_mae"
+  local targets, predictions = rotation_matrices(graph, target, prediction,
+    name)
+  local difference = tf.abs(graph, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, difference, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.RotationMatrixMAE = Metrics.rotation_matrix_mae
+
+function Metrics.rotation_orthogonality_error(graph, rotation, options)
+  options = options or {}
+  local name = options.name or "rotation_orthogonality_error"
+  local matrix = tf.cast(graph, rotation, rotation.dtype or "float32",
+    "float32", name .. "/rotation")
+  local transposed = tf.transpose(graph, matrix, { 1, 0 },
+    name .. "/transposed", "float32")
+  local product = tf.matmul(graph, transposed, matrix, name .. "/product",
+    "float32")
+  local identity = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, name .. "/identity", "float32")
+  local difference = tf.sub(graph, product, identity, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.RotationOrthogonalityError = Metrics.rotation_orthogonality_error
+
+local function rotation_determinant(graph, rotation, name)
+  local matrix = tf.cast(graph, rotation, rotation.dtype or "float32",
+    "float32", name .. "/rotation")
+  local flat = tf.reshape(graph, matrix, { 9 }, name .. "/flat", "float32")
+  local function entry(index, suffix)
+    return tf.gather(graph, flat, tf.constant(graph, index, name .. "/index_" .. suffix,
+      "int32"), 0, name .. "/entry_" .. suffix, "float32", "int32")
+  end
+  local a = entry(0, "a")
+  local b = entry(1, "b")
+  local c = entry(2, "c")
+  local d = entry(3, "d")
+  local e = entry(4, "e")
+  local f = entry(5, "f")
+  local g = entry(6, "g")
+  local h = entry(7, "h")
+  local i = entry(8, "i")
+  local first = tf.mul(graph, a, tf.sub(graph, tf.mul(graph, e, i,
+    name .. "/ei", "float32"), tf.mul(graph, f, h, name .. "/fh", "float32"),
+    name .. "/ei_fh", "float32"), name .. "/first", "float32")
+  local second = tf.mul(graph, b, tf.sub(graph, tf.mul(graph, d, i,
+    name .. "/di", "float32"), tf.mul(graph, f, g, name .. "/fg", "float32"),
+    name .. "/di_fg", "float32"), name .. "/second", "float32")
+  local third = tf.mul(graph, c, tf.sub(graph, tf.mul(graph, d, h,
+    name .. "/dh", "float32"), tf.mul(graph, e, g, name .. "/eg", "float32"),
+    name .. "/dh_eg", "float32"), name .. "/third", "float32")
+  return tf.add(graph, tf.sub(graph, first, second, name .. "/first_minus_second",
+    "float32"), third, name .. "/determinant", "float32")
+end
+
+function Metrics.rotation_determinant_error(graph, rotation, options)
+  options = options or {}
+  local name = options.name or "rotation_determinant_error"
+  local determinant = rotation_determinant(graph, rotation, name)
+  return tf.abs(graph, tf.sub(graph, determinant, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/difference", "float32"), name,
+    "float32")
+end
+
+Metrics.RotationDeterminantError = Metrics.rotation_determinant_error
+
+function Metrics.rotation_determinant_accuracy(graph, rotation, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "rotation_determinant_accuracy"
+  local determinant = rotation_determinant(graph, rotation, name)
+  local error_value = tf.abs(graph, tf.sub(graph, determinant,
+    tf.constant(graph, 1, name .. "/one", "float32"), name .. "/difference",
+    "float32"), name .. "/error", "float32")
+  return tf.cast(graph, tf.less_equal(graph, error_value, tf.constant(graph,
+    threshold, name .. "/threshold", "float32"), name .. "/within", "float32"),
+    "bool", "float32", name, "float32")
+end
+
+Metrics.RotationDeterminantAccuracy = Metrics.rotation_determinant_accuracy
+
 return Metrics

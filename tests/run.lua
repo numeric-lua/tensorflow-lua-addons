@@ -11987,6 +11987,66 @@ test("box3d_diou_std is zero for equal boxes", function()
   assert_true(tfa.metrics.Box3DDIoUStd == tfa.metrics.box3d_diou_std)
 end)
 
+test("rotation_matrix_rmse is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "rmse_rotation", "float32")
+  local output = tfa.metrics.rotation_matrix_rmse(graph, rotation, rotation,
+    { name = "rotation_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "rotation matrix RMSE")
+  assert_true(tfa.metrics.RotationMatrixRMSE ==
+    tfa.metrics.rotation_matrix_rmse)
+end)
+
+test("rotation_matrix_mae is zero for equal rotations", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "mae_rotation", "float32")
+  local output = tfa.metrics.rotation_matrix_mae(graph, rotation, rotation,
+    { name = "rotation_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "rotation matrix MAE")
+  assert_true(tfa.metrics.RotationMatrixMAE ==
+    tfa.metrics.rotation_matrix_mae)
+end)
+
+test("rotation_orthogonality_error is zero for identity", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "orthogonality_rotation", "float32")
+  local output = tfa.metrics.rotation_orthogonality_error(graph, rotation,
+    { name = "orthogonality" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "orthogonality error")
+  assert_true(tfa.metrics.RotationOrthogonalityError ==
+    tfa.metrics.rotation_orthogonality_error)
+end)
+
+test("rotation_determinant_error is zero for identity", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "determinant_rotation", "float32")
+  local output = tfa.metrics.rotation_determinant_error(graph, rotation,
+    { name = "determinant_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "determinant error")
+  assert_true(tfa.metrics.RotationDeterminantError ==
+    tfa.metrics.rotation_determinant_error)
+end)
+
+test("rotation_determinant_accuracy is one for identity", function()
+  local graph = tf.Graph.new()
+  local rotation = tf.constant(graph, { { 1, 0, 0 }, { 0, 1, 0 },
+    { 0, 0, 1 } }, "determinant_accuracy_rotation", "float32")
+  local output = tfa.metrics.rotation_determinant_accuracy(graph, rotation,
+    0.1, { name = "determinant_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 0, "determinant accuracy")
+  assert_true(tfa.metrics.RotationDeterminantAccuracy ==
+    tfa.metrics.rotation_determinant_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -30,10 +30,11 @@
 - 3D IoU/GIoU/DIoU/heading-cosine/center-RMSE losses;
 - 3D GIoU/DIoU/accuracy/MAE metrics;
 - 3D GIoU/DIoU MAE/min/std metrics;
+- rotation-matrix RMSE/MAE/orthogonality/determinant metrics;
 
 ### Tests
 
-- 820 graph-mode tests.
+- 825 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
