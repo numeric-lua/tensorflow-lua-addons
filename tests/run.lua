@@ -12932,6 +12932,66 @@ test("point_margin_loss is zero for equal points", function()
   assert_true(tfa.losses.PointMarginLoss == tfa.losses.point_margin_loss)
 end)
 
+test("embedding_cosine_similarity is one for equal embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecs_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_cosine_similarity(graph, embeddings,
+    embeddings, { name = "embedding_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding cosine similarity")
+  assert_true(tfa.metrics.EmbeddingCosineSimilarity ==
+    tfa.metrics.embedding_cosine_similarity)
+end)
+
+test("embedding_cosine_distance is zero for equal embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecd_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_cosine_distance(graph, embeddings,
+    embeddings, { name = "embedding_cosine_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding cosine distance")
+  assert_true(tfa.metrics.EmbeddingCosineDistance ==
+    tfa.metrics.embedding_cosine_distance)
+end)
+
+test("embedding_l2_distance is zero for equal embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "el2_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_l2_distance(graph, embeddings,
+    embeddings, { name = "embedding_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding L2 distance")
+  assert_true(tfa.metrics.EmbeddingL2Distance ==
+    tfa.metrics.embedding_l2_distance)
+end)
+
+test("embedding_centroid_distance measures spread", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ec_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_centroid_distance(graph, embeddings,
+    { name = "embedding_centroid" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6, "embedding centroid distance")
+  assert_true(tfa.metrics.EmbeddingCentroidDistance ==
+    tfa.metrics.embedding_centroid_distance)
+end)
+
+test("embedding_pairwise_cosine_mean averages similarities", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epc_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_cosine_mean(graph, embeddings,
+    { name = "embedding_pairwise" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "embedding pairwise cosine mean")
+  assert_true(tfa.metrics.EmbeddingPairwiseCosineMean ==
+    tfa.metrics.embedding_pairwise_cosine_mean)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

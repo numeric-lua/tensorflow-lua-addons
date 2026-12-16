@@ -719,7 +719,10 @@ statistics; `histogram_l1_distance`, `histogram_l2_distance`,
 `histogram_overlap` add distance and overlap metrics; `point_distance`,
 `point_accuracy`, `point_mae`, `point_rmse`, and `point_outlier_rate` cover 2D
 point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
-`point_rmse_loss`, and `point_margin_loss` provide 2D point objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`point_rmse_loss`, and `point_margin_loss` provide 2D point objectives;
+`embedding_cosine_similarity`, `embedding_cosine_distance`,
+`embedding_l2_distance`, `embedding_centroid_distance`, and
+`embedding_pairwise_cosine_mean` cover embedding diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
@@ -814,7 +817,10 @@ statistics; `histogram_l1_distance`, `histogram_l2_distance`,
 `histogram_overlap` add distance and overlap metrics; `point_distance`,
 `point_accuracy`, `point_mae`, `point_rmse`, and `point_outlier_rate` cover 2D
 point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
-`point_rmse_loss`, and `point_margin_loss` provide 2D point objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`point_rmse_loss`, and `point_margin_loss` provide 2D point objectives;
+`embedding_cosine_similarity`, `embedding_cosine_distance`,
+`embedding_l2_distance`, `embedding_centroid_distance`, and
+`embedding_pairwise_cosine_mean` cover embedding diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
@@ -913,7 +919,10 @@ statistics; `histogram_l1_distance`, `histogram_l2_distance`,
 `histogram_overlap` add distance and overlap metrics; `point_distance`,
 `point_accuracy`, `point_mae`, `point_rmse`, and `point_outlier_rate` cover 2D
 point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
-`point_rmse_loss`, and `point_margin_loss` provide 2D point objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`point_rmse_loss`, and `point_margin_loss` provide 2D point objectives;
+`embedding_cosine_similarity`, `embedding_cosine_distance`,
+`embedding_l2_distance`, `embedding_centroid_distance`, and
+`embedding_pairwise_cosine_mean` cover embedding diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
