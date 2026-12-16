@@ -721,7 +721,10 @@ and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
 `histogram_l2_loss`, `histogram_cross_entropy_loss`, `histogram_kl_loss`, and
-`histogram_jensen_shannon_loss` compare histograms. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
+`histogram_jensen_shannon_loss` compare histograms;
+`histogram_chi_square_loss`, `histogram_bhattacharyya_loss`,
+`histogram_hellinger_loss`, `histogram_total_variation_loss`, and
+`histogram_overlap_loss` add distance-based losses. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
 self-supervised representation objectives. `balanced_softmax`, `class_balanced_focal`, and weighted
 cross-entropy variants handle class imbalance. `symmetric_crossentropy`,
 `generalized_crossentropy`, `taylor_crossentropy`, `normalized_crossentropy`,
@@ -810,7 +813,10 @@ and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
 `histogram_l2_loss`, `histogram_cross_entropy_loss`, `histogram_kl_loss`, and
-`histogram_jensen_shannon_loss` compare histograms. `ordinal_binary`, `ordinal_mse`,
+`histogram_jensen_shannon_loss` compare histograms;
+`histogram_chi_square_loss`, `histogram_bhattacharyya_loss`,
+`histogram_hellinger_loss`, `histogram_total_variation_loss`, and
+`histogram_overlap_loss` add distance-based losses. `ordinal_binary`, `ordinal_mse`,
 `coral`, `earth_mover`, and `ordinal_ce` cover ordinal regression. `cosface`, `arcface`, `sphereface`, and
 `angular_softmax` provide angular-margin classification losses, and `center`
 penalizes distance to class centers. `bce_with_logits`, `class_balanced_bce`,
@@ -903,7 +909,10 @@ and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
 `histogram_l2_loss`, `histogram_cross_entropy_loss`, `histogram_kl_loss`, and
-`histogram_jensen_shannon_loss` compare histograms.
+`histogram_jensen_shannon_loss` compare histograms;
+`histogram_chi_square_loss`, `histogram_bhattacharyya_loss`,
+`histogram_hellinger_loss`, `histogram_total_variation_loss`, and
+`histogram_overlap_loss` add distance-based losses.
 focal modulation, with optional logits and `num_classes`. Their capitalized
 aliases are available.
 

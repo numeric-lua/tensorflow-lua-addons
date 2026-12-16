@@ -12767,6 +12767,63 @@ test("histogram_overlap is one for equal histograms", function()
   assert_true(tfa.metrics.HistogramOverlap == tfa.metrics.histogram_overlap)
 end)
 
+test("histogram_chi_square_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "chi_loss_counts", "float32")
+  local output = tfa.losses.histogram_chi_square_loss(graph, counts, counts,
+    { name = "histogram_chi_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram chi-square loss")
+  assert_true(tfa.losses.HistogramChiSquareLoss ==
+    tfa.losses.histogram_chi_square_loss)
+end)
+
+test("histogram_bhattacharyya_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "bh_loss_counts", "float32")
+  local output = tfa.losses.histogram_bhattacharyya_loss(graph, counts,
+    counts, { name = "histogram_bh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram Bhattacharyya loss")
+  assert_true(tfa.losses.HistogramBhattacharyyaLoss ==
+    tfa.losses.histogram_bhattacharyya_loss)
+end)
+
+test("histogram_hellinger_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hellinger_loss_counts",
+    "float32")
+  local output = tfa.losses.histogram_hellinger_loss(graph, counts, counts,
+    { name = "histogram_hellinger_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram Hellinger loss")
+  assert_true(tfa.losses.HistogramHellingerLoss ==
+    tfa.losses.histogram_hellinger_loss)
+end)
+
+test("histogram_total_variation_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "tv_loss_counts", "float32")
+  local output = tfa.losses.histogram_total_variation_loss(graph, counts,
+    counts, { name = "histogram_tv_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram total-variation loss")
+  assert_true(tfa.losses.HistogramTotalVariationLoss ==
+    tfa.losses.histogram_total_variation_loss)
+end)
+
+test("histogram_overlap_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "overlap_loss_counts",
+    "float32")
+  local output = tfa.losses.histogram_overlap_loss(graph, counts, counts,
+    { name = "histogram_overlap_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram overlap loss")
+  assert_true(tfa.losses.HistogramOverlapLoss ==
+    tfa.losses.histogram_overlap_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

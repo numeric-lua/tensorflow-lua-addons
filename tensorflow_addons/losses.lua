@@ -5726,4 +5726,103 @@ end
 
 Losses.HistogramJensenShannonLoss = Losses.histogram_jensen_shannon_loss
 
+function Losses.histogram_chi_square_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_chi_square_loss"
+  local target_probabilities = histogram_loss_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_loss_probabilities(graph,
+    prediction, name .. "/prediction")
+  local difference = tf.sub(graph, target_probabilities,
+    prediction_probabilities, name .. "/difference", "float32")
+  local denominator = tf.maximum(graph, tf.add(graph, target_probabilities,
+    prediction_probabilities, name .. "/denominator_raw", "float32"),
+    tf.constant(graph, 1e-12, name .. "/epsilon", "float32"),
+    name .. "/denominator", "float32")
+  local values = tf.div(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), denominator, name .. "/values", "float32")
+  return tf.reduce_sum(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.HistogramChiSquareLoss = Losses.histogram_chi_square_loss
+
+function Losses.histogram_bhattacharyya_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_bhattacharyya_loss"
+  local target_probabilities = histogram_loss_safe(graph,
+    histogram_loss_probabilities(graph, target, name .. "/target"),
+    name .. "/target")
+  local prediction_probabilities = histogram_loss_safe(graph,
+    histogram_loss_probabilities(graph, prediction, name .. "/prediction"),
+    name .. "/prediction")
+  local coefficient = tf.reduce_sum(graph, tf.sqrt(graph, tf.mul(graph,
+    target_probabilities, prediction_probabilities, name .. "/product",
+    "float32"), name .. "/root", "float32"), { 0 }, name .. "/coefficient",
+    "float32", false)
+  coefficient = tf.maximum(graph, coefficient, tf.constant(graph, 1e-12,
+    name .. "/coefficient_epsilon", "float32"), name .. "/safe_coefficient",
+    "float32")
+  return tf.mul(graph, tf.log(graph, coefficient, name .. "/log", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"), name, "float32")
+end
+
+Losses.HistogramBhattacharyyaLoss = Losses.histogram_bhattacharyya_loss
+
+function Losses.histogram_hellinger_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_hellinger_loss"
+  local target_probabilities = histogram_loss_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_loss_probabilities(graph,
+    prediction, name .. "/prediction")
+  local difference = tf.sub(graph, tf.sqrt(graph, target_probabilities,
+    name .. "/target_root", "float32"), tf.sqrt(graph,
+    prediction_probabilities, name .. "/prediction_root", "float32"),
+    name .. "/difference", "float32")
+  local squared_sum = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_sum", "float32",
+    false)
+  return tf.sqrt(graph, tf.mul(graph, squared_sum, tf.constant(graph, 0.5,
+    name .. "/half", "float32"), name .. "/scaled", "float32"), name,
+    "float32")
+end
+
+Losses.HistogramHellingerLoss = Losses.histogram_hellinger_loss
+
+function Losses.histogram_total_variation_loss(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "histogram_total_variation_loss"
+  local target_probabilities = histogram_loss_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_loss_probabilities(graph,
+    prediction, name .. "/prediction")
+  local absolute = tf.abs(graph, tf.sub(graph, target_probabilities,
+    prediction_probabilities, name .. "/difference", "float32"),
+    name .. "/absolute", "float32")
+  local total = tf.reduce_sum(graph, absolute, { 0 }, name .. "/sum",
+    "float32", false)
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Losses.HistogramTotalVariationLoss = Losses.histogram_total_variation_loss
+
+function Losses.histogram_overlap_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_overlap_loss"
+  local target_probabilities = histogram_loss_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_loss_probabilities(graph,
+    prediction, name .. "/prediction")
+  local minimum = tf.minimum(graph, target_probabilities,
+    prediction_probabilities, name .. "/minimum", "float32")
+  local overlap = tf.reduce_sum(graph, minimum, { 0 }, name .. "/overlap",
+    "float32", false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    overlap, name, "float32")
+end
+
+Losses.HistogramOverlapLoss = Losses.histogram_overlap_loss
+
 return Losses
