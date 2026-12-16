@@ -6621,4 +6621,115 @@ end
 
 Metrics.HistogramKurtosis = Metrics.histogram_kurtosis
 
+local function histogram_probabilities(graph, counts, name)
+  local values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, counts,
+    counts.dtype or "float32", "float32", name .. "/counts_int"),
+    name .. "/counts", "float32"), "float32", "float32",
+    name .. "/counts_flat")
+  local total = tf.maximum(graph, tf.reduce_sum(graph, values, { 0 },
+    name .. "/total_raw", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/total", "float32")
+  return tf.div(graph, values, total, name .. "/probabilities", "float32")
+end
+
+local function histogram_safe(graph, probabilities, name)
+  return tf.maximum(graph, probabilities, tf.constant(graph, 1e-12,
+    name .. "/safe_epsilon", "float32"), name .. "/safe", "float32")
+end
+
+function Metrics.histogram_l1_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_l1_distance"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.abs(graph, tf.sub(graph, target_probabilities,
+    prediction_probabilities, name .. "/difference", "float32"),
+    name .. "/absolute", "float32")
+  return tf.reduce_sum(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.HistogramL1Distance = Metrics.histogram_l1_distance
+
+function Metrics.histogram_l2_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_l2_distance"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, target_probabilities,
+    prediction_probabilities, name .. "/difference", "float32")
+  return tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.HistogramL2Distance = Metrics.histogram_l2_distance
+
+function Metrics.histogram_cross_entropy(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_cross_entropy"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_safe(graph,
+    histogram_probabilities(graph, prediction, name .. "/prediction"),
+    name .. "/prediction")
+  local products = tf.mul(graph, histogram_safe(graph, target_probabilities,
+    name .. "/target"), tf.log(graph, prediction_probabilities,
+    name .. "/log", "float32"), name .. "/products", "float32")
+  return tf.mul(graph, tf.reduce_sum(graph, products, { 0 },
+    name .. "/sum", "float32", false), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name, "float32")
+end
+
+Metrics.HistogramCrossEntropy = Metrics.histogram_cross_entropy
+
+local function histogram_kl_values(graph, first, second, name)
+  local first_safe = histogram_safe(graph, first, name .. "/first")
+  local second_safe = histogram_safe(graph, second, name .. "/second")
+  local log_ratio = tf.sub(graph, tf.log(graph, first_safe,
+    name .. "/log_first", "float32"), tf.log(graph, second_safe,
+    name .. "/log_second", "float32"), name .. "/log_ratio", "float32")
+  return tf.reduce_sum(graph, tf.mul(graph, first_safe, log_ratio,
+    name .. "/products", "float32"), { 0 }, name .. "/sum", "float32", false)
+end
+
+function Metrics.histogram_kl_divergence(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_kl_divergence"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  return histogram_kl_values(graph, target_probabilities,
+    prediction_probabilities, name)
+end
+
+Metrics.HistogramKLDivergence = Metrics.histogram_kl_divergence
+
+function Metrics.histogram_jensen_shannon_divergence(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "histogram_jensen_shannon_divergence"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local midpoint = tf.mul(graph, tf.add(graph, target_probabilities,
+    prediction_probabilities, name .. "/probability_sum", "float32"),
+    tf.constant(graph, 0.5, name .. "/half", "float32"), name .. "/midpoint",
+    "float32")
+  local first = histogram_kl_values(graph, target_probabilities, midpoint,
+    name .. "/first")
+  local second = histogram_kl_values(graph, prediction_probabilities,
+    midpoint, name .. "/second")
+  return tf.mul(graph, tf.add(graph, first, second, name .. "/sum",
+    "float32"), tf.constant(graph, 0.5, name .. "/half_result", "float32"),
+    name, "float32")
+end
+
+Metrics.HistogramJensenShannonDivergence =
+  Metrics.histogram_jensen_shannon_divergence
+
 return Metrics

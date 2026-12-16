@@ -711,7 +711,9 @@ diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
 `signal_correlation`, and `signal_cosine_similarity` add statistical
 comparisons; `histogram_mean`, `histogram_std`, `histogram_entropy`,
 `histogram_skewness`, and `histogram_kurtosis` cover weighted histogram
-statistics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+statistics; `histogram_l1_distance`, `histogram_l2_distance`,
+`histogram_cross_entropy`, `histogram_kl_divergence`, and
+`histogram_jensen_shannon_divergence` compare histograms; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms. `nt_xent`, `barlow_twins`, and the `vicreg_*` losses provide
@@ -793,7 +795,9 @@ diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
 `signal_correlation`, and `signal_cosine_similarity` add statistical
 comparisons; `histogram_mean`, `histogram_std`, `histogram_entropy`,
 `histogram_skewness`, and `histogram_kurtosis` cover weighted histogram
-statistics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+statistics; `histogram_l1_distance`, `histogram_l2_distance`,
+`histogram_cross_entropy`, `histogram_kl_divergence`, and
+`histogram_jensen_shannon_divergence` compare histograms; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms. `ordinal_binary`, `ordinal_mse`,
@@ -879,7 +883,9 @@ diagnostics; `peak_amplitude`, `average_magnitude`, `dynamic_range`,
 `signal_correlation`, and `signal_cosine_similarity` add statistical
 comparisons; `histogram_mean`, `histogram_std`, `histogram_entropy`,
 `histogram_skewness`, and `histogram_kurtosis` cover weighted histogram
-statistics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+statistics; `histogram_l1_distance`, `histogram_l2_distance`,
+`histogram_cross_entropy`, `histogram_kl_divergence`, and
+`histogram_jensen_shannon_divergence` compare histograms; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms.

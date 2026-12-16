@@ -12605,6 +12605,61 @@ test("histogram_kurtosis computes fourth standardized moment", function()
   assert_true(tfa.metrics.HistogramKurtosis == tfa.metrics.histogram_kurtosis)
 end)
 
+test("histogram_l1_distance is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hist_l1_counts", "float32")
+  local output = tfa.metrics.histogram_l1_distance(graph, counts, counts,
+    { name = "histogram_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram L1 distance")
+  assert_true(tfa.metrics.HistogramL1Distance ==
+    tfa.metrics.histogram_l1_distance)
+end)
+
+test("histogram_l2_distance is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hist_l2_counts", "float32")
+  local output = tfa.metrics.histogram_l2_distance(graph, counts, counts,
+    { name = "histogram_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram L2 distance")
+  assert_true(tfa.metrics.HistogramL2Distance ==
+    tfa.metrics.histogram_l2_distance)
+end)
+
+test("histogram_cross_entropy equals entropy for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hist_ce_counts", "float32")
+  local output = tfa.metrics.histogram_cross_entropy(graph, counts, counts,
+    { name = "histogram_ce" })
+  local value = run(graph, {}, output)
+  near(value, math.log(2), 1e-6, "histogram cross entropy")
+  assert_true(tfa.metrics.HistogramCrossEntropy ==
+    tfa.metrics.histogram_cross_entropy)
+end)
+
+test("histogram_kl_divergence is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hist_kl_counts", "float32")
+  local output = tfa.metrics.histogram_kl_divergence(graph, counts, counts,
+    { name = "histogram_kl" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram KL divergence")
+  assert_true(tfa.metrics.HistogramKLDivergence ==
+    tfa.metrics.histogram_kl_divergence)
+end)
+
+test("histogram_jensen_shannon_divergence is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hist_js_counts", "float32")
+  local output = tfa.metrics.histogram_jensen_shannon_divergence(graph, counts,
+    counts, { name = "histogram_js" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram Jensen-Shannon divergence")
+  assert_true(tfa.metrics.HistogramJensenShannonDivergence ==
+    tfa.metrics.histogram_jensen_shannon_divergence)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

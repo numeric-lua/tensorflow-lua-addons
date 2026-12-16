@@ -41,10 +41,11 @@
 - signal positive/negative/zero-ratio/gradient-energy/smoothness metrics;
 - signal MAD/variance/covariance/correlation/cosine metrics;
 - histogram mean/std/entropy/skewness/kurtosis metrics;
+- histogram L1/L2/cross-entropy/KL/Jensen-Shannon divergences;
 
 ### Tests
 
-- 875 graph-mode tests.
+- 880 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
