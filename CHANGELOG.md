@@ -46,10 +46,11 @@
 - histogram chi-square/Bhattacharyya/Hellinger/TV/overlap metrics;
 - histogram chi-square/Bhattacharyya/Hellinger/TV/overlap losses;
 - 2D point distance/accuracy/MAE/RMSE/outlier metrics;
+- 2D point L1/L2/distance/RMSE/margin losses;
 
 ### Tests
 
-- 900 graph-mode tests.
+- 905 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -5825,4 +5825,73 @@ end
 
 Losses.HistogramOverlapLoss = Losses.histogram_overlap_loss
 
+local function point_loss_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, prediction, target, name .. "/difference",
+    "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/difference_squared", "float32"), { 1 },
+    name .. "/difference_sum", "float32", false), name .. "/distances",
+    "float32")
+  return difference, distances
+end
+
+function Losses.point_l1(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_l1"
+  local difference = point_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Losses.PointL1 = Losses.point_l1
+
+function Losses.point_l2(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_l2"
+  local difference = point_loss_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0, 1 }, name, "float32", false)
+end
+
+Losses.PointL2 = Losses.point_l2
+
+function Losses.point_distance_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_distance_loss"
+  local _, distances = point_loss_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, distances, { 0 }, name, "float32", false)
+end
+
+Losses.PointDistanceLoss = Losses.point_distance_loss
+
+function Losses.point_rmse_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_rmse_loss"
+  local difference = point_loss_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/error_squared", "float32"), { 0, 1 }, name .. "/mean",
+    "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Losses.PointRMSELoss = Losses.point_rmse_loss
+
+function Losses.point_margin_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_margin_loss"
+  local margin = options.margin or 1
+  local _, distances = point_loss_values(graph, target, prediction, name)
+  local values = tf.maximum(graph, tf.sub(graph, distances,
+    tf.constant(graph, margin, name .. "/margin", "float32"),
+    name .. "/margin_difference", "float32"), tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/values", "float32")
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.PointMarginLoss = Losses.point_margin_loss
+
 return Losses

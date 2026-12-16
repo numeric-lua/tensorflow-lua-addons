@@ -12879,6 +12879,59 @@ test("point_outlier_rate is zero for equal points", function()
   assert_true(tfa.metrics.PointOutlierRate == tfa.metrics.point_outlier_rate)
 end)
 
+test("point_l1 is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pl1_points",
+    "float32")
+  local output = tfa.losses.point_l1(graph, points, points, { name = "point_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point L1")
+  assert_true(tfa.losses.PointL1 == tfa.losses.point_l1)
+end)
+
+test("point_l2 is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pl2_points",
+    "float32")
+  local output = tfa.losses.point_l2(graph, points, points, { name = "point_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point L2")
+  assert_true(tfa.losses.PointL2 == tfa.losses.point_l2)
+end)
+
+test("point_distance_loss is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pdistance_points",
+    "float32")
+  local output = tfa.losses.point_distance_loss(graph, points, points,
+    { name = "point_distance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point distance loss")
+  assert_true(tfa.losses.PointDistanceLoss == tfa.losses.point_distance_loss)
+end)
+
+test("point_rmse_loss is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "prmse_loss_points",
+    "float32")
+  local output = tfa.losses.point_rmse_loss(graph, points, points,
+    { name = "point_rmse_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point RMSE loss")
+  assert_true(tfa.losses.PointRMSELoss == tfa.losses.point_rmse_loss)
+end)
+
+test("point_margin_loss is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pmargin_points",
+    "float32")
+  local output = tfa.losses.point_margin_loss(graph, points, points,
+    { margin = 1, name = "point_margin" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point margin loss")
+  assert_true(tfa.losses.PointMarginLoss == tfa.losses.point_margin_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
