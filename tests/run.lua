@@ -12660,6 +12660,58 @@ test("histogram_jensen_shannon_divergence is zero for equal histograms", functio
     tfa.metrics.histogram_jensen_shannon_divergence)
 end)
 
+test("histogram_l1_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hl1_counts", "float32")
+  local output = tfa.losses.histogram_l1_loss(graph, counts, counts,
+    { name = "histogram_l1_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram L1 loss")
+  assert_true(tfa.losses.HistogramL1Loss == tfa.losses.histogram_l1_loss)
+end)
+
+test("histogram_l2_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hl2_counts", "float32")
+  local output = tfa.losses.histogram_l2_loss(graph, counts, counts,
+    { name = "histogram_l2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram L2 loss")
+  assert_true(tfa.losses.HistogramL2Loss == tfa.losses.histogram_l2_loss)
+end)
+
+test("histogram_cross_entropy_loss equals entropy for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hce_counts", "float32")
+  local output = tfa.losses.histogram_cross_entropy_loss(graph, counts,
+    counts, { name = "histogram_cross_entropy" })
+  local value = run(graph, {}, output)
+  near(value, math.log(2), 1e-6, "histogram cross-entropy loss")
+  assert_true(tfa.losses.HistogramCrossEntropyLoss ==
+    tfa.losses.histogram_cross_entropy_loss)
+end)
+
+test("histogram_kl_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hkl_counts", "float32")
+  local output = tfa.losses.histogram_kl_loss(graph, counts, counts,
+    { name = "histogram_kl_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram KL loss")
+  assert_true(tfa.losses.HistogramKLLoss == tfa.losses.histogram_kl_loss)
+end)
+
+test("histogram_jensen_shannon_loss is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hjs_counts", "float32")
+  local output = tfa.losses.histogram_jensen_shannon_loss(graph, counts,
+    counts, { name = "histogram_js_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram Jensen-Shannon loss")
+  assert_true(tfa.losses.HistogramJensenShannonLoss ==
+    tfa.losses.histogram_jensen_shannon_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
