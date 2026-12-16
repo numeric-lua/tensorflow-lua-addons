@@ -12495,6 +12495,61 @@ test("signal_smoothness measures second differences", function()
   assert_true(tfa.metrics.SignalSmoothness == tfa.metrics.signal_smoothness)
 end)
 
+test("signal_mean_absolute_difference is zero for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 3 }, "mad_signal", "float32")
+  local output = tfa.metrics.signal_mean_absolute_difference(graph, signal,
+    signal, { name = "signal_mad" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "signal mean absolute difference")
+  assert_true(tfa.metrics.SignalMeanAbsoluteDifference ==
+    tfa.metrics.signal_mean_absolute_difference)
+end)
+
+test("signal_variance computes population variance", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 3 }, "variance_signal",
+    "float32")
+  local output = tfa.metrics.signal_variance(graph, signal,
+    { name = "signal_variance" })
+  local value = run(graph, {}, output)
+  near(value, 2 / 3, 1e-6, "signal variance")
+  assert_true(tfa.metrics.SignalVariance == tfa.metrics.signal_variance)
+end)
+
+test("signal_covariance computes population covariance", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 3 }, "covariance_signal",
+    "float32")
+  local output = tfa.metrics.signal_covariance(graph, signal, signal,
+    { name = "signal_covariance" })
+  local value = run(graph, {}, output)
+  near(value, 2 / 3, 1e-6, "signal covariance")
+  assert_true(tfa.metrics.SignalCovariance == tfa.metrics.signal_covariance)
+end)
+
+test("signal_correlation is one for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 3 }, "correlation_signal",
+    "float32")
+  local output = tfa.metrics.signal_correlation(graph, signal, signal,
+    { name = "signal_correlation" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "signal correlation")
+  assert_true(tfa.metrics.SignalCorrelation == tfa.metrics.signal_correlation)
+end)
+
+test("signal_cosine_similarity is one for equal signals", function()
+  local graph = tf.Graph.new()
+  local signal = tf.constant(graph, { 1, 2, 3 }, "cosine_signal", "float32")
+  local output = tfa.metrics.signal_cosine_similarity(graph, signal, signal,
+    { name = "signal_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "signal cosine similarity")
+  assert_true(tfa.metrics.SignalCosineSimilarity ==
+    tfa.metrics.signal_cosine_similarity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

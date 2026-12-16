@@ -39,10 +39,11 @@
 - signal peak/average/dynamic-range/RMS-to-peak/zero-crossing metrics;
 - signal gradient/smoothness/energy/peak/dynamic-range losses;
 - signal positive/negative/zero-ratio/gradient-energy/smoothness metrics;
+- signal MAD/variance/covariance/correlation/cosine metrics;
 
 ### Tests
 
-- 865 graph-mode tests.
+- 870 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

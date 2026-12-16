@@ -6426,4 +6426,101 @@ end
 
 Metrics.SignalSmoothness = Metrics.signal_smoothness
 
+function Metrics.signal_mean_absolute_difference(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "signal_mean_absolute_difference"
+  local clean_values = signal_values(graph, clean, name .. "/clean")
+  local noisy_values = signal_values(graph, noisy, name .. "/noisy")
+  local difference = tf.abs(graph, tf.sub(graph, noisy_values, clean_values,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.SignalMeanAbsoluteDifference =
+  Metrics.signal_mean_absolute_difference
+
+function Metrics.signal_variance(graph, signal, options)
+  options = options or {}
+  local name = options.name or "signal_variance"
+  local values = signal_values(graph, signal, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.SignalVariance = Metrics.signal_variance
+
+local function signal_centered(graph, clean, noisy, name)
+  local clean_values = signal_values(graph, clean, name .. "/clean")
+  local noisy_values = signal_values(graph, noisy, name .. "/noisy")
+  local clean_mean = tf.reduce_mean(graph, clean_values, { 0 },
+    name .. "/clean_mean", "float32", false)
+  local noisy_mean = tf.reduce_mean(graph, noisy_values, { 0 },
+    name .. "/noisy_mean", "float32", false)
+  local clean_centered = tf.sub(graph, clean_values, clean_mean,
+    name .. "/clean_centered", "float32")
+  local noisy_centered = tf.sub(graph, noisy_values, noisy_mean,
+    name .. "/noisy_centered", "float32")
+  return clean_centered, noisy_centered
+end
+
+function Metrics.signal_covariance(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "signal_covariance"
+  local clean_centered, noisy_centered = signal_centered(graph, clean, noisy,
+    name)
+  return tf.reduce_mean(graph, tf.mul(graph, clean_centered, noisy_centered,
+    name .. "/product", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.SignalCovariance = Metrics.signal_covariance
+
+function Metrics.signal_correlation(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "signal_correlation"
+  local clean_centered, noisy_centered = signal_centered(graph, clean, noisy,
+    name)
+  local covariance = tf.reduce_mean(graph, tf.mul(graph, clean_centered,
+    noisy_centered, name .. "/product", "float32"), { 0 },
+    name .. "/covariance", "float32", false)
+  local clean_variance = tf.reduce_mean(graph, tf.square(graph,
+    clean_centered, name .. "/clean_squared", "float32"), { 0 },
+    name .. "/clean_variance", "float32", false)
+  local noisy_variance = tf.reduce_mean(graph, tf.square(graph,
+    noisy_centered, name .. "/noisy_squared", "float32"), { 0 },
+    name .. "/noisy_variance", "float32", false)
+  local denominator = tf.add(graph, tf.sqrt(graph, tf.mul(graph,
+    clean_variance, noisy_variance, name .. "/variance_product", "float32"),
+    name .. "/denominator_root", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  return tf.div(graph, covariance, denominator, name, "float32")
+end
+
+Metrics.SignalCorrelation = Metrics.signal_correlation
+
+function Metrics.signal_cosine_similarity(graph, clean, noisy, options)
+  options = options or {}
+  local name = options.name or "signal_cosine_similarity"
+  local clean_values = signal_values(graph, clean, name .. "/clean")
+  local noisy_values = signal_values(graph, noisy, name .. "/noisy")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, clean_values, noisy_values,
+    name .. "/dot_product", "float32"), { 0 }, name .. "/dot", "float32",
+    false)
+  local clean_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    clean_values, name .. "/clean_squared", "float32"), { 0 },
+    name .. "/clean_sum", "float32", false), name .. "/clean_norm", "float32")
+  local noisy_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    noisy_values, name .. "/noisy_squared", "float32"), { 0 },
+    name .. "/noisy_sum", "float32", false), name .. "/noisy_norm", "float32")
+  local denominator = tf.add(graph, tf.mul(graph, clean_norm, noisy_norm,
+    name .. "/norm_product", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  return tf.div(graph, dot, denominator, name, "float32")
+end
+
+Metrics.SignalCosineSimilarity = Metrics.signal_cosine_similarity
+
 return Metrics
