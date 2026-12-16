@@ -45,10 +45,11 @@
 - histogram L1/L2/cross-entropy/KL/Jensen-Shannon losses;
 - histogram chi-square/Bhattacharyya/Hellinger/TV/overlap metrics;
 - histogram chi-square/Bhattacharyya/Hellinger/TV/overlap losses;
+- 2D point distance/accuracy/MAE/RMSE/outlier metrics;
 
 ### Tests
 
-- 895 graph-mode tests.
+- 900 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

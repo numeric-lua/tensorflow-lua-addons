@@ -12824,6 +12824,61 @@ test("histogram_overlap_loss is zero for equal histograms", function()
     tfa.losses.histogram_overlap_loss)
 end)
 
+test("point_distance is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pd_points",
+    "float32")
+  local output = tfa.metrics.point_distance(graph, points, points,
+    { name = "point_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point distance")
+  assert_true(tfa.metrics.PointDistance == tfa.metrics.point_distance)
+end)
+
+test("point_accuracy is one for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pa_points",
+    "float32")
+  local output = tfa.metrics.point_accuracy(graph, points, points, 0.1,
+    { name = "point_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "point accuracy")
+  assert_true(tfa.metrics.PointAccuracy == tfa.metrics.point_accuracy)
+end)
+
+test("point_mae is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pmae_points",
+    "float32")
+  local output = tfa.metrics.point_mae(graph, points, points,
+    { name = "point_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point MAE")
+  assert_true(tfa.metrics.PointMAE == tfa.metrics.point_mae)
+end)
+
+test("point_rmse is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "prmse_points",
+    "float32")
+  local output = tfa.metrics.point_rmse(graph, points, points,
+    { name = "point_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point RMSE")
+  assert_true(tfa.metrics.PointRMSE == tfa.metrics.point_rmse)
+end)
+
+test("point_outlier_rate is zero for equal points", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 1 } }, "pout_points",
+    "float32")
+  local output = tfa.metrics.point_outlier_rate(graph, points, points, 0.1,
+    { name = "point_outlier" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point outlier rate")
+  assert_true(tfa.metrics.PointOutlierRate == tfa.metrics.point_outlier_rate)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

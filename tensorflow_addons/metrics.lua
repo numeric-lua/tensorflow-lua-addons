@@ -6833,4 +6833,74 @@ end
 
 Metrics.HistogramOverlap = Metrics.histogram_overlap
 
+local function point_metric_values(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, prediction, target, name .. "/difference",
+    "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/squared", "float32"), { 1 },
+    name .. "/squared_sum", "float32", false), name .. "/distances",
+    "float32")
+  return difference, distances
+end
+
+function Metrics.point_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_distance"
+  local _, distances = point_metric_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, distances, { 0 }, name, "float32", false)
+end
+
+Metrics.PointDistance = Metrics.point_distance
+
+function Metrics.point_accuracy(graph, target, prediction, threshold, options)
+  options = options or {}
+  local name = options.name or "point_accuracy"
+  local _, distances = point_metric_values(graph, target, prediction, name)
+  local correct = tf.cast(graph, tf.less_equal(graph, distances,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/within", "float32"), "bool", "float32", name .. "/correct")
+  return tf.reduce_mean(graph, correct, { 0 }, name, "float32", false)
+end
+
+Metrics.PointAccuracy = Metrics.point_accuracy
+
+function Metrics.point_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_mae"
+  local difference = point_metric_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.PointMAE = Metrics.point_mae
+
+function Metrics.point_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "point_rmse"
+  local difference = point_metric_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/error_squared", "float32"), { 0, 1 }, name .. "/mean",
+    "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.PointRMSE = Metrics.point_rmse
+
+function Metrics.point_outlier_rate(graph, target, prediction, threshold,
+    options)
+  options = options or {}
+  local name = options.name or "point_outlier_rate"
+  local _, distances = point_metric_values(graph, target, prediction, name)
+  local outlier = tf.cast(graph, tf.greater(graph, distances,
+    tf.constant(graph, threshold, name .. "/threshold", "float32"),
+    name .. "/outside", "float32"), "bool", "float32", name .. "/outlier")
+  return tf.reduce_mean(graph, outlier, { 0 }, name, "float32", false)
+end
+
+Metrics.PointOutlierRate = Metrics.point_outlier_rate
+
 return Metrics
