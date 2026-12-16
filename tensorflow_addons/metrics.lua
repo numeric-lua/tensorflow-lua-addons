@@ -6523,4 +6523,102 @@ end
 
 Metrics.SignalCosineSimilarity = Metrics.signal_cosine_similarity
 
+local function histogram_values(graph, counts, bins, name)
+  local counts_float = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    counts, counts.dtype or "float32", "float32", name .. "/counts_int"),
+    name .. "/counts", "float32"), "float32", "float32",
+    name .. "/counts_flat")
+  local bin_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, bins,
+    bins.dtype or "float32", "float32", name .. "/bins_int"),
+    name .. "/bins", "float32"), "float32", "float32", name .. "/bins_flat")
+  local total = tf.maximum(graph, tf.reduce_sum(graph, counts_float, { 0 },
+    name .. "/total_raw", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/total", "float32")
+  local probabilities = tf.div(graph, counts_float, total,
+    name .. "/probabilities", "float32")
+  local mean = tf.reduce_sum(graph, tf.mul(graph, probabilities, bin_values,
+    name .. "/mean_product", "float32"), { 0 }, name .. "/mean_raw",
+    "float32", false)
+  local difference = tf.sub(graph, bin_values, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_sum(graph, tf.mul(graph, probabilities,
+    tf.square(graph, difference, name .. "/squared", "float32"),
+    name .. "/variance_product", "float32"), { 0 }, name .. "/variance",
+    "float32", false)
+  local variance_safe = tf.maximum(graph, variance, tf.constant(graph, 1e-12,
+    name .. "/variance_epsilon", "float32"), name .. "/safe_variance",
+    "float32")
+  return probabilities, bin_values, mean, difference, variance, variance_safe
+end
+
+function Metrics.histogram_mean(graph, counts, bins, options)
+  options = options or {}
+  local name = options.name or "histogram_mean"
+  local _, _, mean = histogram_values(graph, counts, bins, name)
+  return mean
+end
+
+Metrics.HistogramMean = Metrics.histogram_mean
+
+function Metrics.histogram_std(graph, counts, bins, options)
+  options = options or {}
+  local name = options.name or "histogram_std"
+  local _, _, _, _, variance = histogram_values(graph, counts, bins, name)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.HistogramStd = Metrics.histogram_std
+
+function Metrics.histogram_entropy(graph, counts, bins, options)
+  options = options or {}
+  local name = options.name or "histogram_entropy"
+  local probabilities = histogram_values(graph, counts, bins, name)
+  local log_probabilities = tf.log(graph, tf.maximum(graph, probabilities,
+    tf.constant(graph, 1e-12, name .. "/entropy_epsilon", "float32"),
+    name .. "/safe_probabilities", "float32"), name .. "/log", "float32")
+  local products = tf.mul(graph, probabilities, log_probabilities,
+    name .. "/products", "float32")
+  return tf.mul(graph, tf.reduce_sum(graph, products, { 0 }, name .. "/sum",
+    "float32", false), tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name, "float32")
+end
+
+Metrics.HistogramEntropy = Metrics.histogram_entropy
+
+function Metrics.histogram_skewness(graph, counts, bins, options)
+  options = options or {}
+  local name = options.name or "histogram_skewness"
+  local probabilities, _, _, difference, _, variance_safe = histogram_values(
+    graph, counts, bins, name)
+  local third = tf.mul(graph, probabilities, tf.pow(graph, difference,
+    tf.constant(graph, 3, name .. "/three", "float32"), name .. "/cubed",
+    "float32"), name .. "/third_product", "float32")
+  local third_moment = tf.reduce_sum(graph, third, { 0 },
+    name .. "/third_moment", "float32", false)
+  local denominator = tf.pow(graph, variance_safe, tf.constant(graph, 1.5,
+    name .. "/one_half", "float32"), name .. "/std_cubed", "float32")
+  return tf.div(graph, third_moment, denominator, name, "float32")
+end
+
+Metrics.HistogramSkewness = Metrics.histogram_skewness
+
+function Metrics.histogram_kurtosis(graph, counts, bins, options)
+  options = options or {}
+  local name = options.name or "histogram_kurtosis"
+  local probabilities, _, _, difference, variance, _ = histogram_values(
+    graph, counts, bins, name)
+  local fourth = tf.mul(graph, probabilities, tf.pow(graph, difference,
+    tf.constant(graph, 4, name .. "/four", "float32"), name .. "/fourth_power",
+    "float32"), name .. "/fourth_product", "float32")
+  local fourth_moment = tf.reduce_sum(graph, fourth, { 0 },
+    name .. "/fourth_moment", "float32", false)
+  local denominator = tf.maximum(graph, tf.square(graph, variance,
+    name .. "/variance_squared", "float32"), tf.constant(graph, 1e-12,
+    name .. "/denominator_epsilon", "float32"), name .. "/denominator",
+    "float32")
+  return tf.div(graph, fourth_moment, denominator, name, "float32")
+end
+
+Metrics.HistogramKurtosis = Metrics.histogram_kurtosis
+
 return Metrics
