@@ -12712,6 +12712,61 @@ test("histogram_jensen_shannon_loss is zero for equal histograms", function()
     tfa.losses.histogram_jensen_shannon_loss)
 end)
 
+test("histogram_chi_square_distance is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "chi_counts", "float32")
+  local output = tfa.metrics.histogram_chi_square_distance(graph, counts,
+    counts, { name = "histogram_chi" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram chi-square distance")
+  assert_true(tfa.metrics.HistogramChiSquareDistance ==
+    tfa.metrics.histogram_chi_square_distance)
+end)
+
+test("histogram_bhattacharyya_distance is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "bhattacharyya_counts",
+    "float32")
+  local output = tfa.metrics.histogram_bhattacharyya_distance(graph, counts,
+    counts, { name = "histogram_bhattacharyya" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram Bhattacharyya distance")
+  assert_true(tfa.metrics.HistogramBhattacharyyaDistance ==
+    tfa.metrics.histogram_bhattacharyya_distance)
+end)
+
+test("histogram_hellinger_distance is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "hellinger_counts", "float32")
+  local output = tfa.metrics.histogram_hellinger_distance(graph, counts,
+    counts, { name = "histogram_hellinger" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram Hellinger distance")
+  assert_true(tfa.metrics.HistogramHellingerDistance ==
+    tfa.metrics.histogram_hellinger_distance)
+end)
+
+test("histogram_total_variation_distance is zero for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "tv_counts", "float32")
+  local output = tfa.metrics.histogram_total_variation_distance(graph, counts,
+    counts, { name = "histogram_tv" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "histogram total variation distance")
+  assert_true(tfa.metrics.HistogramTotalVariationDistance ==
+    tfa.metrics.histogram_total_variation_distance)
+end)
+
+test("histogram_overlap is one for equal histograms", function()
+  local graph = tf.Graph.new()
+  local counts = tf.constant(graph, { 1, 1 }, "overlap_counts", "float32")
+  local output = tfa.metrics.histogram_overlap(graph, counts, counts,
+    { name = "histogram_overlap" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "histogram overlap")
+  assert_true(tfa.metrics.HistogramOverlap == tfa.metrics.histogram_overlap)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

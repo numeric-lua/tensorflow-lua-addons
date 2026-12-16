@@ -713,7 +713,10 @@ comparisons; `histogram_mean`, `histogram_std`, `histogram_entropy`,
 `histogram_skewness`, and `histogram_kurtosis` cover weighted histogram
 statistics; `histogram_l1_distance`, `histogram_l2_distance`,
 `histogram_cross_entropy`, `histogram_kl_divergence`, and
-`histogram_jensen_shannon_divergence` compare histograms; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`histogram_jensen_shannon_divergence` compare histograms;
+`histogram_chi_square_distance`, `histogram_bhattacharyya_distance`,
+`histogram_hellinger_distance`, `histogram_total_variation_distance`, and
+`histogram_overlap` add distance and overlap metrics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
@@ -799,7 +802,10 @@ comparisons; `histogram_mean`, `histogram_std`, `histogram_entropy`,
 `histogram_skewness`, and `histogram_kurtosis` cover weighted histogram
 statistics; `histogram_l1_distance`, `histogram_l2_distance`,
 `histogram_cross_entropy`, `histogram_kl_divergence`, and
-`histogram_jensen_shannon_divergence` compare histograms; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`histogram_jensen_shannon_divergence` compare histograms;
+`histogram_chi_square_distance`, `histogram_bhattacharyya_distance`,
+`histogram_hellinger_distance`, `histogram_total_variation_distance`, and
+`histogram_overlap` add distance and overlap metrics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
@@ -889,7 +895,10 @@ comparisons; `histogram_mean`, `histogram_std`, `histogram_entropy`,
 `histogram_skewness`, and `histogram_kurtosis` cover weighted histogram
 statistics; `histogram_l1_distance`, `histogram_l2_distance`,
 `histogram_cross_entropy`, `histogram_kl_divergence`, and
-`histogram_jensen_shannon_divergence` compare histograms; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`histogram_jensen_shannon_divergence` compare histograms;
+`histogram_chi_square_distance`, `histogram_bhattacharyya_distance`,
+`histogram_hellinger_distance`, `histogram_total_variation_distance`, and
+`histogram_overlap` add distance and overlap metrics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,

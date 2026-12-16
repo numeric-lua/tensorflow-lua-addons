@@ -6732,4 +6732,105 @@ end
 Metrics.HistogramJensenShannonDivergence =
   Metrics.histogram_jensen_shannon_divergence
 
+function Metrics.histogram_chi_square_distance(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "histogram_chi_square_distance"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, target_probabilities,
+    prediction_probabilities, name .. "/difference", "float32")
+  local denominator = tf.add(graph, target_probabilities,
+    prediction_probabilities, name .. "/denominator_raw", "float32")
+  denominator = tf.maximum(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local values = tf.div(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), denominator, name .. "/values", "float32")
+  return tf.reduce_sum(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.HistogramChiSquareDistance = Metrics.histogram_chi_square_distance
+
+function Metrics.histogram_bhattacharyya_distance(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "histogram_bhattacharyya_distance"
+  local target_probabilities = histogram_safe(graph,
+    histogram_probabilities(graph, target, name .. "/target"),
+    name .. "/target")
+  local prediction_probabilities = histogram_safe(graph,
+    histogram_probabilities(graph, prediction, name .. "/prediction"),
+    name .. "/prediction")
+  local coefficient = tf.reduce_sum(graph, tf.sqrt(graph, tf.mul(graph,
+    target_probabilities, prediction_probabilities, name .. "/product",
+    "float32"), name .. "/root", "float32"), { 0 }, name .. "/coefficient",
+    "float32", false)
+  coefficient = tf.maximum(graph, coefficient, tf.constant(graph, 1e-12,
+    name .. "/coefficient_epsilon", "float32"), name .. "/safe_coefficient",
+    "float32")
+  return tf.mul(graph, tf.log(graph, coefficient, name .. "/log", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"), name, "float32")
+end
+
+Metrics.HistogramBhattacharyyaDistance =
+  Metrics.histogram_bhattacharyya_distance
+
+function Metrics.histogram_hellinger_distance(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "histogram_hellinger_distance"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local difference = tf.sub(graph, tf.sqrt(graph, target_probabilities,
+    name .. "/target_root", "float32"), tf.sqrt(graph,
+    prediction_probabilities, name .. "/prediction_root", "float32"),
+    name .. "/difference", "float32")
+  local squared_sum = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_sum", "float32",
+    false)
+  return tf.sqrt(graph, tf.mul(graph, squared_sum, tf.constant(graph, 0.5,
+    name .. "/half", "float32"), name .. "/scaled", "float32"), name,
+    "float32")
+end
+
+Metrics.HistogramHellingerDistance = Metrics.histogram_hellinger_distance
+
+function Metrics.histogram_total_variation_distance(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "histogram_total_variation_distance"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local absolute = tf.abs(graph, tf.sub(graph, target_probabilities,
+    prediction_probabilities, name .. "/difference", "float32"),
+    name .. "/absolute", "float32")
+  local total = tf.reduce_sum(graph, absolute, { 0 }, name .. "/sum",
+    "float32", false)
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.HistogramTotalVariationDistance =
+  Metrics.histogram_total_variation_distance
+
+function Metrics.histogram_overlap(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "histogram_overlap"
+  local target_probabilities = histogram_probabilities(graph, target,
+    name .. "/target")
+  local prediction_probabilities = histogram_probabilities(graph, prediction,
+    name .. "/prediction")
+  local minimum = tf.minimum(graph, target_probabilities,
+    prediction_probabilities, name .. "/minimum", "float32")
+  return tf.reduce_sum(graph, minimum, { 0 }, name, "float32", false)
+end
+
+Metrics.HistogramOverlap = Metrics.histogram_overlap
+
 return Metrics

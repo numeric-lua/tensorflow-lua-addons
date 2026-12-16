@@ -43,10 +43,11 @@
 - histogram mean/std/entropy/skewness/kurtosis metrics;
 - histogram L1/L2/cross-entropy/KL/Jensen-Shannon divergences;
 - histogram L1/L2/cross-entropy/KL/Jensen-Shannon losses;
+- histogram chi-square/Bhattacharyya/Hellinger/TV/overlap metrics;
 
 ### Tests
 
-- 885 graph-mode tests.
+- 890 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
