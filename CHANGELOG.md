@@ -54,6 +54,7 @@
 - embedding pairwise-variance/centroid-cosine metrics;
 - embedding pairwise-variance/centroid-cosine losses;
 - embedding alignment/uniformity/positive-negative-similarity/gap metrics;
+- embedding alignment/uniformity/positive-negative-similarity/gap losses;
 
 ### Fixed
 
@@ -62,7 +63,7 @@
 
 ### Tests
 
-- 940 graph-mode tests.
+- 945 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

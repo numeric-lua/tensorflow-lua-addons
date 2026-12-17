@@ -6214,4 +6214,146 @@ end
 Losses.EmbeddingCentroidCosineStdLoss =
   Losses.embedding_centroid_cosine_std_loss
 
+local function embedding_loss_identity(graph, size, name)
+  local values = {}
+  for row = 1, size do
+    values[row] = {}
+    for column = 1, size do values[row][column] = row == column and 1 or 0 end
+  end
+  return tf.constant(graph, values, name, "float32")
+end
+
+function Losses.embedding_alignment_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "embedding_alignment_loss"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.EmbeddingAlignmentLoss = Losses.embedding_alignment_loss
+
+function Losses.embedding_uniformity_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_uniformity_loss"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local column = tf.expand_dims(graph, values, 1, name .. "/column",
+    "float32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/row", "float32")
+  local difference = tf.sub(graph, column, row, name .. "/difference",
+    "float32")
+  local squared = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 2 }, name .. "/squared_sum", "float32",
+    false)
+  local kernel = tf.exp(graph, tf.mul(graph, squared, tf.constant(graph, -2,
+    name .. "/minus_two", "float32"), name .. "/scaled", "float32"),
+    name .. "/kernel", "float32")
+  local identity = embedding_loss_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  local total = tf.reduce_sum(graph, tf.mul(graph, kernel, mask,
+    name .. "/masked_product", "float32"), { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name, "float32")
+end
+
+Losses.EmbeddingUniformityLoss = Losses.embedding_uniformity_loss
+
+local function embedding_loss_label_masks(graph, labels, size, name)
+  local values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/labels_flat")
+  local column = tf.expand_dims(graph, values, 1, name .. "/labels_column",
+    "int32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/labels_row", "int32")
+  local same = tf.cast(graph, tf.equal(graph, column, row,
+    name .. "/same_labels", "int32"), "bool", "float32",
+    name .. "/same_float")
+  local identity = embedding_loss_identity(graph, size, name .. "/identity")
+  local off_diagonal = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/offdiagonal_one", "float32"), identity,
+    name .. "/off_diagonal", "float32")
+  local positive = tf.mul(graph, same, off_diagonal, name .. "/positive_mask",
+    "float32")
+  local negative = tf.sub(graph, tf.constant(graph, 1, name .. "/negative_one",
+    "float32"), same, name .. "/negative_mask", "float32")
+  return positive, negative
+end
+
+local function embedding_loss_label_similarity(graph, embeddings, labels,
+    positive, options, name)
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local positive_mask, negative_mask = embedding_loss_label_masks(graph, labels,
+    size, name)
+  local mask = positive and positive_mask or negative_mask
+  local total = tf.reduce_sum(graph, tf.mul(graph, gram, mask,
+    name .. "/masked_product", "float32"), { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/label_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name .. "/similarity", "float32")
+end
+
+function Losses.embedding_positive_similarity_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_positive_similarity_loss"
+  local similarity = embedding_loss_label_similarity(graph, embeddings, labels,
+    true, options, name)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    similarity, name, "float32")
+end
+
+Losses.EmbeddingPositiveSimilarityLoss =
+  Losses.embedding_positive_similarity_loss
+
+function Losses.embedding_negative_similarity_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_negative_similarity_loss"
+  return embedding_loss_label_similarity(graph, embeddings, labels, false,
+    options, name)
+end
+
+Losses.EmbeddingNegativeSimilarityLoss =
+  Losses.embedding_negative_similarity_loss
+
+function Losses.embedding_similarity_gap_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_similarity_gap_loss"
+  local margin = options.margin or 1
+  local positive = embedding_loss_label_similarity(graph, embeddings, labels,
+    true, options, name .. "/positive")
+  local negative = embedding_loss_label_similarity(graph, embeddings, labels,
+    false, options, name .. "/negative")
+  local gap = tf.sub(graph, positive, negative, name .. "/gap", "float32")
+  local losses = tf.maximum(graph, tf.sub(graph, tf.constant(graph, margin,
+    name .. "/margin", "float32"), gap, name .. "/difference", "float32"),
+    tf.constant(graph, 0, name .. "/zero", "float32"), name, "float32")
+  return losses
+end
+
+Losses.EmbeddingSimilarityGapLoss = Losses.embedding_similarity_gap_loss
+
 return Losses

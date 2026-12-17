@@ -13352,6 +13352,71 @@ test("embedding_similarity_gap is positive minus negative", function()
     tfa.metrics.embedding_similarity_gap)
 end)
 
+test("embedding_alignment_loss is zero for equal embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "eal_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_alignment_loss(graph, embeddings,
+    embeddings, { name = "embedding_alignment_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding alignment loss")
+  assert_true(tfa.losses.EmbeddingAlignmentLoss ==
+    tfa.losses.embedding_alignment_loss)
+end)
+
+test("embedding_uniformity_loss measures off-diagonal kernel", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "eul_embeddings", "float32")
+  local output = tfa.losses.embedding_uniformity_loss(graph, embeddings,
+    { num_embeddings = 4, name = "embedding_uniformity_loss" })
+  local value = run(graph, {}, output)
+  near(value, (4 + 8 * math.exp(-4)) / 12, 1e-6, "embedding uniformity loss")
+  assert_true(tfa.losses.EmbeddingUniformityLoss ==
+    tfa.losses.embedding_uniformity_loss)
+end)
+
+test("embedding_positive_similarity_loss is zero for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "epsl_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "epsl_labels", "int32")
+  local output = tfa.losses.embedding_positive_similarity_loss(graph,
+    embeddings, labels, { num_embeddings = 4,
+      name = "embedding_positive_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding positive-similarity loss")
+  assert_true(tfa.losses.EmbeddingPositiveSimilarityLoss ==
+    tfa.losses.embedding_positive_similarity_loss)
+end)
+
+test("embedding_negative_similarity_loss is zero for orthogonal clusters", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "ensl_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "ensl_labels", "int32")
+  local output = tfa.losses.embedding_negative_similarity_loss(graph,
+    embeddings, labels, { num_embeddings = 4,
+      name = "embedding_negative_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding negative-similarity loss")
+  assert_true(tfa.losses.EmbeddingNegativeSimilarityLoss ==
+    tfa.losses.embedding_negative_similarity_loss)
+end)
+
+test("embedding_similarity_gap_loss is zero above margin", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "egl_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "egl_labels", "int32")
+  local output = tfa.losses.embedding_similarity_gap_loss(graph, embeddings,
+    labels, { num_embeddings = 4, margin = 1, name = "embedding_gap_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding similarity-gap loss")
+  assert_true(tfa.losses.EmbeddingSimilarityGapLoss ==
+    tfa.losses.embedding_similarity_gap_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
