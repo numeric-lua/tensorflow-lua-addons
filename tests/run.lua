@@ -12992,6 +12992,65 @@ test("embedding_pairwise_cosine_mean averages similarities", function()
     tfa.metrics.embedding_pairwise_cosine_mean)
 end)
 
+test("embedding_cosine_loss is zero for equal embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecl_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_cosine_loss(graph, embeddings,
+    embeddings, { name = "embedding_cosine_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding cosine loss")
+  assert_true(tfa.losses.EmbeddingCosineLoss ==
+    tfa.losses.embedding_cosine_loss)
+end)
+
+test("embedding_l2_loss is zero for equal embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "el2l_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_l2_loss(graph, embeddings, embeddings,
+    { name = "embedding_l2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding L2 loss")
+  assert_true(tfa.losses.EmbeddingL2Loss == tfa.losses.embedding_l2_loss)
+end)
+
+test("embedding_centroid_loss measures spread", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ec_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_centroid_loss(graph, embeddings,
+    { name = "embedding_centroid_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "embedding centroid loss")
+  assert_true(tfa.losses.EmbeddingCentroidLoss ==
+    tfa.losses.embedding_centroid_loss)
+end)
+
+test("embedding_pairwise_cosine_loss averages similarities", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epc_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_pairwise_cosine_loss(graph, embeddings,
+    { name = "embedding_pairwise_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "embedding pairwise cosine loss")
+  assert_true(tfa.losses.EmbeddingPairwiseCosineLoss ==
+    tfa.losses.embedding_pairwise_cosine_loss)
+end)
+
+test("embedding_cosine_margin_loss penalizes high similarity", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "emargin_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_cosine_margin_loss(graph, embeddings,
+    embeddings, { margin = 0.5, name = "embedding_margin" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "embedding cosine margin loss")
+  assert_true(tfa.losses.EmbeddingCosineMarginLoss ==
+    tfa.losses.embedding_cosine_margin_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

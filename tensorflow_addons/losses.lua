@@ -5894,4 +5894,112 @@ end
 
 Losses.PointMarginLoss = Losses.point_margin_loss
 
+local function embedding_loss_cosine(graph, target, prediction, name)
+  target = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  prediction = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, target, prediction,
+    name .. "/dot_product", "float32"), { 1 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    target, name .. "/target_squared", "float32"), { 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    prediction, name .. "/prediction_squared", "float32"), { 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosines = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  cosines = tf.maximum(graph, tf.minimum(graph, cosines, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+  return cosines, target, prediction
+end
+
+function Losses.embedding_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "embedding_cosine_loss"
+  local cosines = embedding_loss_cosine(graph, target, prediction, name)
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss",
+    "float32"), cosines, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.EmbeddingCosineLoss = Losses.embedding_cosine_loss
+
+function Losses.embedding_l2_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "embedding_l2_loss"
+  local _, targets, predictions = embedding_loss_cosine(graph, target,
+    prediction, name)
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.EmbeddingL2Loss = Losses.embedding_l2_loss
+
+function Losses.embedding_centroid_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_loss"
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  local difference = tf.sub(graph, values, centroid, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.EmbeddingCentroidLoss = Losses.embedding_centroid_loss
+
+function Losses.embedding_pairwise_cosine_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_loss"
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local norms = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 1 }, name .. "/squared_sum", "float32",
+    false), name .. "/norms", "float32")
+  norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
+  local normalized = tf.div(graph, values, norms, name .. "/normalized",
+    "float32")
+  local transposed = tf.transpose(graph, normalized, { 1, 0 },
+    name .. "/transposed", "float32")
+  local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
+    "float32")
+  local cosines = tf.maximum(graph, tf.minimum(graph, gram, tf.constant(graph,
+    1, name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+  local losses = tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss",
+    "float32"), cosines, name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0, 1 }, name, "float32", false)
+end
+
+Losses.EmbeddingPairwiseCosineLoss = Losses.embedding_pairwise_cosine_loss
+
+function Losses.embedding_cosine_margin_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "embedding_cosine_margin_loss"
+  local margin = options.margin or 0.5
+  local cosines = embedding_loss_cosine(graph, target, prediction, name)
+  local losses = tf.maximum(graph, tf.sub(graph, cosines, tf.constant(graph,
+    margin, name .. "/margin", "float32"), name .. "/difference", "float32"),
+    tf.constant(graph, 0, name .. "/zero", "float32"), name .. "/losses",
+    "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.EmbeddingCosineMarginLoss = Losses.embedding_cosine_margin_loss
+
 return Losses

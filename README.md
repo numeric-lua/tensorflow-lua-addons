@@ -722,7 +722,10 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `point_rmse_loss`, and `point_margin_loss` provide 2D point objectives;
 `embedding_cosine_similarity`, `embedding_cosine_distance`,
 `embedding_l2_distance`, `embedding_centroid_distance`, and
-`embedding_pairwise_cosine_mean` cover embedding diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`embedding_pairwise_cosine_mean` cover embedding diagnostics;
+`embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
+`embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
+embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
@@ -820,7 +823,10 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `point_rmse_loss`, and `point_margin_loss` provide 2D point objectives;
 `embedding_cosine_similarity`, `embedding_cosine_distance`,
 `embedding_l2_distance`, `embedding_centroid_distance`, and
-`embedding_pairwise_cosine_mean` cover embedding diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`embedding_pairwise_cosine_mean` cover embedding diagnostics;
+`embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
+`embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
+embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
@@ -922,7 +928,10 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `point_rmse_loss`, and `point_margin_loss` provide 2D point objectives;
 `embedding_cosine_similarity`, `embedding_cosine_distance`,
 `embedding_l2_distance`, `embedding_centroid_distance`, and
-`embedding_pairwise_cosine_mean` cover embedding diagnostics; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
+`embedding_pairwise_cosine_mean` cover embedding diagnostics;
+`embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
+`embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
+embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
 and `signal_snr_loss` provide signal objectives; `signal_gradient_loss`,
 `signal_smoothness_loss`, `signal_energy_loss`, `signal_peak_loss`, and
 `signal_dynamic_range_loss` add regularization terms; `histogram_l1_loss`,
