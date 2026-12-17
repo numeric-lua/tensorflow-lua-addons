@@ -53,10 +53,16 @@
 - embedding cosine-std/max/centroid-norm/centroid-distance/variance losses;
 - embedding pairwise-variance/centroid-cosine metrics;
 - embedding pairwise-variance/centroid-cosine losses;
+- embedding alignment/uniformity/positive-negative-similarity/gap metrics;
+
+### Fixed
+
+- embedding row normalization now broadcasts correctly for non-square `[N, D]`
+  embeddings;
 
 ### Tests
 
-- 935 graph-mode tests.
+- 940 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

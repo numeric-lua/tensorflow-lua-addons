@@ -729,6 +729,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_cosine_variance`, `embedding_centroid_cosine_mean`,
 `embedding_centroid_cosine_min`, `embedding_centroid_cosine_max`, and
 `embedding_centroid_cosine_std` add centroid-similarity diagnostics;
+`embedding_alignment`, `embedding_uniformity`,
+`embedding_positive_similarity`, `embedding_negative_similarity`, and
+`embedding_similarity_gap` cover contrastive diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -843,6 +846,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_cosine_variance`, `embedding_centroid_cosine_mean`,
 `embedding_centroid_cosine_min`, `embedding_centroid_cosine_max`, and
 `embedding_centroid_cosine_std` add centroid-similarity diagnostics;
+`embedding_alignment`, `embedding_uniformity`,
+`embedding_positive_similarity`, `embedding_negative_similarity`, and
+`embedding_similarity_gap` cover contrastive diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -961,6 +967,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_cosine_variance`, `embedding_centroid_cosine_mean`,
 `embedding_centroid_cosine_min`, `embedding_centroid_cosine_max`, and
 `embedding_centroid_cosine_std` add centroid-similarity diagnostics;
+`embedding_alignment`, `embedding_uniformity`,
+`embedding_positive_similarity`, `embedding_negative_similarity`, and
+`embedding_similarity_gap` cover contrastive diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

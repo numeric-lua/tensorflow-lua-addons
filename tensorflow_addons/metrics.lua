@@ -6995,8 +6995,10 @@ function Metrics.embedding_pairwise_cosine_mean(graph, embeddings, options)
     false), name .. "/norms", "float32")
   norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
     name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
-  local normalized = tf.div(graph, values, norms, name .. "/normalized",
-    "float32")
+  local expanded_norms = tf.expand_dims(graph, norms, 1,
+    name .. "/norms_expanded", "float32")
+  local normalized = tf.div(graph, values, expanded_norms,
+    name .. "/normalized", "float32")
   local transposed = tf.transpose(graph, normalized, { 1, 0 },
     name .. "/transposed", "float32")
   local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
@@ -7018,8 +7020,10 @@ local function embedding_pairwise_gram(graph, embeddings, name)
     false), name .. "/norms", "float32")
   norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
     name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
-  local normalized = tf.div(graph, values, norms, name .. "/normalized",
-    "float32")
+  local expanded_norms = tf.expand_dims(graph, norms, 1,
+    name .. "/norms_expanded", "float32")
+  local normalized = tf.div(graph, values, expanded_norms,
+    name .. "/normalized", "float32")
   local transposed = tf.transpose(graph, normalized, { 1, 0 },
     name .. "/transposed", "float32")
   local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
@@ -7118,8 +7122,10 @@ local function embedding_centroid_cosines(graph, embeddings, name)
     false), name .. "/norms", "float32")
   norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
     name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
-  local normalized = tf.div(graph, values, norms, name .. "/normalized",
-    "float32")
+  local expanded_norms = tf.expand_dims(graph, norms, 1,
+    name .. "/norms_expanded", "float32")
+  local normalized = tf.div(graph, values, expanded_norms,
+    name .. "/normalized", "float32")
   local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
     "float32", false)
   local centroid_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
@@ -7182,5 +7188,142 @@ function Metrics.embedding_centroid_cosine_std(graph, embeddings, options)
 end
 
 Metrics.EmbeddingCentroidCosineStd = Metrics.embedding_centroid_cosine_std
+
+local function embedding_metric_identity(graph, size, name)
+  local values = {}
+  for row = 1, size do
+    values[row] = {}
+    for column = 1, size do values[row][column] = row == column and 1 or 0 end
+  end
+  return tf.constant(graph, values, name, "float32")
+end
+
+function Metrics.embedding_alignment(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "embedding_alignment"
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.EmbeddingAlignment = Metrics.embedding_alignment
+
+function Metrics.embedding_uniformity(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_uniformity"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local column = tf.expand_dims(graph, values, 1, name .. "/column",
+    "float32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/row", "float32")
+  local difference = tf.sub(graph, column, row, name .. "/difference",
+    "float32")
+  local squared = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 2 }, name .. "/squared_sum", "float32",
+    false)
+  local kernel = tf.exp(graph, tf.mul(graph, squared, tf.constant(graph, -2,
+    name .. "/minus_two", "float32"), name .. "/scaled", "float32"),
+    name .. "/kernel", "float32")
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  local total = tf.reduce_sum(graph, tf.mul(graph, kernel, mask,
+    name .. "/masked_product", "float32"), { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_count", "float32")
+  local mean = tf.div(graph, total, count, name .. "/mean", "float32")
+  return tf.log(graph, tf.maximum(graph, mean, tf.constant(graph, 1e-12,
+    name .. "/log_epsilon", "float32"), name .. "/safe_mean", "float32"), name,
+    "float32")
+end
+
+Metrics.EmbeddingUniformity = Metrics.embedding_uniformity
+
+local function embedding_label_masks(graph, labels, size, name)
+  local values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, labels,
+    labels.dtype or "int32", "int32", name .. "/labels_int"), name .. "/labels",
+    "int32"), "int32", "int32", name .. "/labels_flat")
+  local column = tf.expand_dims(graph, values, 1, name .. "/labels_column",
+    "int32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/labels_row", "int32")
+  local same = tf.cast(graph, tf.equal(graph, column, row,
+    name .. "/same_labels", "int32"), "bool", "float32",
+    name .. "/same_float")
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local off_diagonal = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/offdiagonal_one", "float32"), identity,
+    name .. "/off_diagonal", "float32")
+  local positive = tf.mul(graph, same, off_diagonal, name .. "/positive_mask",
+    "float32")
+  local negative = tf.sub(graph, tf.constant(graph, 1, name .. "/negative_one",
+    "float32"), same, name .. "/negative_mask", "float32")
+  return positive, negative
+end
+
+local function embedding_label_similarity(graph, embeddings, labels, positive,
+    options, name)
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local gram = embedding_pairwise_gram(graph, embeddings, name)
+  local positive_mask, negative_mask = embedding_label_masks(graph, labels,
+    size, name)
+  local mask = positive and positive_mask or negative_mask
+  local total = tf.reduce_sum(graph, tf.mul(graph, gram, mask,
+    name .. "/masked_product", "float32"), { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/label_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name .. "/similarity", "float32")
+end
+
+function Metrics.embedding_positive_similarity(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_positive_similarity"
+  return embedding_label_similarity(graph, embeddings, labels, true, options,
+    name)
+end
+
+Metrics.EmbeddingPositiveSimilarity = Metrics.embedding_positive_similarity
+
+function Metrics.embedding_negative_similarity(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_negative_similarity"
+  return embedding_label_similarity(graph, embeddings, labels, false, options,
+    name)
+end
+
+Metrics.EmbeddingNegativeSimilarity = Metrics.embedding_negative_similarity
+
+function Metrics.embedding_similarity_gap(graph, embeddings, labels, options)
+  options = options or {}
+  local name = options.name or "embedding_similarity_gap"
+  local positive = Metrics.embedding_positive_similarity(graph, embeddings,
+    labels, { num_embeddings = options.num_embeddings,
+      name = name .. "/positive" })
+  local negative = Metrics.embedding_negative_similarity(graph, embeddings,
+    labels, { num_embeddings = options.num_embeddings,
+      name = name .. "/negative" })
+  return tf.sub(graph, positive, negative, name, "float32")
+end
+
+Metrics.EmbeddingSimilarityGap = Metrics.embedding_similarity_gap
 
 return Metrics

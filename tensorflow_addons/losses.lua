@@ -5971,8 +5971,10 @@ function Losses.embedding_pairwise_cosine_loss(graph, embeddings, options)
     false), name .. "/norms", "float32")
   norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
     name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
-  local normalized = tf.div(graph, values, norms, name .. "/normalized",
-    "float32")
+  local expanded_norms = tf.expand_dims(graph, norms, 1,
+    name .. "/norms_expanded", "float32")
+  local normalized = tf.div(graph, values, expanded_norms,
+    name .. "/normalized", "float32")
   local transposed = tf.transpose(graph, normalized, { 1, 0 },
     name .. "/transposed", "float32")
   local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
@@ -6010,8 +6012,10 @@ local function embedding_loss_pairwise_gram(graph, embeddings, name)
     false), name .. "/norms", "float32")
   norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
     name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
-  local normalized = tf.div(graph, values, norms, name .. "/normalized",
-    "float32")
+  local expanded_norms = tf.expand_dims(graph, norms, 1,
+    name .. "/norms_expanded", "float32")
+  local normalized = tf.div(graph, values, expanded_norms,
+    name .. "/normalized", "float32")
   local transposed = tf.transpose(graph, normalized, { 1, 0 },
     name .. "/transposed", "float32")
   local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
@@ -6130,8 +6134,10 @@ local function embedding_centroid_loss_cosines(graph, embeddings, name)
     false), name .. "/norms", "float32")
   norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
     name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
-  local normalized = tf.div(graph, values, norms, name .. "/normalized",
-    "float32")
+  local expanded_norms = tf.expand_dims(graph, norms, 1,
+    name .. "/norms_expanded", "float32")
+  local normalized = tf.div(graph, values, expanded_norms,
+    name .. "/normalized", "float32")
   local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
     "float32", false)
   local centroid_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
