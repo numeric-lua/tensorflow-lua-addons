@@ -6002,4 +6002,108 @@ end
 
 Losses.EmbeddingCosineMarginLoss = Losses.embedding_cosine_margin_loss
 
+local function embedding_loss_pairwise_gram(graph, embeddings, name)
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local norms = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 1 }, name .. "/squared_sum", "float32",
+    false), name .. "/norms", "float32")
+  norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
+  local normalized = tf.div(graph, values, norms, name .. "/normalized",
+    "float32")
+  local transposed = tf.transpose(graph, normalized, { 1, 0 },
+    name .. "/transposed", "float32")
+  local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
+    "float32")
+  return tf.maximum(graph, tf.minimum(graph, gram, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+end
+
+function Losses.embedding_pairwise_cosine_std_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_std_loss"
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local mean = tf.reduce_mean(graph, gram, { 0, 1 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, gram, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/std_squared", "float32"), { 0, 1 }, name .. "/variance",
+    "float32", false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Losses.EmbeddingPairwiseCosineStdLoss =
+  Losses.embedding_pairwise_cosine_std_loss
+
+function Losses.embedding_pairwise_cosine_max_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_max_loss"
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  return tf.reduce_max(graph, gram, { 0, 1 }, name, "float32", false)
+end
+
+Losses.EmbeddingPairwiseCosineMaxLoss =
+  Losses.embedding_pairwise_cosine_max_loss
+
+function Losses.embedding_centroid_norm_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_norm_loss"
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  local squared = tf.reduce_sum(graph, tf.square(graph, centroid,
+    name .. "/centroid_squared", "float32"), { 0 }, name .. "/centroid_sum",
+    "float32", false)
+  return tf.square(graph, tf.sqrt(graph, squared, name .. "/centroid_norm",
+    "float32"), name, "float32")
+end
+
+Losses.EmbeddingCentroidNormLoss = Losses.embedding_centroid_norm_loss
+
+function Losses.embedding_centroid_distance_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_distance_loss"
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  local difference = tf.sub(graph, values, centroid, name .. "/difference",
+    "float32")
+  local distances = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/difference_squared", "float32"), { 1 },
+    name .. "/difference_sum", "float32", false), name .. "/distances",
+    "float32")
+  return tf.reduce_mean(graph, distances, { 0 }, name, "float32", false)
+end
+
+Losses.EmbeddingCentroidDistanceLoss =
+  Losses.embedding_centroid_distance_loss
+
+function Losses.embedding_variance_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_variance_loss"
+  local target_variance = options.target_variance or 1
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean, name .. "/difference",
+    "float32")
+  local per_dimension = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/per_dimension",
+    "float32", false)
+  local variance = tf.reduce_mean(graph, per_dimension, { 0 },
+    name .. "/variance", "float32", false)
+  local gap = tf.sub(graph, variance, tf.constant(graph, target_variance,
+    name .. "/target_variance", "float32"), name .. "/gap", "float32")
+  return tf.square(graph, gap, name, "float32")
+end
+
+Losses.EmbeddingVarianceLoss = Losses.embedding_variance_loss
+
 return Losses

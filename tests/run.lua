@@ -13110,6 +13110,66 @@ test("embedding_variance averages per-dimension variance", function()
   assert_true(tfa.metrics.EmbeddingVariance == tfa.metrics.embedding_variance)
 end)
 
+test("embedding_pairwise_cosine_std_loss measures dispersion", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecstdl_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_pairwise_cosine_std_loss(graph,
+    embeddings, { name = "embedding_cosine_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "embedding pairwise cosine std loss")
+  assert_true(tfa.losses.EmbeddingPairwiseCosineStdLoss ==
+    tfa.losses.embedding_pairwise_cosine_std_loss)
+end)
+
+test("embedding_pairwise_cosine_max_loss returns maximum similarity", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecmaxl_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_pairwise_cosine_max_loss(graph,
+    embeddings, { name = "embedding_cosine_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding pairwise cosine max loss")
+  assert_true(tfa.losses.EmbeddingPairwiseCosineMaxLoss ==
+    tfa.losses.embedding_pairwise_cosine_max_loss)
+end)
+
+test("embedding_centroid_norm_loss squares centroid norm", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecn_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_centroid_norm_loss(graph, embeddings,
+    { name = "embedding_centroid_norm_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "embedding centroid-norm loss")
+  assert_true(tfa.losses.EmbeddingCentroidNormLoss ==
+    tfa.losses.embedding_centroid_norm_loss)
+end)
+
+test("embedding_centroid_distance_loss measures spread", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecd_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_centroid_distance_loss(graph,
+    embeddings, { name = "embedding_centroid_distance_loss" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6, "embedding centroid-distance loss")
+  assert_true(tfa.losses.EmbeddingCentroidDistanceLoss ==
+    tfa.losses.embedding_centroid_distance_loss)
+end)
+
+test("embedding_variance_loss is zero at target variance", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "evl_embeddings",
+    "float32")
+  local output = tfa.losses.embedding_variance_loss(graph, embeddings,
+    { target_variance = 0.25, name = "embedding_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding variance loss")
+  assert_true(tfa.losses.EmbeddingVarianceLoss ==
+    tfa.losses.embedding_variance_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

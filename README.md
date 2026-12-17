@@ -726,6 +726,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_cosine_std`, `embedding_pairwise_cosine_max`,
 `embedding_pairwise_cosine_min`, `embedding_centroid_norm`, and
 `embedding_variance` extend embedding statistics;
+`embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
+`embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
+`embedding_variance_loss` add embedding regularization;
 `embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
 `embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
 embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
@@ -830,6 +833,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_cosine_std`, `embedding_pairwise_cosine_max`,
 `embedding_pairwise_cosine_min`, `embedding_centroid_norm`, and
 `embedding_variance` extend embedding statistics;
+`embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
+`embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
+`embedding_variance_loss` add embedding regularization;
 `embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
 `embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
 embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
@@ -938,6 +944,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_cosine_std`, `embedding_pairwise_cosine_max`,
 `embedding_pairwise_cosine_min`, `embedding_centroid_norm`, and
 `embedding_variance` extend embedding statistics;
+`embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
+`embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
+`embedding_variance_loss` add embedding regularization;
 `embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
 `embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
 embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
