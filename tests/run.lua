@@ -13482,6 +13482,71 @@ test("embedding_retrieval_accuracy is one for clustered labels", function()
     tfa.metrics.embedding_retrieval_accuracy)
 end)
 
+test("embedding_retrieval_hit_rate_at_k is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "ehr_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "ehr_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_hit_rate_at_k(graph,
+    embeddings, labels, { num_embeddings = 4, k = 1, name = "retrieval_hit" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval hit rate@k")
+  assert_true(tfa.metrics.EmbeddingRetrievalHitRateAtK ==
+    tfa.metrics.embedding_retrieval_hit_rate_at_k)
+end)
+
+test("embedding_retrieval_f1_at_k is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "ef1_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "ef1_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_f1_at_k(graph, embeddings,
+    labels, { num_embeddings = 4, k = 1, name = "retrieval_f1" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval F1@k")
+  assert_true(tfa.metrics.EmbeddingRetrievalF1AtK ==
+    tfa.metrics.embedding_retrieval_f1_at_k)
+end)
+
+test("embedding_retrieval_mrr_at_k is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "emrrk_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "emrrk_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_mrr_at_k(graph, embeddings,
+    labels, { num_embeddings = 4, k = 1, name = "retrieval_mrr_k" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval MRR@k")
+  assert_true(tfa.metrics.EmbeddingRetrievalMRRAtK ==
+    tfa.metrics.embedding_retrieval_mrr_at_k)
+end)
+
+test("embedding_retrieval_ndcg_at_k is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "endcg_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "endcg_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_ndcg_at_k(graph, embeddings,
+    labels, { num_embeddings = 4, k = 1, name = "retrieval_ndcg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval NDCG@k")
+  assert_true(tfa.metrics.EmbeddingRetrievalNDCGAtK ==
+    tfa.metrics.embedding_retrieval_ndcg_at_k)
+end)
+
+test("embedding_retrieval_mean_rank is zero for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "emrank_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "emrank_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_mean_rank(graph, embeddings,
+    labels, { num_embeddings = 4, name = "retrieval_mean_rank" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding retrieval mean rank")
+  assert_true(tfa.metrics.EmbeddingRetrievalMeanRank ==
+    tfa.metrics.embedding_retrieval_mean_rank)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

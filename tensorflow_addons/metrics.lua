@@ -7466,4 +7466,133 @@ end
 
 Metrics.EmbeddingRetrievalAccuracy = Metrics.embedding_retrieval_accuracy
 
+local function embedding_retrieval_top_mask(graph, rank, k, name)
+  return tf.cast(graph, tf.less(graph, rank, tf.constant(graph, k,
+    name .. "/k", "float32"), name .. "/top", "float32"), "bool", "float32",
+    name .. "/top_float")
+end
+
+function Metrics.embedding_retrieval_hit_rate_at_k(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_hit_rate_at_k"
+  local k = options.k or 1
+  local relevant, rank = embedding_retrieval_data(graph, embeddings, labels,
+    options, name)
+  local top = embedding_retrieval_top_mask(graph, rank, k, name)
+  local hits = tf.reduce_sum(graph, tf.mul(graph, relevant, top,
+    name .. "/hit_product", "float32"), { 1 }, name .. "/hits", "float32",
+    false)
+  local has_hit = tf.cast(graph, tf.greater(graph, hits, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/any_hit", "float32"), "bool",
+    "float32", name .. "/has_hit")
+  return tf.reduce_mean(graph, has_hit, { 0 }, name, "float32", false)
+end
+
+Metrics.EmbeddingRetrievalHitRateAtK =
+  Metrics.embedding_retrieval_hit_rate_at_k
+
+function Metrics.embedding_retrieval_f1_at_k(graph, embeddings, labels, options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_f1_at_k"
+  local k = options.k or 1
+  local relevant, rank = embedding_retrieval_data(graph, embeddings, labels,
+    options, name)
+  local top = embedding_retrieval_top_mask(graph, rank, k, name)
+  local hits = tf.reduce_sum(graph, tf.mul(graph, relevant, top,
+    name .. "/hit_product", "float32"), { 1 }, name .. "/hits", "float32",
+    false)
+  local precision = tf.div(graph, hits, tf.constant(graph, k,
+    name .. "/precision_divisor", "float32"), name .. "/precision", "float32")
+  local counts = tf.maximum(graph, embedding_relevant_counts(graph, relevant,
+    name), tf.constant(graph, 1e-12, name .. "/f1_epsilon", "float32"),
+    name .. "/safe_counts", "float32")
+  local recall = tf.div(graph, hits, counts, name .. "/recall", "float32")
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), tf.mul(graph, precision, recall, name .. "/product", "float32"),
+    name .. "/numerator", "float32")
+  local denominator = tf.add(graph, tf.add(graph, precision, recall,
+    name .. "/sum", "float32"), tf.constant(graph, 1e-12,
+    name .. "/denominator_epsilon", "float32"), name .. "/denominator",
+    "float32")
+  local f1 = tf.div(graph, numerator, denominator, name .. "/f1", "float32")
+  return tf.reduce_mean(graph, f1, { 0 }, name, "float32", false)
+end
+
+Metrics.EmbeddingRetrievalF1AtK = Metrics.embedding_retrieval_f1_at_k
+
+function Metrics.embedding_retrieval_mrr_at_k(graph, embeddings, labels, options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_mrr_at_k"
+  local k = options.k or 1
+  local relevant, rank = embedding_retrieval_data(graph, embeddings, labels,
+    options, name)
+  local top = embedding_retrieval_top_mask(graph, rank, k, name)
+  local reciprocal = tf.div(graph, tf.mul(graph, relevant, top,
+    name .. "/relevant_top", "float32"), tf.add(graph, rank, tf.constant(graph,
+    1, name .. "/mrr_one", "float32"), name .. "/rank_offset", "float32"),
+    name .. "/reciprocal", "float32")
+  local best = tf.reduce_max(graph, reciprocal, { 1 },
+    name .. "/best_reciprocal", "float32", false)
+  return tf.reduce_mean(graph, best, { 0 }, name, "float32", false)
+end
+
+Metrics.EmbeddingRetrievalMRRAtK =
+  Metrics.embedding_retrieval_mrr_at_k
+
+function Metrics.embedding_retrieval_ndcg_at_k(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_ndcg_at_k"
+  local k = options.k or 1
+  local relevant, rank = embedding_retrieval_data(graph, embeddings, labels,
+    options, name)
+  local top = embedding_retrieval_top_mask(graph, rank, k, name)
+  local log_denominator = tf.div(graph, tf.log(graph, tf.add(graph, rank,
+    tf.constant(graph, 2, name .. "/two", "float32"), name .. "/rank_offset",
+    "float32"), name .. "/log", "float32"), tf.constant(graph, math.log(2),
+    name .. "/log_two", "float32"), name .. "/log2", "float32")
+  local discounts = tf.div(graph, tf.constant(graph, 1, name .. "/ndcg_one",
+    "float32"), log_denominator, name .. "/discounts", "float32")
+  local dcg_terms = tf.mul(graph, tf.mul(graph, relevant, top,
+    name .. "/relevant_top", "float32"), discounts, name .. "/dcg_terms",
+    "float32")
+  local dcg = tf.reduce_sum(graph, dcg_terms, { 1 }, name .. "/dcg",
+    "float32", false)
+  local counts = embedding_relevant_counts(graph, relevant, name)
+  local count_column = tf.expand_dims(graph, counts, 1, name .. "/counts_column",
+    "float32")
+  local ideal_mask = tf.cast(graph, tf.less(graph, rank, count_column,
+    name .. "/ideal_mask_raw", "float32"), "bool", "float32",
+    name .. "/ideal_mask")
+  local idcg_terms = tf.mul(graph, ideal_mask, discounts, name .. "/idcg_terms",
+    "float32")
+  local idcg = tf.reduce_sum(graph, idcg_terms, { 1 }, name .. "/idcg",
+    "float32", false)
+  idcg = tf.maximum(graph, idcg, tf.constant(graph, 1e-12,
+    name .. "/idcg_epsilon", "float32"), name .. "/safe_idcg", "float32")
+  local ndcg = tf.div(graph, dcg, idcg, name .. "/ndcg", "float32")
+  return tf.reduce_mean(graph, ndcg, { 0 }, name, "float32", false)
+end
+
+Metrics.EmbeddingRetrievalNDCGAtK =
+  Metrics.embedding_retrieval_ndcg_at_k
+
+function Metrics.embedding_retrieval_mean_rank(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_mean_rank"
+  local relevant, rank = embedding_retrieval_data(graph, embeddings, labels,
+    options, name)
+  local is_relevant = tf.greater(graph, relevant, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/is_relevant", "float32")
+  local masked_rank = tf.where(graph, is_relevant, rank, tf.constant(graph,
+    1e9, name .. "/large_rank", "float32"), name .. "/masked_rank", "float32")
+  local first_rank = tf.reduce_min(graph, masked_rank, { 1 },
+    name .. "/first_rank", "float32", false)
+  return tf.reduce_mean(graph, first_rank, { 0 }, name, "float32", false)
+end
+
+Metrics.EmbeddingRetrievalMeanRank = Metrics.embedding_retrieval_mean_rank
+
 return Metrics

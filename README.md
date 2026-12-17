@@ -735,6 +735,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_retrieval_precision_at_k`, `embedding_retrieval_recall_at_k`,
 `embedding_retrieval_mrr`, `embedding_retrieval_map`, and
 `embedding_retrieval_accuracy` cover embedding retrieval;
+`embedding_retrieval_hit_rate_at_k`, `embedding_retrieval_f1_at_k`,
+`embedding_retrieval_mrr_at_k`, `embedding_retrieval_ndcg_at_k`, and
+`embedding_retrieval_mean_rank` extend retrieval diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -858,6 +861,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_retrieval_precision_at_k`, `embedding_retrieval_recall_at_k`,
 `embedding_retrieval_mrr`, `embedding_retrieval_map`, and
 `embedding_retrieval_accuracy` cover embedding retrieval;
+`embedding_retrieval_hit_rate_at_k`, `embedding_retrieval_f1_at_k`,
+`embedding_retrieval_mrr_at_k`, `embedding_retrieval_ndcg_at_k`, and
+`embedding_retrieval_mean_rank` extend retrieval diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -985,6 +991,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_retrieval_precision_at_k`, `embedding_retrieval_recall_at_k`,
 `embedding_retrieval_mrr`, `embedding_retrieval_map`, and
 `embedding_retrieval_accuracy` cover embedding retrieval;
+`embedding_retrieval_hit_rate_at_k`, `embedding_retrieval_f1_at_k`,
+`embedding_retrieval_mrr_at_k`, `embedding_retrieval_ndcg_at_k`, and
+`embedding_retrieval_mean_rank` extend retrieval diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
