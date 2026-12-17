@@ -49,10 +49,11 @@
 - 2D point L1/L2/distance/RMSE/margin losses;
 - embedding cosine/L2/centroid/pairwise-cosine metrics;
 - embedding cosine/L2/centroid/pairwise/margin losses;
+- embedding cosine std/max/min/centroid-norm/variance metrics;
 
 ### Tests
 
-- 915 graph-mode tests.
+- 920 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

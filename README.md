@@ -723,6 +723,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_cosine_similarity`, `embedding_cosine_distance`,
 `embedding_l2_distance`, `embedding_centroid_distance`, and
 `embedding_pairwise_cosine_mean` cover embedding diagnostics;
+`embedding_pairwise_cosine_std`, `embedding_pairwise_cosine_max`,
+`embedding_pairwise_cosine_min`, `embedding_centroid_norm`, and
+`embedding_variance` extend embedding statistics;
 `embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
 `embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
 embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
@@ -824,6 +827,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_cosine_similarity`, `embedding_cosine_distance`,
 `embedding_l2_distance`, `embedding_centroid_distance`, and
 `embedding_pairwise_cosine_mean` cover embedding diagnostics;
+`embedding_pairwise_cosine_std`, `embedding_pairwise_cosine_max`,
+`embedding_pairwise_cosine_min`, `embedding_centroid_norm`, and
+`embedding_variance` extend embedding statistics;
 `embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
 `embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
 embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,
@@ -929,6 +935,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_cosine_similarity`, `embedding_cosine_distance`,
 `embedding_l2_distance`, `embedding_centroid_distance`, and
 `embedding_pairwise_cosine_mean` cover embedding diagnostics;
+`embedding_pairwise_cosine_std`, `embedding_pairwise_cosine_max`,
+`embedding_pairwise_cosine_min`, `embedding_centroid_norm`, and
+`embedding_variance` extend embedding statistics;
 `embedding_cosine_loss`, `embedding_l2_loss`, `embedding_centroid_loss`,
 `embedding_pairwise_cosine_loss`, and `embedding_cosine_margin_loss` provide
 embedding objectives; `signal_l1`, `signal_l2`, `signal_rmse`, `signal_cosine_loss`,

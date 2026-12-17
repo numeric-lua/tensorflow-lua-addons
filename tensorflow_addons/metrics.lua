@@ -7010,4 +7010,89 @@ end
 
 Metrics.EmbeddingPairwiseCosineMean = Metrics.embedding_pairwise_cosine_mean
 
+local function embedding_pairwise_gram(graph, embeddings, name)
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local norms = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 1 }, name .. "/squared_sum", "float32",
+    false), name .. "/norms", "float32")
+  norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
+  local normalized = tf.div(graph, values, norms, name .. "/normalized",
+    "float32")
+  local transposed = tf.transpose(graph, normalized, { 1, 0 },
+    name .. "/transposed", "float32")
+  local gram = tf.matmul(graph, normalized, transposed, name .. "/gram",
+    "float32")
+  return tf.maximum(graph, tf.minimum(graph, gram, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+end
+
+function Metrics.embedding_pairwise_cosine_std(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_std"
+  local gram = embedding_pairwise_gram(graph, embeddings, name)
+  local mean = tf.reduce_mean(graph, gram, { 0, 1 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, gram, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/std_squared", "float32"), { 0, 1 }, name .. "/variance",
+    "float32", false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.EmbeddingPairwiseCosineStd = Metrics.embedding_pairwise_cosine_std
+
+function Metrics.embedding_pairwise_cosine_max(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_max"
+  local gram = embedding_pairwise_gram(graph, embeddings, name)
+  return tf.reduce_max(graph, gram, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.EmbeddingPairwiseCosineMax = Metrics.embedding_pairwise_cosine_max
+
+function Metrics.embedding_pairwise_cosine_min(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_min"
+  local gram = embedding_pairwise_gram(graph, embeddings, name)
+  return tf.reduce_min(graph, gram, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.EmbeddingPairwiseCosineMin = Metrics.embedding_pairwise_cosine_min
+
+function Metrics.embedding_centroid_norm(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_norm"
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, centroid,
+    name .. "/centroid_squared", "float32"), { 0 }, name .. "/centroid_sum",
+    "float32", false), name, "float32")
+end
+
+Metrics.EmbeddingCentroidNorm = Metrics.embedding_centroid_norm
+
+function Metrics.embedding_variance(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_variance"
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean, name .. "/difference",
+    "float32")
+  local per_dimension = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/per_dimension",
+    "float32", false)
+  return tf.reduce_mean(graph, per_dimension, { 0 }, name, "float32", false)
+end
+
+Metrics.EmbeddingVariance = Metrics.embedding_variance
+
 return Metrics
