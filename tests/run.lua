@@ -13417,6 +13417,71 @@ test("embedding_similarity_gap_loss is zero above margin", function()
     tfa.losses.embedding_similarity_gap_loss)
 end)
 
+test("embedding_retrieval_precision_at_k is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "epr_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "epr_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_precision_at_k(graph,
+    embeddings, labels, { num_embeddings = 4, k = 1, name = "retrieval_precision" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval precision@k")
+  assert_true(tfa.metrics.EmbeddingRetrievalPrecisionAtK ==
+    tfa.metrics.embedding_retrieval_precision_at_k)
+end)
+
+test("embedding_retrieval_recall_at_k is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "err_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "err_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_recall_at_k(graph,
+    embeddings, labels, { num_embeddings = 4, k = 1, name = "retrieval_recall" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval recall@k")
+  assert_true(tfa.metrics.EmbeddingRetrievalRecallAtK ==
+    tfa.metrics.embedding_retrieval_recall_at_k)
+end)
+
+test("embedding_retrieval_mrr is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "emrr_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "emrr_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_mrr(graph, embeddings, labels,
+    { num_embeddings = 4, name = "retrieval_mrr" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval MRR")
+  assert_true(tfa.metrics.EmbeddingRetrievalMRR ==
+    tfa.metrics.embedding_retrieval_mrr)
+end)
+
+test("embedding_retrieval_map is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "emap_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "emap_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_map(graph, embeddings, labels,
+    { num_embeddings = 4, name = "retrieval_map" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval MAP")
+  assert_true(tfa.metrics.EmbeddingRetrievalMAP ==
+    tfa.metrics.embedding_retrieval_map)
+end)
+
+test("embedding_retrieval_accuracy is one for clustered labels", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0.9, 0.1 }, { 0, 1 },
+    { 0.1, 0.9 } }, "eacc_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "eacc_labels", "int32")
+  local output = tfa.metrics.embedding_retrieval_accuracy(graph, embeddings,
+    labels, { num_embeddings = 4, name = "retrieval_accuracy" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "embedding retrieval accuracy")
+  assert_true(tfa.metrics.EmbeddingRetrievalAccuracy ==
+    tfa.metrics.embedding_retrieval_accuracy)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

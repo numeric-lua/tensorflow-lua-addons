@@ -732,6 +732,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_alignment`, `embedding_uniformity`,
 `embedding_positive_similarity`, `embedding_negative_similarity`, and
 `embedding_similarity_gap` cover contrastive diagnostics;
+`embedding_retrieval_precision_at_k`, `embedding_retrieval_recall_at_k`,
+`embedding_retrieval_mrr`, `embedding_retrieval_map`, and
+`embedding_retrieval_accuracy` cover embedding retrieval;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -852,6 +855,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_alignment`, `embedding_uniformity`,
 `embedding_positive_similarity`, `embedding_negative_similarity`, and
 `embedding_similarity_gap` cover contrastive diagnostics;
+`embedding_retrieval_precision_at_k`, `embedding_retrieval_recall_at_k`,
+`embedding_retrieval_mrr`, `embedding_retrieval_map`, and
+`embedding_retrieval_accuracy` cover embedding retrieval;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -976,6 +982,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_alignment`, `embedding_uniformity`,
 `embedding_positive_similarity`, `embedding_negative_similarity`, and
 `embedding_similarity_gap` cover contrastive diagnostics;
+`embedding_retrieval_precision_at_k`, `embedding_retrieval_recall_at_k`,
+`embedding_retrieval_mrr`, `embedding_retrieval_map`, and
+`embedding_retrieval_accuracy` cover embedding retrieval;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

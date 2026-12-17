@@ -55,6 +55,7 @@
 - embedding pairwise-variance/centroid-cosine losses;
 - embedding alignment/uniformity/positive-negative-similarity/gap metrics;
 - embedding alignment/uniformity/positive-negative-similarity/gap losses;
+- embedding retrieval precision/recall/MRR/MAP/accuracy metrics;
 
 ### Fixed
 
@@ -63,7 +64,7 @@
 
 ### Tests
 
-- 945 graph-mode tests.
+- 950 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
