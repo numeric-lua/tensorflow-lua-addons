@@ -2432,8 +2432,8 @@ function Losses.categorical_dice(graph, labels, predictions, options)
     name .. "/per_class")
   local mean = tf.reduce_mean(graph, dice, { 0 }, name .. "/mean", "float32",
     false)
-  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
-    name, "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    mean, name, "float32")
 end
 
 Losses.CategoricalDice = Losses.categorical_dice
@@ -2449,8 +2449,8 @@ function Losses.categorical_jaccard(graph, labels, predictions, options)
     name .. "/per_class")
   local mean = tf.reduce_mean(graph, iou, { 0 }, name .. "/mean", "float32",
     false)
-  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
-    name, "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    mean, name, "float32")
 end
 
 Losses.CategoricalJaccard = Losses.categorical_jaccard
@@ -2473,8 +2473,8 @@ function Losses.categorical_tversky(graph, labels, predictions, options)
     name .. "/per_class")
   local mean = tf.reduce_mean(graph, tversky, { 0 }, name .. "/mean", "float32",
     false)
-  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
-    name, "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    mean, name, "float32")
 end
 
 Losses.CategoricalTversky = Losses.categorical_tversky
@@ -2516,8 +2516,8 @@ function Losses.categorical_sensitivity(graph, labels, predictions, options)
     name .. "/per_class")
   local mean = tf.reduce_mean(graph, recall, { 0 }, name .. "/mean", "float32",
     false)
-  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"), mean,
-    name, "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    mean, name, "float32")
 end
 
 Losses.CategoricalSensitivity = Losses.categorical_sensitivity
@@ -6105,5 +6105,107 @@ function Losses.embedding_variance_loss(graph, embeddings, options)
 end
 
 Losses.EmbeddingVarianceLoss = Losses.embedding_variance_loss
+
+function Losses.embedding_pairwise_cosine_variance_loss(graph, embeddings,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_cosine_variance_loss"
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local mean = tf.reduce_mean(graph, gram, { 0, 1 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, gram, mean, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/variance_squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.EmbeddingPairwiseCosineVarianceLoss =
+  Losses.embedding_pairwise_cosine_variance_loss
+
+local function embedding_centroid_loss_cosines(graph, embeddings, name)
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local norms = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 1 }, name .. "/squared_sum", "float32",
+    false), name .. "/norms", "float32")
+  norms = tf.maximum(graph, norms, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_norms", "float32")
+  local normalized = tf.div(graph, values, norms, name .. "/normalized",
+    "float32")
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  local centroid_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    centroid, name .. "/centroid_squared", "float32"), { 0 },
+    name .. "/centroid_sum", "float32", false), name .. "/centroid_norm",
+    "float32")
+  centroid_norm = tf.maximum(graph, centroid_norm, tf.constant(graph, 1e-12,
+    name .. "/centroid_epsilon", "float32"), name .. "/safe_centroid_norm",
+    "float32")
+  local normalized_centroid = tf.div(graph, centroid, centroid_norm,
+    name .. "/normalized_centroid", "float32")
+  local cosines = tf.reduce_sum(graph, tf.mul(graph, normalized,
+    normalized_centroid, name .. "/product", "float32"), { 1 },
+    name .. "/cosine", "float32", false)
+  return tf.maximum(graph, tf.minimum(graph, cosines, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+end
+
+function Losses.embedding_centroid_cosine_mean_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_cosine_mean_loss"
+  local cosines = embedding_centroid_loss_cosines(graph, embeddings, name)
+  local mean = tf.reduce_mean(graph, cosines, { 0 }, name .. "/mean",
+    "float32", false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    mean, name, "float32")
+end
+
+Losses.EmbeddingCentroidCosineMeanLoss =
+  Losses.embedding_centroid_cosine_mean_loss
+
+function Losses.embedding_centroid_cosine_min_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_cosine_min_loss"
+  local cosines = embedding_centroid_loss_cosines(graph, embeddings, name)
+  local minimum = tf.reduce_min(graph, cosines, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    minimum, name, "float32")
+end
+
+Losses.EmbeddingCentroidCosineMinLoss =
+  Losses.embedding_centroid_cosine_min_loss
+
+function Losses.embedding_centroid_cosine_max_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_cosine_max_loss"
+  local cosines = embedding_centroid_loss_cosines(graph, embeddings, name)
+  local maximum = tf.reduce_max(graph, cosines, { 0 }, name .. "/maximum",
+    "float32", false)
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    maximum, name, "float32")
+end
+
+Losses.EmbeddingCentroidCosineMaxLoss =
+  Losses.embedding_centroid_cosine_max_loss
+
+function Losses.embedding_centroid_cosine_std_loss(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_centroid_cosine_std_loss"
+  local cosines = embedding_centroid_loss_cosines(graph, embeddings, name)
+  local mean = tf.reduce_mean(graph, cosines, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, cosines, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/std_squared", "float32"), { 0 }, name .. "/variance", "float32",
+    false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Losses.EmbeddingCentroidCosineStdLoss =
+  Losses.embedding_centroid_cosine_std_loss
 
 return Losses
