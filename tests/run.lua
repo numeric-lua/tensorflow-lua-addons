@@ -13170,6 +13170,66 @@ test("embedding_variance_loss is zero at target variance", function()
     tfa.losses.embedding_variance_loss)
 end)
 
+test("embedding_pairwise_cosine_variance measures dispersion", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "ecvar_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_cosine_variance(graph,
+    embeddings, { name = "embedding_cosine_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "embedding pairwise cosine variance")
+  assert_true(tfa.metrics.EmbeddingPairwiseCosineVariance ==
+    tfa.metrics.embedding_pairwise_cosine_variance)
+end)
+
+test("embedding_centroid_cosine_mean averages centroid similarities", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "eccm_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_centroid_cosine_mean(graph, embeddings,
+    { name = "embedding_centroid_mean" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6, "embedding centroid cosine mean")
+  assert_true(tfa.metrics.EmbeddingCentroidCosineMean ==
+    tfa.metrics.embedding_centroid_cosine_mean)
+end)
+
+test("embedding_centroid_cosine_min returns minimum similarity", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "eccmin_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_centroid_cosine_min(graph, embeddings,
+    { name = "embedding_centroid_min" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6, "embedding centroid cosine min")
+  assert_true(tfa.metrics.EmbeddingCentroidCosineMin ==
+    tfa.metrics.embedding_centroid_cosine_min)
+end)
+
+test("embedding_centroid_cosine_max returns maximum similarity", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "eccmax_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_centroid_cosine_max(graph, embeddings,
+    { name = "embedding_centroid_max" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6, "embedding centroid cosine max")
+  assert_true(tfa.metrics.EmbeddingCentroidCosineMax ==
+    tfa.metrics.embedding_centroid_cosine_max)
+end)
+
+test("embedding_centroid_cosine_std is zero for symmetric embeddings", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "eccstd_embeddings",
+    "float32")
+  local output = tfa.metrics.embedding_centroid_cosine_std(graph, embeddings,
+    { name = "embedding_centroid_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding centroid cosine std")
+  assert_true(tfa.metrics.EmbeddingCentroidCosineStd ==
+    tfa.metrics.embedding_centroid_cosine_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

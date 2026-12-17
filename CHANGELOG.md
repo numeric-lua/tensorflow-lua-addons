@@ -51,10 +51,11 @@
 - embedding cosine/L2/centroid/pairwise/margin losses;
 - embedding cosine std/max/min/centroid-norm/variance metrics;
 - embedding cosine-std/max/centroid-norm/centroid-distance/variance losses;
+- embedding pairwise-variance/centroid-cosine metrics;
 
 ### Tests
 
-- 925 graph-mode tests.
+- 930 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
