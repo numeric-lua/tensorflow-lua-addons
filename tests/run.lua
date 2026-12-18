@@ -13960,6 +13960,64 @@ test("curve_area_error is zero for equal curves", function()
   assert_true(tfa.losses.CurveAreaError == tfa.losses.curve_area_error)
 end)
 
+test("curve_slope_l1_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csl1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "csl1_y", "float32")
+  local output = tfa.losses.curve_slope_l1_loss(graph, x, y, y,
+    { length = 3, name = "curve_slope_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope L1 loss")
+  assert_true(tfa.losses.CurveSlopeL1Loss == tfa.losses.curve_slope_l1_loss)
+end)
+
+test("curve_slope_l2_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csl2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "csl2_y", "float32")
+  local output = tfa.losses.curve_slope_l2_loss(graph, x, y, y,
+    { length = 3, name = "curve_slope_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope L2 loss")
+  assert_true(tfa.losses.CurveSlopeL2Loss == tfa.losses.curve_slope_l2_loss)
+end)
+
+test("curve_slope_rmse_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "csr_y", "float32")
+  local output = tfa.losses.curve_slope_rmse_loss(graph, x, y, y,
+    { length = 3, name = "curve_slope_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope RMSE loss")
+  assert_true(tfa.losses.CurveSlopeRMSELoss ==
+    tfa.losses.curve_slope_rmse_loss)
+end)
+
+test("curve_slope_cosine_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csc_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "csc_y", "float32")
+  local output = tfa.losses.curve_slope_cosine_loss(graph, x, y, y,
+    { length = 3, name = "curve_slope_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope cosine loss")
+  assert_true(tfa.losses.CurveSlopeCosineLoss ==
+    tfa.losses.curve_slope_cosine_loss)
+end)
+
+test("curve_curvature_l1_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccurv_l1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "ccurv_l1_y", "float32")
+  local output = tfa.losses.curve_curvature_l1_loss(graph, x, y, y,
+    { length = 3, name = "curve_curvature_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature L1 loss")
+  assert_true(tfa.losses.CurveCurvatureL1Loss ==
+    tfa.losses.curve_curvature_l1_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

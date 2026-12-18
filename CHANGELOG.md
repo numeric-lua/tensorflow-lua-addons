@@ -64,6 +64,7 @@
 - curve slope max/min/variance and curvature mean/max metrics;
 - curve curvature-std/chord-length/straightness/vertical-range/absolute-slope metrics;
 - curve L1/L2/RMSE/max-error/area-error losses;
+- curve slope L1/L2/RMSE/cosine and curvature L1 losses;
 
 ### Fixed
 
@@ -72,7 +73,7 @@
 
 ### Tests
 
-- 990 graph-mode tests.
+- 995 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
