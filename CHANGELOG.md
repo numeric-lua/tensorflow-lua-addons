@@ -66,6 +66,7 @@
 - curve L1/L2/RMSE/max-error/area-error losses;
 - curve slope L1/L2/RMSE/cosine and curvature L1 losses;
 - vector L1/L2/L-infinity norms and cosine similarity/distance metrics;
+- vector L1/L2/RMSE/max-error/cosine losses;
 
 ### Fixed
 
@@ -74,7 +75,7 @@
 
 ### Tests
 
-- 1000 graph-mode tests.
+- 1005 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -14070,6 +14070,56 @@ test("vector_cosine_distance is zero for equal vectors", function()
     tfa.metrics.vector_cosine_distance)
 end)
 
+test("vector_l1_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl1l_vector", "float32")
+  local output = tfa.losses.vector_l1_loss(graph, vector, vector,
+    { name = "vector_l1_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector L1 loss")
+  assert_true(tfa.losses.VectorL1Loss == tfa.losses.vector_l1_loss)
+end)
+
+test("vector_l2_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl2l_vector", "float32")
+  local output = tfa.losses.vector_l2_loss(graph, vector, vector,
+    { name = "vector_l2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector L2 loss")
+  assert_true(tfa.losses.VectorL2Loss == tfa.losses.vector_l2_loss)
+end)
+
+test("vector_rmse_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vrmse_vector", "float32")
+  local output = tfa.losses.vector_rmse_loss(graph, vector, vector,
+    { name = "vector_rmse_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector RMSE loss")
+  assert_true(tfa.losses.VectorRMSELoss == tfa.losses.vector_rmse_loss)
+end)
+
+test("vector_max_error is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmax_vector", "float32")
+  local output = tfa.losses.vector_max_error(graph, vector, vector,
+    { name = "vector_max_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector max error")
+  assert_true(tfa.losses.VectorMaxError == tfa.losses.vector_max_error)
+end)
+
+test("vector_cosine_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vcosl_vector", "float32")
+  local output = tfa.losses.vector_cosine_loss(graph, vector, vector,
+    { name = "vector_cosine_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector cosine loss")
+  assert_true(tfa.losses.VectorCosineLoss == tfa.losses.vector_cosine_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
