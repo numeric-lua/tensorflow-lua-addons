@@ -744,7 +744,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_distance_mean_loss`,
 `embedding_pairwise_distance_variance_loss`,
 `embedding_pairwise_distance_std_loss`, `embedding_pairwise_distance_max_loss`,
-and `embedding_pairwise_distance_min_loss` provide distance regularization;
+and `embedding_pairwise_distance_min_loss` provide distance regularization.
+`curve_length`, `curve_auc`, `curve_gradient_mean`, `curve_gradient_std`, and
+`curve_monotonicity` cover curve geometry;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -880,7 +882,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_distance_mean_loss`,
 `embedding_pairwise_distance_variance_loss`,
 `embedding_pairwise_distance_std_loss`, `embedding_pairwise_distance_max_loss`,
-and `embedding_pairwise_distance_min_loss` provide distance regularization;
+and `embedding_pairwise_distance_min_loss` provide distance regularization.
+`curve_length`, `curve_auc`, `curve_gradient_mean`, `curve_gradient_std`, and
+`curve_monotonicity` cover curve geometry;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -1020,7 +1024,9 @@ point metrics; `point_l1`, `point_l2`, `point_distance_loss`,
 `embedding_pairwise_distance_mean_loss`,
 `embedding_pairwise_distance_variance_loss`,
 `embedding_pairwise_distance_std_loss`, `embedding_pairwise_distance_max_loss`,
-and `embedding_pairwise_distance_min_loss` provide distance regularization;
+and `embedding_pairwise_distance_min_loss` provide distance regularization.
+`curve_length`, `curve_auc`, `curve_gradient_mean`, `curve_gradient_std`, and
+`curve_monotonicity` cover curve geometry;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

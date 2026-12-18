@@ -7699,4 +7699,116 @@ end
 
 Metrics.EmbeddingPairwiseDistanceMin = Metrics.embedding_pairwise_distance_min
 
+local function curve_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 2 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices, name .. "/next_indices",
+    "int32")
+  local x_previous = tf.gather(graph, x_values, previous_index, 0,
+    name .. "/x_previous", "float32", "int32")
+  local x_next = tf.gather(graph, x_values, next_index, 0, name .. "/x_next",
+    "float32", "int32")
+  local y_previous = tf.gather(graph, y_values, previous_index, 0,
+    name .. "/y_previous", "float32", "int32")
+  local y_next = tf.gather(graph, y_values, next_index, 0, name .. "/y_next",
+    "float32", "int32")
+  local x_difference = tf.sub(graph, x_next, x_previous, name .. "/x_difference",
+    "float32")
+  local y_difference = tf.sub(graph, y_next, y_previous, name .. "/y_difference",
+    "float32")
+  return x_difference, y_difference, y_previous, y_next
+end
+
+function Metrics.curve_length(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_length"
+  local x_difference, y_difference = curve_values(graph, x, y, options, name)
+  local length = tf.sqrt(graph, tf.add(graph, tf.square(graph, x_difference,
+    name .. "/x_squared", "float32"), tf.square(graph, y_difference,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32"),
+    name .. "/segments", "float32")
+  return tf.reduce_sum(graph, length, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLength = Metrics.curve_length
+
+function Metrics.curve_auc(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_auc"
+  local x_difference, _, y_previous, y_next = curve_values(graph, x, y,
+    options, name)
+  local heights = tf.mul(graph, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), tf.add(graph, y_previous, y_next, name .. "/height_sum",
+    "float32"), name .. "/heights", "float32")
+  local areas = tf.mul(graph, x_difference, heights, name .. "/areas",
+    "float32")
+  return tf.reduce_sum(graph, areas, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveAUC = Metrics.curve_auc
+
+local function curve_slopes(graph, x_difference, y_difference, name)
+  local safe_x = tf.where(graph, tf.greater(graph, tf.abs(graph, x_difference,
+    name .. "/x_absolute", "float32"), tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/nonzero", "float32"), x_difference,
+    tf.constant(graph, 1e-12, name .. "/epsilon", "float32"),
+    name .. "/safe_x", "float32")
+  return tf.div(graph, y_difference, safe_x, name .. "/slopes", "float32")
+end
+
+function Metrics.curve_gradient_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_gradient_mean"
+  local x_difference, y_difference = curve_values(graph, x, y, options, name)
+  local slopes = curve_slopes(graph, x_difference, y_difference, name)
+  return tf.reduce_mean(graph, slopes, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveGradientMean = Metrics.curve_gradient_mean
+
+function Metrics.curve_gradient_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_gradient_std"
+  local x_difference, y_difference = curve_values(graph, x, y, options, name)
+  local slopes = curve_slopes(graph, x_difference, y_difference, name)
+  local mean = tf.reduce_mean(graph, slopes, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, slopes, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/variance", "float32",
+    false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveGradientStd = Metrics.curve_gradient_std
+
+function Metrics.curve_monotonicity(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_monotonicity"
+  local _, y_difference = curve_values(graph, x, y, options, name)
+  local nondecreasing = tf.cast(graph, tf.greater_equal(graph, y_difference,
+    tf.constant(graph, 0, name .. "/zero", "float32"),
+    name .. "/nondecreasing", "float32"), "bool", "float32",
+    name .. "/nondecreasing_float")
+  return tf.reduce_mean(graph, nondecreasing, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveMonotonicity = Metrics.curve_monotonicity
+
 return Metrics

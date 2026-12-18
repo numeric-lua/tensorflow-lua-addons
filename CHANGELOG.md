@@ -60,6 +60,7 @@
 - embedding retrieval InfoNCE/margin/triplet/binary/separation losses;
 - embedding pairwise distance mean/variance/std/max/min metrics;
 - embedding pairwise distance mean/variance/std/max/min losses;
+- curve length/AUC/gradient-mean/gradient-std/monotonicity metrics;
 
 ### Fixed
 
@@ -68,7 +69,7 @@
 
 ### Tests
 
-- 970 graph-mode tests.
+- 975 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
