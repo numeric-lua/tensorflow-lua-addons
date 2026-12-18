@@ -13795,6 +13795,63 @@ test("curve_monotonicity is one for nondecreasing curve", function()
   assert_true(tfa.metrics.CurveMonotonicity == tfa.metrics.curve_monotonicity)
 end)
 
+test("curve_slope_max returns maximum segment slope", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cslope_max_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cslope_max_y", "float32")
+  local output = tfa.metrics.curve_slope_max(graph, x, y,
+    { length = 3, name = "curve_slope_max" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve slope max")
+  assert_true(tfa.metrics.CurveSlopeMax == tfa.metrics.curve_slope_max)
+end)
+
+test("curve_slope_min returns minimum segment slope", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cslope_min_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cslope_min_y", "float32")
+  local output = tfa.metrics.curve_slope_min(graph, x, y,
+    { length = 3, name = "curve_slope_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve slope min")
+  assert_true(tfa.metrics.CurveSlopeMin == tfa.metrics.curve_slope_min)
+end)
+
+test("curve_slope_variance is zero for constant slope", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cslope_var_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cslope_var_y", "float32")
+  local output = tfa.metrics.curve_slope_variance(graph, x, y,
+    { length = 3, name = "curve_slope_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope variance")
+  assert_true(tfa.metrics.CurveSlopeVariance ==
+    tfa.metrics.curve_slope_variance)
+end)
+
+test("curve_curvature_mean is zero for straight curve", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccurv_mean_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "ccurv_mean_y", "float32")
+  local output = tfa.metrics.curve_curvature_mean(graph, x, y,
+    { length = 3, name = "curve_curvature_mean" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature mean")
+  assert_true(tfa.metrics.CurveCurvatureMean ==
+    tfa.metrics.curve_curvature_mean)
+end)
+
+test("curve_curvature_max is zero for straight curve", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccurv_max_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "ccurv_max_y", "float32")
+  local output = tfa.metrics.curve_curvature_max(graph, x, y,
+    { length = 3, name = "curve_curvature_max" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature max")
+  assert_true(tfa.metrics.CurveCurvatureMax == tfa.metrics.curve_curvature_max)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

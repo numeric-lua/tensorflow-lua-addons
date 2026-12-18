@@ -7811,4 +7811,80 @@ end
 
 Metrics.CurveMonotonicity = Metrics.curve_monotonicity
 
+local function curve_slope_values(graph, x, y, options, name)
+  local x_difference, y_difference = curve_values(graph, x, y, options, name)
+  return curve_slopes(graph, x_difference, y_difference, name)
+end
+
+function Metrics.curve_slope_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_max"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  return tf.reduce_max(graph, slopes, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSlopeMax = Metrics.curve_slope_max
+
+function Metrics.curve_slope_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_min"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  return tf.reduce_min(graph, slopes, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSlopeMin = Metrics.curve_slope_min
+
+function Metrics.curve_slope_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_variance"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, slopes, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, slopes, mean, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSlopeVariance = Metrics.curve_slope_variance
+
+local function curve_curvature_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 3 then
+    error(name .. " requires options.length >= 3", 3)
+  end
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 3 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous = tf.gather(graph, slopes, tf.constant(graph,
+    previous_indices, name .. "/curvature_previous_indices", "int32"), 0,
+    name .. "/curvature_previous", "float32", "int32")
+  local following = tf.gather(graph, slopes, tf.constant(graph, next_indices,
+    name .. "/curvature_next_indices", "int32"), 0,
+    name .. "/curvature_following", "float32", "int32")
+  return tf.abs(graph, tf.sub(graph, following, previous,
+    name .. "/difference", "float32"), name .. "/curvature", "float32")
+end
+
+function Metrics.curve_curvature_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_mean"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, curvature, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCurvatureMean = Metrics.curve_curvature_mean
+
+function Metrics.curve_curvature_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_max"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  return tf.reduce_max(graph, curvature, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCurvatureMax = Metrics.curve_curvature_max
+
 return Metrics

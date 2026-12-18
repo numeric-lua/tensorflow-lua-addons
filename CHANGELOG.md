@@ -61,6 +61,7 @@
 - embedding pairwise distance mean/variance/std/max/min metrics;
 - embedding pairwise distance mean/variance/std/max/min losses;
 - curve length/AUC/gradient-mean/gradient-std/monotonicity metrics;
+- curve slope max/min/variance and curvature mean/max metrics;
 
 ### Fixed
 
@@ -69,7 +70,7 @@
 
 ### Tests
 
-- 975 graph-mode tests.
+- 980 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
