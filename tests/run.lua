@@ -13618,6 +13618,66 @@ test("embedding_retrieval_separation_loss is zero for separated clusters", funct
     tfa.losses.embedding_retrieval_separation_loss)
 end)
 
+test("embedding_pairwise_distance_mean measures average distance", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epd_mean",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_distance_mean(graph,
+    embeddings, { num_embeddings = 2, name = "embedding_distance_mean" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "embedding pairwise distance mean")
+  assert_true(tfa.metrics.EmbeddingPairwiseDistanceMean ==
+    tfa.metrics.embedding_pairwise_distance_mean)
+end)
+
+test("embedding_pairwise_distance_variance is zero for equal distances", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epd_var",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_distance_variance(graph,
+    embeddings, { num_embeddings = 2, name = "embedding_distance_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding pairwise distance variance")
+  assert_true(tfa.metrics.EmbeddingPairwiseDistanceVariance ==
+    tfa.metrics.embedding_pairwise_distance_variance)
+end)
+
+test("embedding_pairwise_distance_std is zero for equal distances", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epd_std",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_distance_std(graph,
+    embeddings, { num_embeddings = 2, name = "embedding_distance_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding pairwise distance std")
+  assert_true(tfa.metrics.EmbeddingPairwiseDistanceStd ==
+    tfa.metrics.embedding_pairwise_distance_std)
+end)
+
+test("embedding_pairwise_distance_max returns maximum distance", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epd_max",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_distance_max(graph,
+    embeddings, { num_embeddings = 2, name = "embedding_distance_max" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "embedding pairwise distance max")
+  assert_true(tfa.metrics.EmbeddingPairwiseDistanceMax ==
+    tfa.metrics.embedding_pairwise_distance_max)
+end)
+
+test("embedding_pairwise_distance_min returns minimum distance", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 0, 1 } }, "epd_min",
+    "float32")
+  local output = tfa.metrics.embedding_pairwise_distance_min(graph,
+    embeddings, { num_embeddings = 2, name = "embedding_distance_min" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "embedding pairwise distance min")
+  assert_true(tfa.metrics.EmbeddingPairwiseDistanceMin ==
+    tfa.metrics.embedding_pairwise_distance_min)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

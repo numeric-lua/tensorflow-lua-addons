@@ -7595,4 +7595,108 @@ end
 
 Metrics.EmbeddingRetrievalMeanRank = Metrics.embedding_retrieval_mean_rank
 
+local function embedding_pairwise_distances(graph, embeddings, options, name)
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local values = tf.cast(graph, embeddings, embeddings.dtype or "float32",
+    "float32", name .. "/embeddings")
+  local column = tf.expand_dims(graph, values, 1, name .. "/column",
+    "float32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/row", "float32")
+  local difference = tf.sub(graph, column, row, name .. "/difference",
+    "float32")
+  local squared = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 2 }, name .. "/squared_sum", "float32",
+    false)
+  local distances = tf.sqrt(graph, squared, name .. "/distances", "float32")
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  return distances, mask
+end
+
+function Metrics.embedding_pairwise_distance_mean(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_distance_mean"
+  local distances, mask = embedding_pairwise_distances(graph, embeddings,
+    options, name)
+  local total = tf.reduce_sum(graph, tf.mul(graph, distances, mask,
+    name .. "/product", "float32"), { 0, 1 }, name .. "/total", "float32",
+    false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/mean_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name, "float32")
+end
+
+Metrics.EmbeddingPairwiseDistanceMean =
+  Metrics.embedding_pairwise_distance_mean
+
+function Metrics.embedding_pairwise_distance_variance(graph, embeddings,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_distance_variance"
+  local distances, mask = embedding_pairwise_distances(graph, embeddings,
+    options, name)
+  local mean = Metrics.embedding_pairwise_distance_mean(graph, embeddings,
+    { num_embeddings = options.num_embeddings, name = name .. "/mean" })
+  local difference = tf.sub(graph, distances, mean,
+    name .. "/variance_difference", "float32")
+  local squared = tf.mul(graph, tf.square(graph, difference,
+    name .. "/variance_squared", "float32"), mask, name .. "/masked",
+    "float32")
+  local total = tf.reduce_sum(graph, squared, { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/variance_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name, "float32")
+end
+
+Metrics.EmbeddingPairwiseDistanceVariance =
+  Metrics.embedding_pairwise_distance_variance
+
+function Metrics.embedding_pairwise_distance_std(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_distance_std"
+  local variance = Metrics.embedding_pairwise_distance_variance(graph,
+    embeddings, { num_embeddings = options.num_embeddings,
+      name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.EmbeddingPairwiseDistanceStd = Metrics.embedding_pairwise_distance_std
+
+function Metrics.embedding_pairwise_distance_max(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_distance_max"
+  local distances, mask = embedding_pairwise_distances(graph, embeddings,
+    options, name)
+  local masked = tf.where(graph, tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32"), distances,
+    tf.constant(graph, -1e9, name .. "/large_negative", "float32"),
+    name .. "/masked", "float32")
+  return tf.reduce_max(graph, masked, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.EmbeddingPairwiseDistanceMax = Metrics.embedding_pairwise_distance_max
+
+function Metrics.embedding_pairwise_distance_min(graph, embeddings, options)
+  options = options or {}
+  local name = options.name or "embedding_pairwise_distance_min"
+  local distances, mask = embedding_pairwise_distances(graph, embeddings,
+    options, name)
+  local masked = tf.where(graph, tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32"), distances,
+    tf.constant(graph, 1e9, name .. "/large_positive", "float32"),
+    name .. "/masked", "float32")
+  return tf.reduce_min(graph, masked, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.EmbeddingPairwiseDistanceMin = Metrics.embedding_pairwise_distance_min
+
 return Metrics
