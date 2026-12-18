@@ -13547,6 +13547,77 @@ test("embedding_retrieval_mean_rank is zero for clustered labels", function()
     tfa.metrics.embedding_retrieval_mean_rank)
 end)
 
+test("embedding_retrieval_infonce_loss matches multi-positive formula", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "erec_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "erec_labels", "int32")
+  local output = tfa.losses.embedding_retrieval_infonce_loss(graph,
+    embeddings, labels, { num_embeddings = 4,
+      name = "retrieval_infonce_loss" })
+  local value = run(graph, {}, output)
+  near(value, -math.log(math.exp(1) / (math.exp(1) + 2)), 1e-5,
+    "embedding retrieval InfoNCE loss")
+  assert_true(tfa.losses.EmbeddingRetrievalInfoNCELoss ==
+    tfa.losses.embedding_retrieval_infonce_loss)
+end)
+
+test("embedding_retrieval_margin_loss is zero for separated clusters", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "erm_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "erm_labels", "int32")
+  local output = tfa.losses.embedding_retrieval_margin_loss(graph,
+    embeddings, labels, { num_embeddings = 4, margin = 0.5,
+      name = "retrieval_margin_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding retrieval margin loss")
+  assert_true(tfa.losses.EmbeddingRetrievalMarginLoss ==
+    tfa.losses.embedding_retrieval_margin_loss)
+end)
+
+test("embedding_retrieval_triplet_loss is zero for separated clusters", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "ert_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "ert_labels", "int32")
+  local output = tfa.losses.embedding_retrieval_triplet_loss(graph,
+    embeddings, labels, { num_embeddings = 4, margin = 0.5,
+      name = "retrieval_triplet_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding retrieval triplet loss")
+  assert_true(tfa.losses.EmbeddingRetrievalTripletLoss ==
+    tfa.losses.embedding_retrieval_triplet_loss)
+end)
+
+test("embedding_retrieval_binary_loss is zero for separated clusters", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "erb_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "erb_labels", "int32")
+  local output = tfa.losses.embedding_retrieval_binary_loss(graph,
+    embeddings, labels, { num_embeddings = 4,
+      name = "retrieval_binary_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding retrieval binary loss")
+  assert_true(tfa.losses.EmbeddingRetrievalBinaryLoss ==
+    tfa.losses.embedding_retrieval_binary_loss)
+end)
+
+test("embedding_retrieval_separation_loss is zero for separated clusters", function()
+  local graph = tf.Graph.new()
+  local embeddings = tf.constant(graph, { { 1, 0 }, { 1, 0 }, { 0, 1 },
+    { 0, 1 } }, "ers_embeddings", "float32")
+  local labels = tf.constant(graph, { 0, 0, 1, 1 }, "ers_labels", "int32")
+  local output = tfa.losses.embedding_retrieval_separation_loss(graph,
+    embeddings, labels, { num_embeddings = 4,
+      name = "retrieval_separation_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "embedding retrieval separation loss")
+  assert_true(tfa.losses.EmbeddingRetrievalSeparationLoss ==
+    tfa.losses.embedding_retrieval_separation_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

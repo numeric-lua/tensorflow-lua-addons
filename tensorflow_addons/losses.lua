@@ -6258,16 +6258,17 @@ function Losses.embedding_uniformity_loss(graph, embeddings, options)
   local kernel = tf.exp(graph, tf.mul(graph, squared, tf.constant(graph, -2,
     name .. "/minus_two", "float32"), name .. "/scaled", "float32"),
     name .. "/kernel", "float32")
-  local identity = embedding_loss_identity(graph, size, name .. "/identity")
-  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
-    identity, name .. "/mask", "float32")
+  local identity = embedding_loss_identity(graph, size,
+    name .. "/binary_identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/binary_one",
+    "float32"), identity, name .. "/mask", "float32")
   local total = tf.reduce_sum(graph, tf.mul(graph, kernel, mask,
     name .. "/masked_product", "float32"), { 0, 1 }, name .. "/total",
     "float32", false)
   local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
     "float32", false)
   count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
-    name .. "/epsilon", "float32"), name .. "/safe_count", "float32")
+    name .. "/binary_epsilon", "float32"), name .. "/safe_count", "float32")
   return tf.div(graph, total, count, name, "float32")
 end
 
@@ -6355,5 +6356,193 @@ function Losses.embedding_similarity_gap_loss(graph, embeddings, labels,
 end
 
 Losses.EmbeddingSimilarityGapLoss = Losses.embedding_similarity_gap_loss
+
+function Losses.embedding_retrieval_infonce_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_infonce_loss"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local temperature = options.temperature or 1
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local positive = embedding_loss_label_masks(graph, labels, size, name)
+  local identity = embedding_loss_identity(graph, size,
+    name .. "/infonce_identity")
+  local off_diagonal = tf.sub(graph, tf.constant(graph, 1,
+    name .. "/infonce_one", "float32"), identity,
+    name .. "/infonce_off_diagonal", "float32")
+  local scaled = tf.div(graph, gram, tf.constant(graph, temperature,
+    name .. "/temperature", "float32"), name .. "/scaled", "float32")
+  local exponentials = tf.exp(graph, scaled, name .. "/exponentials",
+    "float32")
+  local positive_sum = tf.reduce_sum(graph, tf.mul(graph, exponentials,
+    positive, name .. "/positive_product", "float32"), { 1 },
+    name .. "/positive_sum", "float32", false)
+  local all_sum = tf.reduce_sum(graph, tf.mul(graph, exponentials,
+    off_diagonal, name .. "/all_product", "float32"), { 1 },
+    name .. "/all_sum", "float32", false)
+  local ratio = tf.div(graph, tf.maximum(graph, positive_sum,
+    tf.constant(graph, 1e-12, name .. "/positive_epsilon", "float32"),
+    name .. "/safe_positive", "float32"), tf.maximum(graph, all_sum,
+    tf.constant(graph, 1e-12, name .. "/all_epsilon", "float32"),
+    name .. "/safe_all", "float32"), name .. "/ratio", "float32")
+  local losses = tf.mul(graph, tf.log(graph, tf.minimum(graph, ratio,
+    tf.constant(graph, 1, name .. "/one_ratio", "float32"),
+    name .. "/ratio_min", "float32"), name .. "/log", "float32"),
+    tf.constant(graph, -1, name .. "/infonce_minus_one", "float32"),
+    name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.EmbeddingRetrievalInfoNCELoss =
+  Losses.embedding_retrieval_infonce_loss
+
+local function embedding_retrieval_extremes(graph, gram, positive, negative,
+    name)
+  local positive_bool = tf.greater(graph, positive, tf.constant(graph, 0,
+    name .. "/positive_zero", "float32"), name .. "/positive_bool", "float32")
+  local negative_bool = tf.greater(graph, negative, tf.constant(graph, 0,
+    name .. "/negative_zero", "float32"), name .. "/negative_bool", "float32")
+  local masked_positive = tf.where(graph, positive_bool, gram, tf.constant(
+    graph, 1e9, name .. "/large_positive", "float32"),
+    name .. "/masked_positive", "float32")
+  local masked_negative = tf.where(graph, negative_bool, gram, tf.constant(
+    graph, -1e9, name .. "/large_negative", "float32"),
+    name .. "/masked_negative", "float32")
+  local minimum_positive = tf.reduce_min(graph, masked_positive, { 1 },
+    name .. "/minimum_positive", "float32", false)
+  local maximum_negative = tf.reduce_max(graph, masked_negative, { 1 },
+    name .. "/maximum_negative", "float32", false)
+  local positive_sum = tf.reduce_sum(graph, tf.mul(graph, gram, positive,
+    name .. "/positive_product", "float32"), { 1 }, name .. "/positive_sum",
+    "float32", false)
+  local positive_count = tf.reduce_sum(graph, positive, { 1 },
+    name .. "/positive_count", "float32", false)
+  positive_count = tf.maximum(graph, positive_count, tf.constant(graph, 1e-12,
+    name .. "/count_epsilon", "float32"), name .. "/safe_count", "float32")
+  local mean_positive = tf.div(graph, positive_sum, positive_count,
+    name .. "/mean_positive", "float32")
+  return minimum_positive, maximum_negative, mean_positive
+end
+
+function Losses.embedding_retrieval_margin_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_margin_loss"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local margin = options.margin or 0.2
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local positive, negative = embedding_loss_label_masks(graph, labels, size,
+    name)
+  local minimum_positive, maximum_negative = embedding_retrieval_extremes(
+    graph, gram, positive, negative, name)
+  local losses = tf.maximum(graph, tf.add(graph, tf.constant(graph, margin,
+    name .. "/margin", "float32"), tf.sub(graph, maximum_negative,
+    minimum_positive, name .. "/difference", "float32"), name .. "/margin_sum",
+    "float32"), tf.constant(graph, 0, name .. "/zero", "float32"),
+    name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.EmbeddingRetrievalMarginLoss =
+  Losses.embedding_retrieval_margin_loss
+
+function Losses.embedding_retrieval_triplet_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_triplet_loss"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local margin = options.margin or 0.2
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local positive, negative = embedding_loss_label_masks(graph, labels, size,
+    name)
+  local _, maximum_negative, mean_positive = embedding_retrieval_extremes(
+    graph, gram, positive, negative, name)
+  local losses = tf.maximum(graph, tf.add(graph, tf.constant(graph, margin,
+    name .. "/margin", "float32"), tf.sub(graph, maximum_negative,
+    mean_positive, name .. "/difference", "float32"), name .. "/margin_sum",
+    "float32"), tf.constant(graph, 0, name .. "/zero", "float32"),
+    name .. "/losses", "float32")
+  return tf.reduce_mean(graph, losses, { 0 }, name, "float32", false)
+end
+
+Losses.EmbeddingRetrievalTripletLoss =
+  Losses.embedding_retrieval_triplet_loss
+
+function Losses.embedding_retrieval_binary_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_binary_loss"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local positive = embedding_loss_label_masks(graph, labels, size, name)
+  local identity = embedding_loss_identity(graph, size,
+    name .. "/binary_identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/binary_one",
+    "float32"), identity, name .. "/mask", "float32")
+  local difference = tf.sub(graph, gram, positive, name .. "/difference",
+    "float32")
+  local squared = tf.mul(graph, tf.square(graph, difference,
+    name .. "/binary_squared", "float32"), mask, name .. "/masked_squared",
+    "float32")
+  local total = tf.reduce_sum(graph, squared, { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/binary_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name, "float32")
+end
+
+Losses.EmbeddingRetrievalBinaryLoss =
+  Losses.embedding_retrieval_binary_loss
+
+function Losses.embedding_retrieval_separation_loss(graph, embeddings, labels,
+    options)
+  options = options or {}
+  local name = options.name or "embedding_retrieval_separation_loss"
+  local size = options.num_embeddings
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_embeddings >= 2", 3)
+  end
+  local gram = embedding_loss_pairwise_gram(graph, embeddings, name)
+  local positive, negative = embedding_loss_label_masks(graph, labels, size,
+    name)
+  local positive_sum = tf.reduce_sum(graph, tf.mul(graph, gram, positive,
+    name .. "/positive_product", "float32"), { 0, 1 }, name .. "/positive_sum",
+    "float32", false)
+  local positive_count = tf.maximum(graph, tf.reduce_sum(graph, positive,
+    { 0, 1 }, name .. "/positive_count_raw", "float32", false),
+    tf.constant(graph, 1e-12, name .. "/positive_epsilon", "float32"),
+    name .. "/safe_positive_count", "float32")
+  local negative_sum = tf.reduce_sum(graph, tf.mul(graph, gram, negative,
+    name .. "/negative_product", "float32"), { 0, 1 }, name .. "/negative_sum",
+    "float32", false)
+  local negative_count = tf.maximum(graph, tf.reduce_sum(graph, negative,
+    { 0, 1 }, name .. "/negative_count_raw", "float32", false),
+    tf.constant(graph, 1e-12, name .. "/negative_epsilon", "float32"),
+    name .. "/safe_negative_count", "float32")
+  local positive_mean = tf.div(graph, positive_sum, positive_count,
+    name .. "/positive_mean", "float32")
+  local negative_mean = tf.div(graph, negative_sum, negative_count,
+    name .. "/negative_mean", "float32")
+  return tf.add(graph, tf.constant(graph, 1, name .. "/separation_one",
+    "float32"), tf.sub(graph, negative_mean, positive_mean,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.EmbeddingRetrievalSeparationLoss =
+  Losses.embedding_retrieval_separation_loss
 
 return Losses

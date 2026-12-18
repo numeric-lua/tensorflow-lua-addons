@@ -57,6 +57,7 @@
 - embedding alignment/uniformity/positive-negative-similarity/gap losses;
 - embedding retrieval precision/recall/MRR/MAP/accuracy metrics;
 - embedding retrieval hit-rate/F1/MRR@k/NDCG@k/mean-rank metrics;
+- embedding retrieval InfoNCE/margin/triplet/binary/separation losses;
 
 ### Fixed
 
@@ -65,7 +66,7 @@
 
 ### Tests
 
-- 955 graph-mode tests.
+- 960 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
