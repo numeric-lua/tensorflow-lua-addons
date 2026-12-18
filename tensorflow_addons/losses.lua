@@ -6658,4 +6658,119 @@ end
 Losses.EmbeddingPairwiseDistanceMinLoss =
   Losses.embedding_pairwise_distance_min_loss
 
+local function curve_loss_values(graph, y_true, y_prediction, name)
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y_true,
+    y_true.dtype or "float32", "float32", name .. "/y_true_int"),
+    name .. "/y_true", "float32"), "float32", "float32",
+    name .. "/y_true_flat")
+  local predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    y_prediction, y_prediction.dtype or "float32", "float32",
+    name .. "/y_prediction_int"), name .. "/y_prediction", "float32"),
+    "float32", "float32", name .. "/y_prediction_flat")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return difference
+end
+
+function Losses.curve_l1_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_l1_loss"
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Losses.CurveL1Loss = Losses.curve_l1_loss
+
+function Losses.curve_l2_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_l2_loss"
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0 }, name, "float32", false)
+end
+
+Losses.CurveL2Loss = Losses.curve_l2_loss
+
+function Losses.curve_rmse_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_rmse_loss"
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Losses.CurveRMSELoss = Losses.curve_rmse_loss
+
+function Losses.curve_max_error(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_max_error"
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_max(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Losses.CurveMaxError = Losses.curve_max_error
+
+function Losses.curve_area_error(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_area_error"
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y_true,
+    y_true.dtype or "float32", "float32", name .. "/y_true_int"),
+    name .. "/y_true", "float32"), "float32", "float32",
+    name .. "/y_true_flat")
+  local predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    y_prediction, y_prediction.dtype or "float32", "float32",
+    name .. "/y_prediction_int"), name .. "/y_prediction", "float32"),
+    "float32", "float32", name .. "/y_prediction_flat")
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 2 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices, name .. "/next_indices",
+    "int32")
+  local x_previous = tf.gather(graph, x_values, previous_index, 0,
+    name .. "/x_previous", "float32", "int32")
+  local x_next = tf.gather(graph, x_values, next_index, 0, name .. "/x_next",
+    "float32", "int32")
+  local x_difference = tf.sub(graph, x_next, x_previous, name .. "/x_difference",
+    "float32")
+  local true_previous = tf.gather(graph, targets, previous_index, 0,
+    name .. "/true_previous", "float32", "int32")
+  local true_next = tf.gather(graph, targets, next_index, 0, name .. "/true_next",
+    "float32", "int32")
+  local prediction_previous = tf.gather(graph, predictions, previous_index, 0,
+    name .. "/prediction_previous", "float32", "int32")
+  local prediction_next = tf.gather(graph, predictions, next_index, 0,
+    name .. "/prediction_next", "float32", "int32")
+  local true_areas = tf.mul(graph, x_difference, tf.mul(graph, tf.constant(
+    graph, 0.5, name .. "/true_half", "float32"), tf.add(graph, true_previous,
+    true_next, name .. "/true_sum", "float32"), name .. "/true_heights",
+    "float32"), name .. "/true_areas", "float32")
+  local prediction_areas = tf.mul(graph, x_difference, tf.mul(graph,
+    tf.constant(graph, 0.5, name .. "/prediction_half", "float32"),
+    tf.add(graph, prediction_previous, prediction_next,
+    name .. "/prediction_sum", "float32"), name .. "/prediction_heights",
+    "float32"), name .. "/prediction_areas", "float32")
+  local true_area = tf.reduce_sum(graph, true_areas, { 0 }, name .. "/true_area",
+    "float32", false)
+  local prediction_area = tf.reduce_sum(graph, prediction_areas, { 0 },
+    name .. "/prediction_area", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_area, true_area,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveAreaError = Losses.curve_area_error
+
 return Losses

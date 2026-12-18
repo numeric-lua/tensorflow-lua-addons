@@ -13909,6 +13909,57 @@ test("curve_absolute_slope_max measures largest absolute slope", function()
     tfa.metrics.curve_absolute_slope_max)
 end)
 
+test("curve_l1_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "cl1_curve", "float32")
+  local output = tfa.losses.curve_l1_loss(graph, curve, curve,
+    { name = "curve_l1" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve L1 loss")
+  assert_true(tfa.losses.CurveL1Loss == tfa.losses.curve_l1_loss)
+end)
+
+test("curve_l2_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "cl2_curve", "float32")
+  local output = tfa.losses.curve_l2_loss(graph, curve, curve,
+    { name = "curve_l2" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve L2 loss")
+  assert_true(tfa.losses.CurveL2Loss == tfa.losses.curve_l2_loss)
+end)
+
+test("curve_rmse_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "crmse_curve", "float32")
+  local output = tfa.losses.curve_rmse_loss(graph, curve, curve,
+    { name = "curve_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve RMSE loss")
+  assert_true(tfa.losses.CurveRMSELoss == tfa.losses.curve_rmse_loss)
+end)
+
+test("curve_max_error is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "cmax_curve", "float32")
+  local output = tfa.losses.curve_max_error(graph, curve, curve,
+    { name = "curve_max_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve max error")
+  assert_true(tfa.losses.CurveMaxError == tfa.losses.curve_max_error)
+end)
+
+test("curve_area_error is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "carea_x", "float32")
+  local curve = tf.constant(graph, { 0, 1, 2 }, "carea_curve", "float32")
+  local output = tfa.losses.curve_area_error(graph, x, curve, curve,
+    { length = 3, name = "curve_area_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve area error")
+  assert_true(tfa.losses.CurveAreaError == tfa.losses.curve_area_error)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
