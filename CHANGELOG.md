@@ -59,6 +59,7 @@
 - embedding retrieval hit-rate/F1/MRR@k/NDCG@k/mean-rank metrics;
 - embedding retrieval InfoNCE/margin/triplet/binary/separation losses;
 - embedding pairwise distance mean/variance/std/max/min metrics;
+- embedding pairwise distance mean/variance/std/max/min losses;
 
 ### Fixed
 
@@ -67,7 +68,7 @@
 
 ### Tests
 
-- 965 graph-mode tests.
+- 970 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
