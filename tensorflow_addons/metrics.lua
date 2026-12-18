@@ -7887,4 +7887,97 @@ end
 
 Metrics.CurveCurvatureMax = Metrics.curve_curvature_max
 
+function Metrics.curve_curvature_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_std"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, curvature, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, curvature, mean,
+    name .. "/std_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/variance", "float32",
+    false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveCurvatureStd = Metrics.curve_curvature_std
+
+function Metrics.curve_chord_length(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_chord_length"
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local first_index = tf.constant(graph, { 0 }, name .. "/first_index",
+    "int32")
+  local last_index = tf.constant(graph, { length - 1 }, name .. "/last_index",
+    "int32")
+  local x_first = tf.gather(graph, x_values, first_index, 0,
+    name .. "/x_first", "float32", "int32")
+  local x_last = tf.gather(graph, x_values, last_index, 0, name .. "/x_last",
+    "float32", "int32")
+  local y_first = tf.gather(graph, y_values, first_index, 0,
+    name .. "/y_first", "float32", "int32")
+  local y_last = tf.gather(graph, y_values, last_index, 0, name .. "/y_last",
+    "float32", "int32")
+  local x_difference = tf.sub(graph, x_last, x_first, name .. "/x_difference",
+    "float32")
+  local y_difference = tf.sub(graph, y_last, y_first, name .. "/y_difference",
+    "float32")
+  local squared = tf.add(graph, tf.square(graph, x_difference,
+    name .. "/x_squared", "float32"), tf.square(graph, y_difference,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32")
+  return tf.reduce_sum(graph, tf.sqrt(graph, squared, name .. "/chord",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveChordLength = Metrics.curve_chord_length
+
+function Metrics.curve_straightness(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_straightness"
+  local chord = Metrics.curve_chord_length(graph, x, y,
+    { length = options.length, name = name .. "/chord" })
+  local length = Metrics.curve_length(graph, x, y,
+    { length = options.length, name = name .. "/length" })
+  length = tf.maximum(graph, length, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_length", "float32")
+  return tf.div(graph, chord, length, name, "float32")
+end
+
+Metrics.CurveStraightness = Metrics.curve_straightness
+
+function Metrics.curve_vertical_range(graph, _x, y, options)
+  options = options or {}
+  local name = options.name or "curve_vertical_range"
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local maximum = tf.reduce_max(graph, y_values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, y_values, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveVerticalRange = Metrics.curve_vertical_range
+
+function Metrics.curve_absolute_slope_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_absolute_slope_max"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local absolute = tf.abs(graph, slopes, name .. "/absolute", "float32")
+  return tf.reduce_max(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveAbsoluteSlopeMax = Metrics.curve_absolute_slope_max
+
 return Metrics

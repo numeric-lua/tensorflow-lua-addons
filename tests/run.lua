@@ -13852,6 +13852,63 @@ test("curve_curvature_max is zero for straight curve", function()
   assert_true(tfa.metrics.CurveCurvatureMax == tfa.metrics.curve_curvature_max)
 end)
 
+test("curve_curvature_std is zero for straight curve", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccurv_std_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "ccurv_std_y", "float32")
+  local output = tfa.metrics.curve_curvature_std(graph, x, y,
+    { length = 3, name = "curve_curvature_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature std")
+  assert_true(tfa.metrics.CurveCurvatureStd == tfa.metrics.curve_curvature_std)
+end)
+
+test("curve_chord_length measures endpoint distance", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cchord_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cchord_y", "float32")
+  local output = tfa.metrics.curve_chord_length(graph, x, y,
+    { length = 3, name = "curve_chord_length" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(8), 1e-6, "curve chord length")
+  assert_true(tfa.metrics.CurveChordLength == tfa.metrics.curve_chord_length)
+end)
+
+test("curve_straightness is one for straight curve", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cstraight_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cstraight_y", "float32")
+  local output = tfa.metrics.curve_straightness(graph, x, y,
+    { length = 3, name = "curve_straightness" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve straightness")
+  assert_true(tfa.metrics.CurveStraightness == tfa.metrics.curve_straightness)
+end)
+
+test("curve_vertical_range measures max minus min", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "crange_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "crange_y", "float32")
+  local output = tfa.metrics.curve_vertical_range(graph, x, y,
+    { length = 3, name = "curve_vertical_range" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve vertical range")
+  assert_true(tfa.metrics.CurveVerticalRange ==
+    tfa.metrics.curve_vertical_range)
+end)
+
+test("curve_absolute_slope_max measures largest absolute slope", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "caslope_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "caslope_y", "float32")
+  local output = tfa.metrics.curve_absolute_slope_max(graph, x, y,
+    { length = 3, name = "curve_absolute_slope_max" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve absolute slope max")
+  assert_true(tfa.metrics.CurveAbsoluteSlopeMax ==
+    tfa.metrics.curve_absolute_slope_max)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
