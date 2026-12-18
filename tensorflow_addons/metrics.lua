@@ -7980,4 +7980,85 @@ end
 
 Metrics.CurveAbsoluteSlopeMax = Metrics.curve_absolute_slope_max
 
+local function vector_values(graph, vector, name)
+  return tf.cast(graph, Ops.flatten(graph, tf.cast(graph, vector,
+    vector.dtype or "float32", "float32", name .. "/vector_int"),
+    name .. "/vector", "float32"), "float32", "float32",
+    name .. "/vector_flat")
+end
+
+function Metrics.vector_l1_norm(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_l1_norm"
+  local values = vector_values(graph, vector, name)
+  return tf.reduce_sum(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.VectorL1Norm = Metrics.vector_l1_norm
+
+function Metrics.vector_l2_norm(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_l2_norm"
+  local values = vector_values(graph, vector, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_sum", "float32",
+    false), name, "float32")
+end
+
+Metrics.VectorL2Norm = Metrics.vector_l2_norm
+
+function Metrics.vector_linf_norm(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_linf_norm"
+  local values = vector_values(graph, vector, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.VectorLinfNorm = Metrics.vector_linf_norm
+
+local function vector_cosine_value(graph, target, prediction, name)
+  local targets = vector_values(graph, target, name .. "/target")
+  local predictions = vector_values(graph, prediction, name .. "/prediction")
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    predictions, name .. "/prediction_squared", "float32"), { 0 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  return tf.maximum(graph, tf.minimum(graph, cosine, tf.constant(graph, 1,
+    name .. "/one", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+end
+
+function Metrics.vector_cosine_similarity(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_cosine_similarity"
+  return vector_cosine_value(graph, target, prediction, name)
+end
+
+Metrics.VectorCosineSimilarity = Metrics.vector_cosine_similarity
+
+function Metrics.vector_cosine_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_cosine_distance"
+  local cosine = vector_cosine_value(graph, target, prediction, name .. "/cosine")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    cosine, name, "float32")
+end
+
+Metrics.VectorCosineDistance = Metrics.vector_cosine_distance
+
 return Metrics

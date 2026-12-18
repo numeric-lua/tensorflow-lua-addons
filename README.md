@@ -755,7 +755,9 @@ properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_max_error`, and `curve_area_error` provide curve-fitting objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
-objectives;
+objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`vector_cosine_similarity`, and `vector_cosine_distance` cover vector
+geometry;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -902,7 +904,9 @@ properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_max_error`, and `curve_area_error` provide curve-fitting objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
-objectives;
+objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`vector_cosine_similarity`, and `vector_cosine_distance` cover vector
+geometry;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -1053,7 +1057,9 @@ properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_max_error`, and `curve_area_error` provide curve-fitting objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
-objectives;
+objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`vector_cosine_similarity`, and `vector_cosine_distance` cover vector
+geometry;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

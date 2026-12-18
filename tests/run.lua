@@ -14018,6 +14018,58 @@ test("curve_curvature_l1_loss is zero for equal curves", function()
     tfa.losses.curve_curvature_l1_loss)
 end)
 
+test("vector_l1_norm sums absolute values", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl1_vector", "float32")
+  local output = tfa.metrics.vector_l1_norm(graph, vector,
+    { name = "vector_l1" })
+  local value = run(graph, {}, output)
+  near(value, 7, 1e-6, "vector L1 norm")
+  assert_true(tfa.metrics.VectorL1Norm == tfa.metrics.vector_l1_norm)
+end)
+
+test("vector_l2_norm computes Euclidean norm", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl2_vector", "float32")
+  local output = tfa.metrics.vector_l2_norm(graph, vector,
+    { name = "vector_l2" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "vector L2 norm")
+  assert_true(tfa.metrics.VectorL2Norm == tfa.metrics.vector_l2_norm)
+end)
+
+test("vector_linf_norm returns maximum absolute value", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vlinf_vector", "float32")
+  local output = tfa.metrics.vector_linf_norm(graph, vector,
+    { name = "vector_linf" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "vector L-infinity norm")
+  assert_true(tfa.metrics.VectorLinfNorm == tfa.metrics.vector_linf_norm)
+end)
+
+test("vector_cosine_similarity is one for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vcos_vector", "float32")
+  local output = tfa.metrics.vector_cosine_similarity(graph, vector, vector,
+    { name = "vector_cosine" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "vector cosine similarity")
+  assert_true(tfa.metrics.VectorCosineSimilarity ==
+    tfa.metrics.vector_cosine_similarity)
+end)
+
+test("vector_cosine_distance is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vcosd_vector", "float32")
+  local output = tfa.metrics.vector_cosine_distance(graph, vector, vector,
+    { name = "vector_cosine_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector cosine distance")
+  assert_true(tfa.metrics.VectorCosineDistance ==
+    tfa.metrics.vector_cosine_distance)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
