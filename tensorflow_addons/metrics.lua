@@ -8061,4 +8061,78 @@ end
 
 Metrics.VectorCosineDistance = Metrics.vector_cosine_distance
 
+local function vector_acos(graph, input, name)
+  local desc = graph:new_operation("Acos", name)
+  desc:add_input(input)
+  desc:set_type("T", "float32")
+  return desc:finish()
+end
+
+function Metrics.vector_angle(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_angle"
+  local cosine = vector_cosine_value(graph, target, prediction, name)
+  return vector_acos(graph, cosine, name .. "/angle")
+end
+
+Metrics.VectorAngle = Metrics.vector_angle
+
+local function vector_difference_values(graph, target, prediction, name)
+  local targets = vector_values(graph, target, name .. "/target")
+  local predictions = vector_values(graph, prediction, name .. "/prediction")
+  return tf.sub(graph, predictions, targets, name .. "/difference", "float32"),
+    targets
+end
+
+function Metrics.vector_l1_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_l1_distance"
+  local difference = vector_difference_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_sum(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorL1Distance = Metrics.vector_l1_distance
+
+function Metrics.vector_l2_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_l2_distance"
+  local difference = vector_difference_values(graph, target, prediction, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_sum", "float32",
+    false), name, "float32")
+end
+
+Metrics.VectorL2Distance = Metrics.vector_l2_distance
+
+function Metrics.vector_linf_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_linf_distance"
+  local difference = vector_difference_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_max(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorLinfDistance = Metrics.vector_linf_distance
+
+function Metrics.vector_relative_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_relative_error"
+  local difference, targets = vector_difference_values(graph, target,
+    prediction, name .. "/difference")
+  local difference_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/difference_squared", "float32"), { 0 },
+    name .. "/difference_sum", "float32", false), name .. "/difference_norm",
+    "float32")
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  target_norm = tf.maximum(graph, target_norm, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_target_norm", "float32")
+  return tf.div(graph, difference_norm, target_norm, name, "float32")
+end
+
+Metrics.VectorRelativeError = Metrics.vector_relative_error
+
 return Metrics

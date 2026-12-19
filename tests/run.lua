@@ -14120,6 +14120,58 @@ test("vector_cosine_loss is zero for equal vectors", function()
   assert_true(tfa.losses.VectorCosineLoss == tfa.losses.vector_cosine_loss)
 end)
 
+test("vector_angle is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vangle_vector", "float32")
+  local output = tfa.metrics.vector_angle(graph, vector, vector,
+    { name = "vector_angle" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector angle")
+  assert_true(tfa.metrics.VectorAngle == tfa.metrics.vector_angle)
+end)
+
+test("vector_l1_distance is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl1d_vector", "float32")
+  local output = tfa.metrics.vector_l1_distance(graph, vector, vector,
+    { name = "vector_l1_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector L1 distance")
+  assert_true(tfa.metrics.VectorL1Distance == tfa.metrics.vector_l1_distance)
+end)
+
+test("vector_l2_distance is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl2d_vector", "float32")
+  local output = tfa.metrics.vector_l2_distance(graph, vector, vector,
+    { name = "vector_l2_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector L2 distance")
+  assert_true(tfa.metrics.VectorL2Distance == tfa.metrics.vector_l2_distance)
+end)
+
+test("vector_linf_distance is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vlinfd_vector", "float32")
+  local output = tfa.metrics.vector_linf_distance(graph, vector, vector,
+    { name = "vector_linf_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector L-infinity distance")
+  assert_true(tfa.metrics.VectorLinfDistance ==
+    tfa.metrics.vector_linf_distance)
+end)
+
+test("vector_relative_error is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vrel_vector", "float32")
+  local output = tfa.metrics.vector_relative_error(graph, vector, vector,
+    { name = "vector_relative_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector relative error")
+  assert_true(tfa.metrics.VectorRelativeError ==
+    tfa.metrics.vector_relative_error)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
