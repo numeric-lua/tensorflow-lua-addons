@@ -73,6 +73,7 @@
 - matrix L1/L2/Frobenius/relative-error/cosine-similarity metrics;
 - matrix diagonal/off-diagonal/symmetry/positive-ratio/negative-ratio metrics;
 - matrix diagonal-std/max/min, off-diagonal-std, absolute-mean metrics;
+- matrix symmetry/diagonal/off-diagonal/L1-regularization/Frobenius-regularization losses;
 
 ### Fixed
 
@@ -81,7 +82,7 @@
 
 ### Tests
 
-- 1035 graph-mode tests.
+- 1040 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

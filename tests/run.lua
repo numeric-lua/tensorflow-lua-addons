@@ -14464,6 +14464,66 @@ test("matrix_absolute_mean averages absolute entries", function()
     tfa.metrics.matrix_absolute_mean)
 end)
 
+test("matrix_symmetry_loss is zero for symmetric matrix", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "msym_loss_matrix",
+    "float32")
+  local output = tfa.losses.matrix_symmetry_loss(graph, matrix,
+    { name = "matrix_symmetry_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix symmetry loss")
+  assert_true(tfa.losses.MatrixSymmetryLoss ==
+    tfa.losses.matrix_symmetry_loss)
+end)
+
+test("matrix_diagonal_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "mdl_matrix",
+    "float32")
+  local output = tfa.losses.matrix_diagonal_loss(graph, matrix, matrix,
+    { size = 2, name = "matrix_diagonal_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix diagonal loss")
+  assert_true(tfa.losses.MatrixDiagonalLoss ==
+    tfa.losses.matrix_diagonal_loss)
+end)
+
+test("matrix_off_diagonal_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "modl_matrix",
+    "float32")
+  local output = tfa.losses.matrix_off_diagonal_loss(graph, matrix, matrix,
+    { size = 2, name = "matrix_off_diagonal_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix off-diagonal loss")
+  assert_true(tfa.losses.MatrixOffDiagonalLoss ==
+    tfa.losses.matrix_off_diagonal_loss)
+end)
+
+test("matrix_l1_regularization_loss averages absolute entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "ml1reg_matrix",
+    "float32")
+  local output = tfa.losses.matrix_l1_regularization_loss(graph, matrix,
+    { name = "matrix_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2.25, 1e-6, "matrix L1 regularization")
+  assert_true(tfa.losses.MatrixL1RegularizationLoss ==
+    tfa.losses.matrix_l1_regularization_loss)
+end)
+
+test("matrix_frobenius_regularization_loss computes norm", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "mfreg_matrix",
+    "float32")
+  local output = tfa.losses.matrix_frobenius_regularization_loss(graph,
+    matrix, { name = "matrix_frobenius_reg" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "matrix Frobenius regularization")
+  assert_true(tfa.losses.MatrixFrobeniusRegularizationLoss ==
+    tfa.losses.matrix_frobenius_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
