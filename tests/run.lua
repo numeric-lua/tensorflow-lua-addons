@@ -14230,6 +14230,62 @@ test("matrix_trace sums diagonal entries", function()
   assert_true(tfa.metrics.MatrixTrace == tfa.metrics.matrix_trace)
 end)
 
+test("matrix_l1_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "ml1_matrix",
+    "float32")
+  local output = tfa.losses.matrix_l1_loss(graph, matrix, matrix,
+    { name = "matrix_l1_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix L1 loss")
+  assert_true(tfa.losses.MatrixL1Loss == tfa.losses.matrix_l1_loss)
+end)
+
+test("matrix_l2_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "ml2_matrix",
+    "float32")
+  local output = tfa.losses.matrix_l2_loss(graph, matrix, matrix,
+    { name = "matrix_l2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix L2 loss")
+  assert_true(tfa.losses.MatrixL2Loss == tfa.losses.matrix_l2_loss)
+end)
+
+test("matrix_frobenius_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mf_matrix",
+    "float32")
+  local output = tfa.losses.matrix_frobenius_loss(graph, matrix, matrix,
+    { name = "matrix_frobenius_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix Frobenius loss")
+  assert_true(tfa.losses.MatrixFrobeniusLoss ==
+    tfa.losses.matrix_frobenius_loss)
+end)
+
+test("matrix_max_error is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmax_matrix_loss",
+    "float32")
+  local output = tfa.losses.matrix_max_error(graph, matrix, matrix,
+    { name = "matrix_max_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix max error")
+  assert_true(tfa.losses.MatrixMaxError == tfa.losses.matrix_max_error)
+end)
+
+test("matrix_cosine_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mcos_matrix",
+    "float32")
+  local output = tfa.losses.matrix_cosine_loss(graph, matrix, matrix,
+    { name = "matrix_cosine_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix cosine loss")
+  assert_true(tfa.losses.MatrixCosineLoss == tfa.losses.matrix_cosine_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

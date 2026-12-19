@@ -759,6 +759,8 @@ objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
+`matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
@@ -913,6 +915,8 @@ objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
+`matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
@@ -1071,6 +1075,8 @@ objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
+`matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,

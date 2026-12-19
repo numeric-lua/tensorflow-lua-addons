@@ -69,6 +69,7 @@
 - vector L1/L2/RMSE/max-error/cosine losses;
 - vector angle/L1/L2/L-infinity/relative-error metrics;
 - matrix Frobenius-norm/mean/std/max-abs/trace metrics;
+- matrix L1/L2/Frobenius/max-error/cosine losses;
 
 ### Fixed
 
@@ -77,7 +78,7 @@
 
 ### Tests
 
-- 1015 graph-mode tests.
+- 1020 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

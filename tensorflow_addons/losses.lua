@@ -7017,4 +7017,85 @@ end
 
 Losses.VectorCosineLoss = Losses.vector_cosine_loss
 
+local function matrix_loss_values(graph, target, prediction, name)
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  return targets, predictions, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+end
+
+function Losses.matrix_l1_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_l1_loss"
+  local _, _, difference = matrix_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Losses.MatrixL1Loss = Losses.matrix_l1_loss
+
+function Losses.matrix_l2_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_l2_loss"
+  local _, _, difference = matrix_loss_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0, 1 }, name, "float32", false)
+end
+
+Losses.MatrixL2Loss = Losses.matrix_l2_loss
+
+function Losses.matrix_frobenius_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_frobenius_loss"
+  local _, _, difference = matrix_loss_values(graph, target, prediction, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/frobenius_squared", "float32"), { 0, 1 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Losses.MatrixFrobeniusLoss = Losses.matrix_frobenius_loss
+
+function Losses.matrix_max_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_max_error"
+  local _, _, difference = matrix_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_max(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Losses.MatrixMaxError = Losses.matrix_max_error
+
+function Losses.matrix_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_cosine_loss"
+  local targets, predictions = matrix_loss_values(graph, target, prediction,
+    name)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0, 1 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0, 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    predictions, name .. "/prediction_squared", "float32"), { 0, 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local matrix_cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  matrix_cosine = tf.maximum(graph, tf.minimum(graph, matrix_cosine,
+    tf.constant(graph, 1, name .. "/cosine_max", "float32"),
+    name .. "/cosine_min", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/cosine_clamped", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    matrix_cosine, name, "float32")
+end
+
+Losses.MatrixCosineLoss = Losses.matrix_cosine_loss
+
 return Losses
