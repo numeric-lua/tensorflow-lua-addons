@@ -8201,4 +8201,94 @@ end
 
 Metrics.MatrixTrace = Metrics.matrix_trace
 
+local function matrix_pair_values(graph, target, prediction, name)
+  local targets = tf.cast(graph, target, target.dtype or "float32", "float32",
+    name .. "/target")
+  local predictions = tf.cast(graph, prediction, prediction.dtype or "float32",
+    "float32", name .. "/prediction")
+  return targets, predictions, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+end
+
+function Metrics.matrix_l1_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_l1_distance"
+  local _, _, difference = matrix_pair_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_sum(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixL1Distance = Metrics.matrix_l1_distance
+
+function Metrics.matrix_l2_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_l2_distance"
+  local _, _, difference = matrix_pair_values(graph, target, prediction, name)
+  return tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/l2_squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixL2Distance = Metrics.matrix_l2_distance
+
+function Metrics.matrix_frobenius_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_frobenius_distance"
+  local _, _, difference = matrix_pair_values(graph, target, prediction, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/difference_squared", "float32"), { 0, 1 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Metrics.MatrixFrobeniusDistance = Metrics.matrix_frobenius_distance
+
+function Metrics.matrix_relative_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_relative_error"
+  local targets, _, difference = matrix_pair_values(graph, target, prediction,
+    name)
+  local difference_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/difference_squared", "float32"), { 0, 1 },
+    name .. "/difference_sum", "float32", false), name .. "/difference_norm",
+    "float32")
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0, 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  target_norm = tf.maximum(graph, target_norm, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_target_norm", "float32")
+  return tf.div(graph, difference_norm, target_norm, name, "float32")
+end
+
+Metrics.MatrixRelativeError = Metrics.matrix_relative_error
+
+function Metrics.matrix_cosine_similarity(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_cosine_similarity"
+  local targets, predictions = matrix_pair_values(graph, target, prediction,
+    name)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0, 1 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0, 1 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    predictions, name .. "/prediction_squared", "float32"), { 0, 1 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/cosine_epsilon", "float32"), name .. "/denominator",
+    "float32")
+  local matrix_cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  return tf.maximum(graph, tf.minimum(graph, matrix_cosine, tf.constant(graph,
+    1, name .. "/cosine_max", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+end
+
+Metrics.MatrixCosineSimilarity = Metrics.matrix_cosine_similarity
+
 return Metrics

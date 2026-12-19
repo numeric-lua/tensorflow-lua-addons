@@ -14286,6 +14286,64 @@ test("matrix_cosine_loss is zero for equal matrices", function()
   assert_true(tfa.losses.MatrixCosineLoss == tfa.losses.matrix_cosine_loss)
 end)
 
+test("matrix_l1_distance is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "ml1d_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_l1_distance(graph, matrix, matrix,
+    { name = "matrix_l1_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix L1 distance")
+  assert_true(tfa.metrics.MatrixL1Distance == tfa.metrics.matrix_l1_distance)
+end)
+
+test("matrix_l2_distance is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "ml2d_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_l2_distance(graph, matrix, matrix,
+    { name = "matrix_l2_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix L2 distance")
+  assert_true(tfa.metrics.MatrixL2Distance == tfa.metrics.matrix_l2_distance)
+end)
+
+test("matrix_frobenius_distance is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mfd_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_frobenius_distance(graph, matrix, matrix,
+    { name = "matrix_frobenius_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix Frobenius distance")
+  assert_true(tfa.metrics.MatrixFrobeniusDistance ==
+    tfa.metrics.matrix_frobenius_distance)
+end)
+
+test("matrix_relative_error is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mre_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_relative_error(graph, matrix, matrix,
+    { name = "matrix_relative_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix relative error")
+  assert_true(tfa.metrics.MatrixRelativeError ==
+    tfa.metrics.matrix_relative_error)
+end)
+
+test("matrix_cosine_similarity is one for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mcossim_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_cosine_similarity(graph, matrix, matrix,
+    { name = "matrix_cosine_similarity" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix cosine similarity")
+  assert_true(tfa.metrics.MatrixCosineSimilarity ==
+    tfa.metrics.matrix_cosine_similarity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
