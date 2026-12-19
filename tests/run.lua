@@ -14172,6 +14172,64 @@ test("vector_relative_error is zero for equal vectors", function()
     tfa.metrics.vector_relative_error)
 end)
 
+test("matrix_frobenius_norm computes Euclidean matrix norm", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mfrob_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_frobenius_norm(graph, matrix,
+    { name = "matrix_frobenius" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(30), 1e-6, "matrix Frobenius norm")
+  assert_true(tfa.metrics.MatrixFrobeniusNorm ==
+    tfa.metrics.matrix_frobenius_norm)
+end)
+
+test("matrix_entrywise_mean averages entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmean_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_entrywise_mean(graph, matrix,
+    { name = "matrix_entrywise_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "matrix entrywise mean")
+  assert_true(tfa.metrics.MatrixEntrywiseMean ==
+    tfa.metrics.matrix_entrywise_mean)
+end)
+
+test("matrix_entrywise_std computes entry standard deviation", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mstd_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_entrywise_std(graph, matrix,
+    { name = "matrix_entrywise_std" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "matrix entrywise std")
+  assert_true(tfa.metrics.MatrixEntrywiseStd ==
+    tfa.metrics.matrix_entrywise_std)
+end)
+
+test("matrix_max_abs returns maximum absolute entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmax_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_max_abs(graph, matrix,
+    { name = "matrix_max_abs" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "matrix max abs")
+  assert_true(tfa.metrics.MatrixMaxAbs == tfa.metrics.matrix_max_abs)
+end)
+
+test("matrix_trace sums diagonal entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mtrace_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_trace(graph, matrix,
+    { size = 2, name = "matrix_trace" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "matrix trace")
+  assert_true(tfa.metrics.MatrixTrace == tfa.metrics.matrix_trace)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

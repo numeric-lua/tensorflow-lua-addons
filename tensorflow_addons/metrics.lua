@@ -8135,4 +8135,70 @@ end
 
 Metrics.VectorRelativeError = Metrics.vector_relative_error
 
+local function matrix_values(graph, matrix, name)
+  return tf.cast(graph, matrix, matrix.dtype or "float32", "float32",
+    name .. "/matrix")
+end
+
+function Metrics.matrix_frobenius_norm(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_frobenius_norm"
+  local values = matrix_values(graph, matrix, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/squared_sum",
+    "float32", false), name, "float32")
+end
+
+Metrics.MatrixFrobeniusNorm = Metrics.matrix_frobenius_norm
+
+function Metrics.matrix_entrywise_mean(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_entrywise_mean"
+  local values = matrix_values(graph, matrix, name)
+  return tf.reduce_mean(graph, values, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixEntrywiseMean = Metrics.matrix_entrywise_mean
+
+function Metrics.matrix_entrywise_std(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_entrywise_std"
+  local values = matrix_values(graph, matrix, name)
+  local mean = tf.reduce_mean(graph, values, { 0, 1 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/variance", "float32",
+    false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.MatrixEntrywiseStd = Metrics.matrix_entrywise_std
+
+function Metrics.matrix_max_abs(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_max_abs"
+  local values = matrix_values(graph, matrix, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixMaxAbs = Metrics.matrix_max_abs
+
+function Metrics.matrix_trace(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_trace"
+  local size = options.size
+  if type(size) ~= "number" or size < 1 then
+    error(name .. " requires a positive options.size", 3)
+  end
+  local values = matrix_values(graph, matrix, name)
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  return tf.reduce_sum(graph, tf.mul(graph, values, identity,
+    name .. "/diagonal_product", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixTrace = Metrics.matrix_trace
+
 return Metrics
