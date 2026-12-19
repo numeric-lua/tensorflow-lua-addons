@@ -8367,4 +8367,96 @@ end
 
 Metrics.MatrixNegativeRatio = Metrics.matrix_negative_ratio
 
+local function matrix_diagonal_values(graph, matrix, options, name)
+  local size = options.size
+  if type(size) ~= "number" or size < 1 then
+    error(name .. " requires a positive options.size", 3)
+  end
+  local values = matrix_values(graph, matrix, name)
+  local flat = Ops.flatten(graph, values, name .. "/flat", "float32")
+  local indices = {}
+  for index = 0, size - 1 do
+    indices[#indices + 1] = index * (size + 1)
+  end
+  return tf.gather(graph, flat, tf.constant(graph, indices,
+    name .. "/diagonal_indices", "int32"), 0, name .. "/diagonal", "float32",
+    "int32")
+end
+
+function Metrics.matrix_diagonal_std(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_std"
+  local diagonal = matrix_diagonal_values(graph, matrix, options, name)
+  local mean = tf.reduce_mean(graph, diagonal, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, diagonal, mean, name .. "/difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/variance", "float32",
+    false)
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.MatrixDiagonalStd = Metrics.matrix_diagonal_std
+
+function Metrics.matrix_diagonal_max(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_max"
+  local diagonal = matrix_diagonal_values(graph, matrix, options, name)
+  return tf.reduce_max(graph, diagonal, { 0 }, name, "float32", false)
+end
+
+Metrics.MatrixDiagonalMax = Metrics.matrix_diagonal_max
+
+function Metrics.matrix_diagonal_min(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_min"
+  local diagonal = matrix_diagonal_values(graph, matrix, options, name)
+  return tf.reduce_min(graph, diagonal, { 0 }, name, "float32", false)
+end
+
+Metrics.MatrixDiagonalMin = Metrics.matrix_diagonal_min
+
+function Metrics.matrix_off_diagonal_std(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_off_diagonal_std"
+  local size = options.size
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.size >= 2", 3)
+  end
+  local values = matrix_values(graph, matrix, name)
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  local count = tf.constant(graph, size * size - size, name .. "/count",
+    "float32")
+  local total = tf.reduce_sum(graph, tf.mul(graph, values, mask,
+    name .. "/mean_product", "float32"), { 0, 1 }, name .. "/total",
+    "float32", false)
+  local mean = tf.div(graph, total, count, name .. "/mean", "float32")
+  local squared_total = tf.reduce_sum(graph, tf.mul(graph, tf.square(graph,
+    values, name .. "/squared", "float32"), mask, name .. "/squared_product",
+    "float32"), { 0, 1 }, name .. "/squared_total", "float32", false)
+  local squared_mean = tf.div(graph, squared_total, count,
+    name .. "/squared_mean", "float32")
+  local variance = tf.sub(graph, squared_mean, tf.square(graph, mean,
+    name .. "/mean_squared", "float32"), name .. "/variance", "float32")
+  variance = tf.maximum(graph, variance, tf.constant(graph, 1e-12,
+    name .. "/variance_epsilon", "float32"), name .. "/safe_variance",
+    "float32")
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.MatrixOffDiagonalStd = Metrics.matrix_off_diagonal_std
+
+function Metrics.matrix_absolute_mean(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_absolute_mean"
+  local values = matrix_values(graph, matrix, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixAbsoluteMean = Metrics.matrix_absolute_mean
+
 return Metrics

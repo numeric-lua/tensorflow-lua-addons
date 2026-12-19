@@ -14404,6 +14404,66 @@ test("matrix_negative_ratio counts negative entries", function()
     tfa.metrics.matrix_negative_ratio)
 end)
 
+test("matrix_diagonal_std measures diagonal spread", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mds_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_diagonal_std(graph, matrix,
+    { size = 2, name = "matrix_diagonal_std" })
+  local value = run(graph, {}, output)
+  near(value, 1.5, 1e-6, "matrix diagonal std")
+  assert_true(tfa.metrics.MatrixDiagonalStd ==
+    tfa.metrics.matrix_diagonal_std)
+end)
+
+test("matrix_diagonal_max returns largest diagonal entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mdmax_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_diagonal_max(graph, matrix,
+    { size = 2, name = "matrix_diagonal_max" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "matrix diagonal max")
+  assert_true(tfa.metrics.MatrixDiagonalMax ==
+    tfa.metrics.matrix_diagonal_max)
+end)
+
+test("matrix_diagonal_min returns smallest diagonal entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mdmin_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_diagonal_min(graph, matrix,
+    { size = 2, name = "matrix_diagonal_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix diagonal min")
+  assert_true(tfa.metrics.MatrixDiagonalMin ==
+    tfa.metrics.matrix_diagonal_min)
+end)
+
+test("matrix_off_diagonal_std measures off-diagonal spread", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mods_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_off_diagonal_std(graph, matrix,
+    { size = 2, name = "matrix_off_diagonal_std" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "matrix off-diagonal std")
+  assert_true(tfa.metrics.MatrixOffDiagonalStd ==
+    tfa.metrics.matrix_off_diagonal_std)
+end)
+
+test("matrix_absolute_mean averages absolute entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mabs_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_absolute_mean(graph, matrix,
+    { name = "matrix_absolute_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "matrix absolute mean")
+  assert_true(tfa.metrics.MatrixAbsoluteMean ==
+    tfa.metrics.matrix_absolute_mean)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
