@@ -14344,6 +14344,66 @@ test("matrix_cosine_similarity is one for equal matrices", function()
     tfa.metrics.matrix_cosine_similarity)
 end)
 
+test("matrix_diagonal_mean averages diagonal", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mdm_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_diagonal_mean(graph, matrix,
+    { size = 2, name = "matrix_diagonal_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "matrix diagonal mean")
+  assert_true(tfa.metrics.MatrixDiagonalMean ==
+    tfa.metrics.matrix_diagonal_mean)
+end)
+
+test("matrix_off_diagonal_mean averages off-diagonal", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mom_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_off_diagonal_mean(graph, matrix,
+    { size = 2, name = "matrix_off_diagonal_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "matrix off-diagonal mean")
+  assert_true(tfa.metrics.MatrixOffDiagonalMean ==
+    tfa.metrics.matrix_off_diagonal_mean)
+end)
+
+test("matrix_symmetry_error measures asymmetry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "msym_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_symmetry_error(graph, matrix,
+    { name = "matrix_symmetry_error" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "matrix symmetry error")
+  assert_true(tfa.metrics.MatrixSymmetryError ==
+    tfa.metrics.matrix_symmetry_error)
+end)
+
+test("matrix_positive_ratio counts positive entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mpos_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_positive_ratio(graph, matrix,
+    { name = "matrix_positive_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix positive ratio")
+  assert_true(tfa.metrics.MatrixPositiveRatio ==
+    tfa.metrics.matrix_positive_ratio)
+end)
+
+test("matrix_negative_ratio counts negative entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mneg_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_negative_ratio(graph, matrix,
+    { name = "matrix_negative_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix negative ratio")
+  assert_true(tfa.metrics.MatrixNegativeRatio ==
+    tfa.metrics.matrix_negative_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

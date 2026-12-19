@@ -767,6 +767,8 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
 `matrix_relative_error`, and `matrix_cosine_similarity` compare matrices;
+`matrix_diagonal_mean`, `matrix_off_diagonal_mean`, `matrix_symmetry_error`,
+`matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -925,6 +927,8 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
 `matrix_relative_error`, and `matrix_cosine_similarity` compare matrices;
+`matrix_diagonal_mean`, `matrix_off_diagonal_mean`, `matrix_symmetry_error`,
+`matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -1087,6 +1091,8 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
 `matrix_relative_error`, and `matrix_cosine_similarity` compare matrices;
+`matrix_diagonal_mean`, `matrix_off_diagonal_mean`, `matrix_symmetry_error`,
+`matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

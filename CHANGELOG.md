@@ -71,6 +71,7 @@
 - matrix Frobenius-norm/mean/std/max-abs/trace metrics;
 - matrix L1/L2/Frobenius/max-error/cosine losses;
 - matrix L1/L2/Frobenius/relative-error/cosine-similarity metrics;
+- matrix diagonal/off-diagonal/symmetry/positive-ratio/negative-ratio metrics;
 
 ### Fixed
 
@@ -79,7 +80,7 @@
 
 ### Tests
 
-- 1025 graph-mode tests.
+- 1030 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

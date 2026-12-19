@@ -8291,4 +8291,80 @@ end
 
 Metrics.MatrixCosineSimilarity = Metrics.matrix_cosine_similarity
 
+function Metrics.matrix_diagonal_mean(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_mean"
+  local size = options.size
+  if type(size) ~= "number" or size < 1 then
+    error(name .. " requires a positive options.size", 3)
+  end
+  local values = matrix_values(graph, matrix, name)
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local diagonal_sum = tf.reduce_sum(graph, tf.mul(graph, values, identity,
+    name .. "/diagonal_product", "float32"), { 0, 1 }, name .. "/diagonal_sum",
+    "float32", false)
+  return tf.div(graph, diagonal_sum, tf.constant(graph, size, name .. "/size",
+    "float32"), name, "float32")
+end
+
+Metrics.MatrixDiagonalMean = Metrics.matrix_diagonal_mean
+
+function Metrics.matrix_off_diagonal_mean(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_off_diagonal_mean"
+  local size = options.size
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.size >= 2", 3)
+  end
+  local values = matrix_values(graph, matrix, name)
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  local total = tf.reduce_sum(graph, tf.mul(graph, values, mask,
+    name .. "/masked_product", "float32"), { 0, 1 }, name .. "/total",
+    "float32", false)
+  return tf.div(graph, total, tf.constant(graph, size * size - size,
+    name .. "/count", "float32"), name, "float32")
+end
+
+Metrics.MatrixOffDiagonalMean = Metrics.matrix_off_diagonal_mean
+
+function Metrics.matrix_symmetry_error(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_symmetry_error"
+  local values = matrix_values(graph, matrix, name)
+  local transposed = tf.transpose(graph, values, { 1, 0 },
+    name .. "/transposed", "float32")
+  local difference = tf.sub(graph, values, transposed, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixSymmetryError = Metrics.matrix_symmetry_error
+
+function Metrics.matrix_positive_ratio(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_positive_ratio"
+  local values = matrix_values(graph, matrix, name)
+  local positive = tf.cast(graph, tf.greater(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/positive", "float32"), "bool",
+    "float32", name .. "/positive_float")
+  return tf.reduce_mean(graph, positive, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixPositiveRatio = Metrics.matrix_positive_ratio
+
+function Metrics.matrix_negative_ratio(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_negative_ratio"
+  local values = matrix_values(graph, matrix, name)
+  local negative = tf.cast(graph, tf.less(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/negative", "float32"), "bool",
+    "float32", name .. "/negative_float")
+  return tf.reduce_mean(graph, negative, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixNegativeRatio = Metrics.matrix_negative_ratio
+
 return Metrics
