@@ -14584,6 +14584,61 @@ test("matrix_off_diagonal_range measures off-diagonal span", function()
     tfa.metrics.matrix_off_diagonal_range)
 end)
 
+test("tensor_mean averages all entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmean_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_mean(graph, tensor,
+    { name = "tensor_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "tensor mean")
+  assert_true(tfa.metrics.TensorMean == tfa.metrics.tensor_mean)
+end)
+
+test("tensor_variance computes population variance", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tvar_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_variance(graph, tensor,
+    { name = "tensor_variance" })
+  local value = run(graph, {}, output)
+  near(value, 1.25, 1e-6, "tensor variance")
+  assert_true(tfa.metrics.TensorVariance == tfa.metrics.tensor_variance)
+end)
+
+test("tensor_std computes population standard deviation", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tstd_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_std(graph, tensor,
+    { name = "tensor_std" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "tensor std")
+  assert_true(tfa.metrics.TensorStd == tfa.metrics.tensor_std)
+end)
+
+test("tensor_l1_norm sums absolute entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tl1_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_l1_norm(graph, tensor,
+    { name = "tensor_l1" })
+  local value = run(graph, {}, output)
+  near(value, 10, 1e-6, "tensor L1 norm")
+  assert_true(tfa.metrics.TensorL1Norm == tfa.metrics.tensor_l1_norm)
+end)
+
+test("tensor_l2_norm computes Euclidean norm", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tl2_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_l2_norm(graph, tensor,
+    { name = "tensor_l2" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(30), 1e-6, "tensor L2 norm")
+  assert_true(tfa.metrics.TensorL2Norm == tfa.metrics.tensor_l2_norm)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -8535,4 +8535,65 @@ end
 
 Metrics.MatrixOffDiagonalRange = Metrics.matrix_off_diagonal_range
 
+local function tensor_metric_values(graph, tensor, name)
+  return tf.cast(graph, Ops.flatten(graph, tf.cast(graph, tensor,
+    tensor.dtype or "float32", "float32", name .. "/tensor_int"),
+    name .. "/tensor", "float32"), "float32", "float32",
+    name .. "/tensor_flat")
+end
+
+function Metrics.tensor_mean(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_mean"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorMean = Metrics.tensor_mean
+
+function Metrics.tensor_variance(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_variance"
+  local values = tensor_metric_values(graph, tensor, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorVariance = Metrics.tensor_variance
+
+function Metrics.tensor_std(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_std"
+  local variance = Metrics.tensor_variance(graph, tensor,
+    { name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.TensorStd = Metrics.tensor_std
+
+function Metrics.tensor_l1_norm(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_l1_norm"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_sum(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorL1Norm = Metrics.tensor_l1_norm
+
+function Metrics.tensor_l2_norm(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_l2_norm"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), { 0 }, name .. "/squared_sum", "float32",
+    false), name, "float32")
+end
+
+Metrics.TensorL2Norm = Metrics.tensor_l2_norm
+
 return Metrics

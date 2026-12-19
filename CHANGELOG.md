@@ -75,6 +75,7 @@
 - matrix diagonal-std/max/min, off-diagonal-std, absolute-mean metrics;
 - matrix symmetry/diagonal/off-diagonal/L1-regularization/Frobenius-regularization losses;
 - matrix diagonal-variance/range and off-diagonal max/min/range metrics;
+- tensor mean/variance/std/L1-norm/L2-norm metrics;
 
 ### Fixed
 
@@ -83,7 +84,7 @@
 
 ### Tests
 
-- 1045 graph-mode tests.
+- 1050 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
