@@ -8459,4 +8459,80 @@ end
 
 Metrics.MatrixAbsoluteMean = Metrics.matrix_absolute_mean
 
+function Metrics.matrix_diagonal_variance(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_variance"
+  local diagonal = matrix_diagonal_values(graph, matrix, options, name)
+  local mean = tf.reduce_mean(graph, diagonal, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, diagonal, mean, name .. "/difference",
+    "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.MatrixDiagonalVariance = Metrics.matrix_diagonal_variance
+
+function Metrics.matrix_diagonal_range(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_range"
+  local diagonal = matrix_diagonal_values(graph, matrix, options, name)
+  local maximum = tf.reduce_max(graph, diagonal, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, diagonal, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.MatrixDiagonalRange = Metrics.matrix_diagonal_range
+
+local function matrix_off_diagonal_extreme(graph, matrix, options, name, maximum)
+  local size = options.size
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.size >= 2", 3)
+  end
+  local values = matrix_values(graph, matrix, name)
+  local identity = embedding_metric_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  local condition = tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32")
+  if maximum then
+    local masked = tf.where(graph, condition, values, tf.constant(graph, -1e9,
+      name .. "/large_negative", "float32"), name .. "/masked", "float32")
+    return tf.reduce_max(graph, masked, { 0, 1 }, name, "float32", false)
+  end
+  local masked = tf.where(graph, condition, values, tf.constant(graph, 1e9,
+    name .. "/large_positive", "float32"), name .. "/masked", "float32")
+  return tf.reduce_min(graph, masked, { 0, 1 }, name, "float32", false)
+end
+
+function Metrics.matrix_off_diagonal_max(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_off_diagonal_max"
+  return matrix_off_diagonal_extreme(graph, matrix, options, name, true)
+end
+
+Metrics.MatrixOffDiagonalMax = Metrics.matrix_off_diagonal_max
+
+function Metrics.matrix_off_diagonal_min(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_off_diagonal_min"
+  return matrix_off_diagonal_extreme(graph, matrix, options, name, false)
+end
+
+Metrics.MatrixOffDiagonalMin = Metrics.matrix_off_diagonal_min
+
+function Metrics.matrix_off_diagonal_range(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_off_diagonal_range"
+  local maximum = Metrics.matrix_off_diagonal_max(graph, matrix,
+    { size = options.size, name = name .. "/maximum" })
+  local minimum = Metrics.matrix_off_diagonal_min(graph, matrix,
+    { size = options.size, name = name .. "/minimum" })
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.MatrixOffDiagonalRange = Metrics.matrix_off_diagonal_range
+
 return Metrics

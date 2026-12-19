@@ -14524,6 +14524,66 @@ test("matrix_frobenius_regularization_loss computes norm", function()
     tfa.losses.matrix_frobenius_regularization_loss)
 end)
 
+test("matrix_diagonal_variance measures diagonal spread", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mdv_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_diagonal_variance(graph, matrix,
+    { size = 2, name = "matrix_diagonal_variance" })
+  local value = run(graph, {}, output)
+  near(value, 2.25, 1e-6, "matrix diagonal variance")
+  assert_true(tfa.metrics.MatrixDiagonalVariance ==
+    tfa.metrics.matrix_diagonal_variance)
+end)
+
+test("matrix_diagonal_range measures diagonal span", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mdr_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_diagonal_range(graph, matrix,
+    { size = 2, name = "matrix_diagonal_range" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "matrix diagonal range")
+  assert_true(tfa.metrics.MatrixDiagonalRange ==
+    tfa.metrics.matrix_diagonal_range)
+end)
+
+test("matrix_off_diagonal_max returns largest off-diagonal entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "modmax_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_off_diagonal_max(graph, matrix,
+    { size = 2, name = "matrix_off_diagonal_max" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "matrix off-diagonal max")
+  assert_true(tfa.metrics.MatrixOffDiagonalMax ==
+    tfa.metrics.matrix_off_diagonal_max)
+end)
+
+test("matrix_off_diagonal_min returns smallest off-diagonal entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "modmin_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_off_diagonal_min(graph, matrix,
+    { size = 2, name = "matrix_off_diagonal_min" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "matrix off-diagonal min")
+  assert_true(tfa.metrics.MatrixOffDiagonalMin ==
+    tfa.metrics.matrix_off_diagonal_min)
+end)
+
+test("matrix_off_diagonal_range measures off-diagonal span", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "modr_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_off_diagonal_range(graph, matrix,
+    { size = 2, name = "matrix_off_diagonal_range" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix off-diagonal range")
+  assert_true(tfa.metrics.MatrixOffDiagonalRange ==
+    tfa.metrics.matrix_off_diagonal_range)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
