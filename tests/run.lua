@@ -15099,6 +15099,64 @@ test("matrix_entrywise_sum sums entries", function()
     tfa.metrics.matrix_entrywise_sum)
 end)
 
+test("vector_sum sums entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vsum_vector",
+    "float32")
+  local output = tfa.metrics.vector_sum(graph, vector,
+    { name = "vector_sum" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "vector sum")
+  assert_true(tfa.metrics.VectorSum == tfa.metrics.vector_sum)
+end)
+
+test("vector_range measures max minus min", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vrange_vector",
+    "float32")
+  local output = tfa.metrics.vector_range(graph, vector,
+    { name = "vector_range" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "vector range")
+  assert_true(tfa.metrics.VectorRange == tfa.metrics.vector_range)
+end)
+
+test("vector_absolute_mean averages absolute entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vabsmean_vector",
+    "float32")
+  local output = tfa.metrics.vector_absolute_mean(graph, vector,
+    { name = "vector_absolute_mean" })
+  local value = run(graph, {}, output)
+  near(value, 1.5, 1e-6, "vector absolute mean")
+  assert_true(tfa.metrics.VectorAbsoluteMean ==
+    tfa.metrics.vector_absolute_mean)
+end)
+
+test("vector_positive_ratio counts positive entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vposr_vector",
+    "float32")
+  local output = tfa.metrics.vector_positive_ratio(graph, vector,
+    { name = "vector_positive_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "vector positive ratio")
+  assert_true(tfa.metrics.VectorPositiveRatio ==
+    tfa.metrics.vector_positive_ratio)
+end)
+
+test("vector_negative_ratio counts negative entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vnegr_vector",
+    "float32")
+  local output = tfa.metrics.vector_negative_ratio(graph, vector,
+    { name = "vector_negative_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "vector negative ratio")
+  assert_true(tfa.metrics.VectorNegativeRatio ==
+    tfa.metrics.vector_negative_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

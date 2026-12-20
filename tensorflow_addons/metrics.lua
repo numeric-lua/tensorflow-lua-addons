@@ -8885,4 +8885,60 @@ end
 
 Metrics.MatrixEntrywiseSum = Metrics.matrix_entrywise_sum
 
+function Metrics.vector_sum(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_sum"
+  local values = vector_values(graph, vector, name)
+  return tf.reduce_sum(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorSum = Metrics.vector_sum
+
+function Metrics.vector_range(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_range"
+  local values = vector_values(graph, vector, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.VectorRange = Metrics.vector_range
+
+function Metrics.vector_absolute_mean(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_absolute_mean"
+  local values = vector_values(graph, vector, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.VectorAbsoluteMean = Metrics.vector_absolute_mean
+
+function Metrics.vector_positive_ratio(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_positive_ratio"
+  local values = vector_values(graph, vector, name)
+  local positive = tf.cast(graph, tf.greater(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/positive", "float32"), "bool",
+    "float32", name .. "/positive_float")
+  return tf.reduce_mean(graph, positive, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorPositiveRatio = Metrics.vector_positive_ratio
+
+function Metrics.vector_negative_ratio(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_negative_ratio"
+  local values = vector_values(graph, vector, name)
+  local negative = tf.cast(graph, tf.less(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/negative", "float32"), "bool",
+    "float32", name .. "/negative_float")
+  return tf.reduce_mean(graph, negative, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorNegativeRatio = Metrics.vector_negative_ratio
+
 return Metrics
