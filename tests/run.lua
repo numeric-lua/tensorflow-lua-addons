@@ -14639,6 +14639,61 @@ test("tensor_l2_norm computes Euclidean norm", function()
   assert_true(tfa.metrics.TensorL2Norm == tfa.metrics.tensor_l2_norm)
 end)
 
+test("tensor_l1_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tl1l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_l1_loss(graph, tensor, tensor,
+    { name = "tensor_l1_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor L1 loss")
+  assert_true(tfa.losses.TensorL1Loss == tfa.losses.tensor_l1_loss)
+end)
+
+test("tensor_l2_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tl2l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_l2_loss(graph, tensor, tensor,
+    { name = "tensor_l2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor L2 loss")
+  assert_true(tfa.losses.TensorL2Loss == tfa.losses.tensor_l2_loss)
+end)
+
+test("tensor_rmse_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "trmse_tensor",
+    "float32")
+  local output = tfa.losses.tensor_rmse_loss(graph, tensor, tensor,
+    { name = "tensor_rmse_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor RMSE loss")
+  assert_true(tfa.losses.TensorRMSELoss == tfa.losses.tensor_rmse_loss)
+end)
+
+test("tensor_max_error is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmax_tensor",
+    "float32")
+  local output = tfa.losses.tensor_max_error(graph, tensor, tensor,
+    { name = "tensor_max_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor max error")
+  assert_true(tfa.losses.TensorMaxError == tfa.losses.tensor_max_error)
+end)
+
+test("tensor_cosine_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tcos_tensor",
+    "float32")
+  local output = tfa.losses.tensor_cosine_loss(graph, tensor, tensor,
+    { name = "tensor_cosine_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor cosine loss")
+  assert_true(tfa.losses.TensorCosineLoss == tfa.losses.tensor_cosine_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

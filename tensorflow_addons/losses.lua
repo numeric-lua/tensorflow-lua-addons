@@ -7174,4 +7174,90 @@ end
 Losses.MatrixFrobeniusRegularizationLoss =
   Losses.matrix_frobenius_regularization_loss
 
+local function tensor_loss_values(graph, target, prediction, name)
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, target,
+    target.dtype or "float32", "float32", name .. "/target_int"),
+    name .. "/target", "float32"), "float32", "float32",
+    name .. "/target_flat")
+  local predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    prediction, prediction.dtype or "float32", "float32",
+    name .. "/prediction_int"), name .. "/prediction", "float32"), "float32",
+    "float32", name .. "/prediction_flat")
+  local difference = tf.sub(graph, predictions, targets, name .. "/difference",
+    "float32")
+  return targets, predictions, difference
+end
+
+function Losses.tensor_l1_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_l1_loss"
+  local _, _, difference = tensor_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Losses.TensorL1Loss = Losses.tensor_l1_loss
+
+function Losses.tensor_l2_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_l2_loss"
+  local _, _, difference = tensor_loss_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0 }, name, "float32", false)
+end
+
+Losses.TensorL2Loss = Losses.tensor_l2_loss
+
+function Losses.tensor_rmse_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_rmse_loss"
+  local _, _, difference = tensor_loss_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Losses.TensorRMSELoss = Losses.tensor_rmse_loss
+
+function Losses.tensor_max_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_max_error"
+  local _, _, difference = tensor_loss_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_max(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Losses.TensorMaxError = Losses.tensor_max_error
+
+function Losses.tensor_cosine_loss(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_cosine_loss"
+  local targets, predictions = tensor_loss_values(graph, target, prediction,
+    name)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    predictions, name .. "/prediction_squared", "float32"), { 0 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local tensor_cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  tensor_cosine = tf.maximum(graph, tf.minimum(graph, tensor_cosine,
+    tf.constant(graph, 1, name .. "/cosine_max", "float32"),
+    name .. "/cosine_min", "float32"), tf.constant(graph, -1,
+    name .. "/minus_one", "float32"), name .. "/cosine_clamped", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    tensor_cosine, name, "float32")
+end
+
+Losses.TensorCosineLoss = Losses.tensor_cosine_loss
+
 return Losses
