@@ -8737,4 +8737,57 @@ end
 
 Metrics.TensorPositiveRatio = Metrics.tensor_positive_ratio
 
+local function tensor_count(graph, values, comparison, name)
+  local zero = tf.constant(graph, 0, name .. "/zero", "float32")
+  local mask = comparison(graph, values, zero, name .. "/mask", "float32")
+  local floats = tf.cast(graph, mask, "bool", "float32", name .. "/floats")
+  return tf.reduce_sum(graph, floats, { 0 }, name, "float32", false)
+end
+
+function Metrics.tensor_positive_count(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_positive_count"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tensor_count(graph, values, tf.greater, name)
+end
+
+Metrics.TensorPositiveCount = Metrics.tensor_positive_count
+
+function Metrics.tensor_negative_count(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_negative_count"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tensor_count(graph, values, tf.less, name)
+end
+
+Metrics.TensorNegativeCount = Metrics.tensor_negative_count
+
+function Metrics.tensor_zero_count(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_zero_count"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tensor_count(graph, values, tf.equal, name)
+end
+
+Metrics.TensorZeroCount = Metrics.tensor_zero_count
+
+function Metrics.tensor_nonzero_count(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_nonzero_count"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tensor_count(graph, values, tf.not_equal, name)
+end
+
+Metrics.TensorNonzeroCount = Metrics.tensor_nonzero_count
+
+function Metrics.tensor_absolute_max(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_absolute_max"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorAbsoluteMax = Metrics.tensor_absolute_max
+
 return Metrics

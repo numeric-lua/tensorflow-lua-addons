@@ -14807,6 +14807,65 @@ test("tensor_positive_ratio counts positive entries", function()
     tfa.metrics.tensor_positive_ratio)
 end)
 
+test("tensor_positive_count counts positive entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tposc_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_positive_count(graph, tensor,
+    { name = "tensor_positive_count" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "tensor positive count")
+  assert_true(tfa.metrics.TensorPositiveCount ==
+    tfa.metrics.tensor_positive_count)
+end)
+
+test("tensor_negative_count counts negative entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tnegc_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_negative_count(graph, tensor,
+    { name = "tensor_negative_count" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "tensor negative count")
+  assert_true(tfa.metrics.TensorNegativeCount ==
+    tfa.metrics.tensor_negative_count)
+end)
+
+test("tensor_zero_count counts zero entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tzeroc_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_zero_count(graph, tensor,
+    { name = "tensor_zero_count" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "tensor zero count")
+  assert_true(tfa.metrics.TensorZeroCount == tfa.metrics.tensor_zero_count)
+end)
+
+test("tensor_nonzero_count counts nonzero entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tnzc_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_nonzero_count(graph, tensor,
+    { name = "tensor_nonzero_count" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "tensor nonzero count")
+  assert_true(tfa.metrics.TensorNonzeroCount ==
+    tfa.metrics.tensor_nonzero_count)
+end)
+
+test("tensor_absolute_max returns maximum absolute entry", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tabsmax_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_absolute_max(graph, tensor,
+    { name = "tensor_absolute_max" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "tensor absolute max")
+  assert_true(tfa.metrics.TensorAbsoluteMax ==
+    tfa.metrics.tensor_absolute_max)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
