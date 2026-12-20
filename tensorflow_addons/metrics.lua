@@ -8790,4 +8790,50 @@ end
 
 Metrics.TensorAbsoluteMax = Metrics.tensor_absolute_max
 
+function Metrics.vector_positive_count(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_positive_count"
+  local values = vector_values(graph, vector, name)
+  return tensor_count(graph, values, tf.greater, name)
+end
+
+Metrics.VectorPositiveCount = Metrics.vector_positive_count
+
+function Metrics.vector_negative_count(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_negative_count"
+  local values = vector_values(graph, vector, name)
+  return tensor_count(graph, values, tf.less, name)
+end
+
+Metrics.VectorNegativeCount = Metrics.vector_negative_count
+
+function Metrics.vector_zero_count(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_zero_count"
+  local values = vector_values(graph, vector, name)
+  return tensor_count(graph, values, tf.equal, name)
+end
+
+Metrics.VectorZeroCount = Metrics.vector_zero_count
+
+function Metrics.vector_nonzero_count(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_nonzero_count"
+  local values = vector_values(graph, vector, name)
+  return tensor_count(graph, values, tf.not_equal, name)
+end
+
+Metrics.VectorNonzeroCount = Metrics.vector_nonzero_count
+
+function Metrics.vector_absolute_max(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_absolute_max"
+  local values = vector_values(graph, vector, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.VectorAbsoluteMax = Metrics.vector_absolute_max
+
 return Metrics

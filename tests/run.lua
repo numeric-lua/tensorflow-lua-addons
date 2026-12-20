@@ -14981,6 +14981,65 @@ test("vector_range_regularization_loss measures entry range", function()
     tfa.losses.vector_range_regularization_loss)
 end)
 
+test("vector_positive_count counts positive entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vposc_vector",
+    "float32")
+  local output = tfa.metrics.vector_positive_count(graph, vector,
+    { name = "vector_positive_count" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "vector positive count")
+  assert_true(tfa.metrics.VectorPositiveCount ==
+    tfa.metrics.vector_positive_count)
+end)
+
+test("vector_negative_count counts negative entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vnegc_vector",
+    "float32")
+  local output = tfa.metrics.vector_negative_count(graph, vector,
+    { name = "vector_negative_count" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "vector negative count")
+  assert_true(tfa.metrics.VectorNegativeCount ==
+    tfa.metrics.vector_negative_count)
+end)
+
+test("vector_zero_count counts zero entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vzeroc_vector",
+    "float32")
+  local output = tfa.metrics.vector_zero_count(graph, vector,
+    { name = "vector_zero_count" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "vector zero count")
+  assert_true(tfa.metrics.VectorZeroCount == tfa.metrics.vector_zero_count)
+end)
+
+test("vector_nonzero_count counts nonzero entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vnzc_vector",
+    "float32")
+  local output = tfa.metrics.vector_nonzero_count(graph, vector,
+    { name = "vector_nonzero_count" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "vector nonzero count")
+  assert_true(tfa.metrics.VectorNonzeroCount ==
+    tfa.metrics.vector_nonzero_count)
+end)
+
+test("vector_absolute_max returns maximum absolute entry", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { -1, 0, 2, 3 }, "vabsmax_vector",
+    "float32")
+  local output = tfa.metrics.vector_absolute_max(graph, vector,
+    { name = "vector_absolute_max" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "vector absolute max")
+  assert_true(tfa.metrics.VectorAbsoluteMax ==
+    tfa.metrics.vector_absolute_max)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

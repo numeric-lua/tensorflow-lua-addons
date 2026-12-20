@@ -774,6 +774,9 @@ and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_range_regularization_loss` add tensor regularization;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
+`vector_positive_count`, `vector_negative_count`, `vector_zero_count`,
+`vector_nonzero_count`, and `vector_absolute_max` add vector count
+diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
@@ -958,6 +961,9 @@ and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_range_regularization_loss` add tensor regularization;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
+`vector_positive_count`, `vector_negative_count`, `vector_zero_count`,
+`vector_nonzero_count`, and `vector_absolute_max` add vector count
+diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
@@ -1146,6 +1152,9 @@ and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_range_regularization_loss` add tensor regularization;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
+`vector_positive_count`, `vector_negative_count`, `vector_zero_count`,
+`vector_nonzero_count`, and `vector_absolute_max` add vector count
+diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
