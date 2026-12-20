@@ -766,6 +766,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `matrix_frobenius_regularization_loss` add structural objectives;
 `tensor_l1_loss`, `tensor_l2_loss`, `tensor_rmse_loss`, `tensor_max_error`,
 and `tensor_cosine_loss` add tensor-wide objectives;
+`tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
+`tensor_frobenius_regularization_loss`, `tensor_max_regularization_loss`, and
+`tensor_range_regularization_loss` add tensor regularization;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
@@ -944,6 +947,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `matrix_frobenius_regularization_loss` add structural objectives;
 `tensor_l1_loss`, `tensor_l2_loss`, `tensor_rmse_loss`, `tensor_max_error`,
 and `tensor_cosine_loss` add tensor-wide objectives;
+`tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
+`tensor_frobenius_regularization_loss`, `tensor_max_regularization_loss`, and
+`tensor_range_regularization_loss` add tensor regularization;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
@@ -1126,6 +1132,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `matrix_frobenius_regularization_loss` add structural objectives;
 `tensor_l1_loss`, `tensor_l2_loss`, `tensor_rmse_loss`, `tensor_max_error`,
 and `tensor_cosine_loss` add tensor-wide objectives;
+`tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
+`tensor_frobenius_regularization_loss`, `tensor_max_regularization_loss`, and
+`tensor_range_regularization_loss` add tensor regularization;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,

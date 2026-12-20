@@ -7260,4 +7260,67 @@ end
 
 Losses.TensorCosineLoss = Losses.tensor_cosine_loss
 
+local function tensor_regularization_values(graph, tensor, name)
+  return tensor_loss_values(graph, tensor, tensor, name)
+end
+
+function Losses.tensor_l1_regularization_loss(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_l1_regularization_loss"
+  local values = tensor_regularization_values(graph, tensor, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.TensorL1RegularizationLoss =
+  Losses.tensor_l1_regularization_loss
+
+function Losses.tensor_l2_regularization_loss(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_l2_regularization_loss"
+  local values = tensor_regularization_values(graph, tensor, name)
+  return tf.reduce_mean(graph, tf.square(graph, values, name .. "/squared",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.TensorL2RegularizationLoss =
+  Losses.tensor_l2_regularization_loss
+
+function Losses.tensor_frobenius_regularization_loss(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_frobenius_regularization_loss"
+  local values = tensor_regularization_values(graph, tensor, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/frobenius_squared", "float32"), { 0 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Losses.TensorFrobeniusRegularizationLoss =
+  Losses.tensor_frobenius_regularization_loss
+
+function Losses.tensor_max_regularization_loss(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_max_regularization_loss"
+  local values = tensor_regularization_values(graph, tensor, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.TensorMaxRegularizationLoss =
+  Losses.tensor_max_regularization_loss
+
+function Losses.tensor_range_regularization_loss(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_range_regularization_loss"
+  local values = tensor_regularization_values(graph, tensor, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.TensorRangeRegularizationLoss =
+  Losses.tensor_range_regularization_loss
+
 return Losses
