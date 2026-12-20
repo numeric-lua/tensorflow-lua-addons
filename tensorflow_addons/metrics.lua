@@ -8836,4 +8836,53 @@ end
 
 Metrics.VectorAbsoluteMax = Metrics.vector_absolute_max
 
+function Metrics.matrix_positive_count(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_positive_count"
+  local values = Ops.flatten(graph, matrix_values(graph, matrix, name),
+    name .. "/flat", "float32")
+  return tensor_count(graph, values, tf.greater, name)
+end
+
+Metrics.MatrixPositiveCount = Metrics.matrix_positive_count
+
+function Metrics.matrix_negative_count(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_negative_count"
+  local values = Ops.flatten(graph, matrix_values(graph, matrix, name),
+    name .. "/flat", "float32")
+  return tensor_count(graph, values, tf.less, name)
+end
+
+Metrics.MatrixNegativeCount = Metrics.matrix_negative_count
+
+function Metrics.matrix_zero_count(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_zero_count"
+  local values = Ops.flatten(graph, matrix_values(graph, matrix, name),
+    name .. "/flat", "float32")
+  return tensor_count(graph, values, tf.equal, name)
+end
+
+Metrics.MatrixZeroCount = Metrics.matrix_zero_count
+
+function Metrics.matrix_nonzero_count(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_nonzero_count"
+  local values = Ops.flatten(graph, matrix_values(graph, matrix, name),
+    name .. "/flat", "float32")
+  return tensor_count(graph, values, tf.not_equal, name)
+end
+
+Metrics.MatrixNonzeroCount = Metrics.matrix_nonzero_count
+
+function Metrics.matrix_entrywise_sum(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_entrywise_sum"
+  local values = matrix_values(graph, matrix, name)
+  return tf.reduce_sum(graph, values, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixEntrywiseSum = Metrics.matrix_entrywise_sum
+
 return Metrics

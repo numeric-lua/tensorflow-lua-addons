@@ -15040,6 +15040,65 @@ test("vector_absolute_max returns maximum absolute entry", function()
     tfa.metrics.vector_absolute_max)
 end)
 
+test("matrix_positive_count counts positive entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mposc_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_positive_count(graph, matrix,
+    { name = "matrix_positive_count" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "matrix positive count")
+  assert_true(tfa.metrics.MatrixPositiveCount ==
+    tfa.metrics.matrix_positive_count)
+end)
+
+test("matrix_negative_count counts negative entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mnegc_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_negative_count(graph, matrix,
+    { name = "matrix_negative_count" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix negative count")
+  assert_true(tfa.metrics.MatrixNegativeCount ==
+    tfa.metrics.matrix_negative_count)
+end)
+
+test("matrix_zero_count counts zero entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mzeroc_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_zero_count(graph, matrix,
+    { name = "matrix_zero_count" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix zero count")
+  assert_true(tfa.metrics.MatrixZeroCount == tfa.metrics.matrix_zero_count)
+end)
+
+test("matrix_nonzero_count counts nonzero entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mnzc_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_nonzero_count(graph, matrix,
+    { name = "matrix_nonzero_count" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "matrix nonzero count")
+  assert_true(tfa.metrics.MatrixNonzeroCount ==
+    tfa.metrics.matrix_nonzero_count)
+end)
+
+test("matrix_entrywise_sum sums entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "msum_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_entrywise_sum(graph, matrix,
+    { name = "matrix_entrywise_sum" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "matrix entrywise sum")
+  assert_true(tfa.metrics.MatrixEntrywiseSum ==
+    tfa.metrics.matrix_entrywise_sum)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
