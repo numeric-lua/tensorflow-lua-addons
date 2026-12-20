@@ -759,6 +759,9 @@ objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
+`vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
+`vector_range_regularization_loss` add vector regularization;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
@@ -940,6 +943,9 @@ objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
+`vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
+`vector_range_regularization_loss` add vector regularization;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
@@ -1125,6 +1131,9 @@ objectives; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
+`vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
+`vector_range_regularization_loss` add vector regularization;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,

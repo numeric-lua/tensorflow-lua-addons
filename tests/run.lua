@@ -14926,6 +14926,61 @@ test("tensor_range_regularization_loss measures entry range", function()
     tfa.losses.tensor_range_regularization_loss)
 end)
 
+test("vector_l1_regularization_loss averages absolute entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl1r_vector", "float32")
+  local output = tfa.losses.vector_l1_regularization_loss(graph, vector,
+    { name = "vector_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, 3.5, 1e-6, "vector L1 regularization")
+  assert_true(tfa.losses.VectorL1RegularizationLoss ==
+    tfa.losses.vector_l1_regularization_loss)
+end)
+
+test("vector_l2_regularization_loss averages squared entries", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vl2r_vector", "float32")
+  local output = tfa.losses.vector_l2_regularization_loss(graph, vector,
+    { name = "vector_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, 12.5, 1e-6, "vector L2 regularization")
+  assert_true(tfa.losses.VectorL2RegularizationLoss ==
+    tfa.losses.vector_l2_regularization_loss)
+end)
+
+test("vector_euclidean_regularization_loss computes norm", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "veur_vector", "float32")
+  local output = tfa.losses.vector_euclidean_regularization_loss(graph,
+    vector, { name = "vector_euclidean_reg" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "vector Euclidean regularization")
+  assert_true(tfa.losses.VectorEuclideanRegularizationLoss ==
+    tfa.losses.vector_euclidean_regularization_loss)
+end)
+
+test("vector_max_regularization_loss returns maximum absolute entry", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmxr_vector", "float32")
+  local output = tfa.losses.vector_max_regularization_loss(graph, vector,
+    { name = "vector_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "vector max regularization")
+  assert_true(tfa.losses.VectorMaxRegularizationLoss ==
+    tfa.losses.vector_max_regularization_loss)
+end)
+
+test("vector_range_regularization_loss measures entry range", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vrgr_vector", "float32")
+  local output = tfa.losses.vector_range_regularization_loss(graph, vector,
+    { name = "vector_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "vector range regularization")
+  assert_true(tfa.losses.VectorRangeRegularizationLoss ==
+    tfa.losses.vector_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

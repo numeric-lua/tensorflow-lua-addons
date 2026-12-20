@@ -7323,4 +7323,68 @@ end
 Losses.TensorRangeRegularizationLoss =
   Losses.tensor_range_regularization_loss
 
+local function vector_regularization_values(graph, vector, name)
+  local values = vector_loss_values(graph, vector, vector, name)
+  return values
+end
+
+function Losses.vector_l1_regularization_loss(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_l1_regularization_loss"
+  local values = vector_regularization_values(graph, vector, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.VectorL1RegularizationLoss =
+  Losses.vector_l1_regularization_loss
+
+function Losses.vector_l2_regularization_loss(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_l2_regularization_loss"
+  local values = vector_regularization_values(graph, vector, name)
+  return tf.reduce_mean(graph, tf.square(graph, values, name .. "/squared",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.VectorL2RegularizationLoss =
+  Losses.vector_l2_regularization_loss
+
+function Losses.vector_euclidean_regularization_loss(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_euclidean_regularization_loss"
+  local values = vector_regularization_values(graph, vector, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/euclidean_squared", "float32"), { 0 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Losses.VectorEuclideanRegularizationLoss =
+  Losses.vector_euclidean_regularization_loss
+
+function Losses.vector_max_regularization_loss(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_max_regularization_loss"
+  local values = vector_regularization_values(graph, vector, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.VectorMaxRegularizationLoss =
+  Losses.vector_max_regularization_loss
+
+function Losses.vector_range_regularization_loss(graph, vector, options)
+  options = options or {}
+  local name = options.name or "vector_range_regularization_loss"
+  local values = vector_regularization_values(graph, vector, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.VectorRangeRegularizationLoss =
+  Losses.vector_range_regularization_loss
+
 return Losses
