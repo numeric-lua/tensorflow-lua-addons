@@ -780,7 +780,9 @@ magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
 `matrix_off_diagonal_max`, `matrix_off_diagonal_min`, and
 `matrix_off_diagonal_range` add spread diagnostics; `tensor_mean`,
 `tensor_variance`, `tensor_std`, `tensor_l1_norm`, and `tensor_l2_norm` add
-tensor-wide statistics;
+tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
+`tensor_frobenius_distance`, `tensor_relative_error`, and
+`tensor_cosine_similarity` compare tensors;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -952,7 +954,9 @@ magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
 `matrix_off_diagonal_max`, `matrix_off_diagonal_min`, and
 `matrix_off_diagonal_range` add spread diagnostics; `tensor_mean`,
 `tensor_variance`, `tensor_std`, `tensor_l1_norm`, and `tensor_l2_norm` add
-tensor-wide statistics;
+tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
+`tensor_frobenius_distance`, `tensor_relative_error`, and
+`tensor_cosine_similarity` compare tensors;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -1128,7 +1132,9 @@ magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
 `matrix_off_diagonal_max`, `matrix_off_diagonal_min`, and
 `matrix_off_diagonal_range` add spread diagnostics; `tensor_mean`,
 `tensor_variance`, `tensor_std`, `tensor_l1_norm`, and `tensor_l2_norm` add
-tensor-wide statistics;
+tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
+`tensor_frobenius_distance`, `tensor_relative_error`, and
+`tensor_cosine_similarity` compare tensors;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

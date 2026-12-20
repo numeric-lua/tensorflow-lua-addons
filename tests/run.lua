@@ -14694,6 +14694,64 @@ test("tensor_cosine_loss is zero for equal tensors", function()
   assert_true(tfa.losses.TensorCosineLoss == tfa.losses.tensor_cosine_loss)
 end)
 
+test("tensor_l1_distance is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tl1d_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_l1_distance(graph, tensor, tensor,
+    { name = "tensor_l1_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor L1 distance")
+  assert_true(tfa.metrics.TensorL1Distance == tfa.metrics.tensor_l1_distance)
+end)
+
+test("tensor_l2_distance is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tl2d_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_l2_distance(graph, tensor, tensor,
+    { name = "tensor_l2_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor L2 distance")
+  assert_true(tfa.metrics.TensorL2Distance == tfa.metrics.tensor_l2_distance)
+end)
+
+test("tensor_frobenius_distance is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tfd_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_frobenius_distance(graph, tensor, tensor,
+    { name = "tensor_frobenius_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor Frobenius distance")
+  assert_true(tfa.metrics.TensorFrobeniusDistance ==
+    tfa.metrics.tensor_frobenius_distance)
+end)
+
+test("tensor_relative_error is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tre_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_relative_error(graph, tensor, tensor,
+    { name = "tensor_relative_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor relative error")
+  assert_true(tfa.metrics.TensorRelativeError ==
+    tfa.metrics.tensor_relative_error)
+end)
+
+test("tensor_cosine_similarity is one for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tcos_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_cosine_similarity(graph, tensor, tensor,
+    { name = "tensor_cosine_similarity" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "tensor cosine similarity")
+  assert_true(tfa.metrics.TensorCosineSimilarity ==
+    tfa.metrics.tensor_cosine_similarity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

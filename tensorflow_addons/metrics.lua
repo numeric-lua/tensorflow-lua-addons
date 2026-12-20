@@ -8596,4 +8596,93 @@ end
 
 Metrics.TensorL2Norm = Metrics.tensor_l2_norm
 
+local function tensor_pair_values(graph, target, prediction, name)
+  local targets = tensor_metric_values(graph, target, name .. "/target")
+  local predictions = tensor_metric_values(graph, prediction,
+    name .. "/prediction")
+  return targets, predictions, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+end
+
+function Metrics.tensor_l1_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_l1_distance"
+  local _, _, difference = tensor_pair_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_sum(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorL1Distance = Metrics.tensor_l1_distance
+
+function Metrics.tensor_l2_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_l2_distance"
+  local _, _, difference = tensor_pair_values(graph, target, prediction, name)
+  return tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/l2_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorL2Distance = Metrics.tensor_l2_distance
+
+function Metrics.tensor_frobenius_distance(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_frobenius_distance"
+  local _, _, difference = tensor_pair_values(graph, target, prediction, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/difference_squared", "float32"), { 0 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Metrics.TensorFrobeniusDistance = Metrics.tensor_frobenius_distance
+
+function Metrics.tensor_relative_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_relative_error"
+  local targets, _, difference = tensor_pair_values(graph, target, prediction,
+    name)
+  local difference_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    difference, name .. "/difference_squared", "float32"), { 0 },
+    name .. "/difference_sum", "float32", false), name .. "/difference_norm",
+    "float32")
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  target_norm = tf.maximum(graph, target_norm, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_target_norm", "float32")
+  return tf.div(graph, difference_norm, target_norm, name, "float32")
+end
+
+Metrics.TensorRelativeError = Metrics.tensor_relative_error
+
+function Metrics.tensor_cosine_similarity(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_cosine_similarity"
+  local targets, predictions = tensor_pair_values(graph, target, prediction,
+    name)
+  local dot = tf.reduce_sum(graph, tf.mul(graph, targets, predictions,
+    name .. "/dot_product", "float32"), { 0 }, name .. "/dot", "float32",
+    false)
+  local target_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    targets, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_sum", "float32", false), name .. "/target_norm",
+    "float32")
+  local prediction_norm = tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph,
+    predictions, name .. "/prediction_squared", "float32"), { 0 },
+    name .. "/prediction_sum", "float32", false), name .. "/prediction_norm",
+    "float32")
+  local denominator = tf.add(graph, tf.mul(graph, target_norm,
+    prediction_norm, name .. "/norm_product", "float32"), tf.constant(graph,
+    1e-12, name .. "/cosine_epsilon", "float32"), name .. "/denominator",
+    "float32")
+  local tensor_cosine = tf.div(graph, dot, denominator, name .. "/cosine",
+    "float32")
+  return tf.maximum(graph, tf.minimum(graph, tensor_cosine, tf.constant(graph,
+    1, name .. "/cosine_max", "float32"), name .. "/cosine_min", "float32"),
+    tf.constant(graph, -1, name .. "/minus_one", "float32"),
+    name .. "/cosine_clamped", "float32")
+end
+
+Metrics.TensorCosineSimilarity = Metrics.tensor_cosine_similarity
+
 return Metrics
