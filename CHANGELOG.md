@@ -78,6 +78,7 @@
 - tensor mean/variance/std/L1-norm/L2-norm metrics;
 - tensor L1/L2/RMSE/max-error/cosine losses;
 - tensor L1/L2/Frobenius/relative-error/cosine-similarity metrics;
+- tensor max/min/range/absolute-mean/positive-ratio metrics;
 
 ### Fixed
 
@@ -86,7 +87,7 @@
 
 ### Tests
 
-- 1060 graph-mode tests.
+- 1065 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

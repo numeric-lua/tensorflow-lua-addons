@@ -8685,4 +8685,56 @@ end
 
 Metrics.TensorCosineSimilarity = Metrics.tensor_cosine_similarity
 
+function Metrics.tensor_max(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_max"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorMax = Metrics.tensor_max
+
+function Metrics.tensor_min(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_min"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorMin = Metrics.tensor_min
+
+function Metrics.tensor_range(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_range"
+  local maximum = Metrics.tensor_max(graph, tensor,
+    { name = name .. "/maximum" })
+  local minimum = Metrics.tensor_min(graph, tensor,
+    { name = name .. "/minimum" })
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.TensorRange = Metrics.tensor_range
+
+function Metrics.tensor_absolute_mean(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_absolute_mean"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorAbsoluteMean = Metrics.tensor_absolute_mean
+
+function Metrics.tensor_positive_ratio(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_positive_ratio"
+  local values = tensor_metric_values(graph, tensor, name)
+  local positive = tf.cast(graph, tf.greater(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/positive", "float32"), "bool",
+    "float32", name .. "/positive_float")
+  return tf.reduce_mean(graph, positive, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorPositiveRatio = Metrics.tensor_positive_ratio
+
 return Metrics

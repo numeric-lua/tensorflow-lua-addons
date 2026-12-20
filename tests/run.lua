@@ -14752,6 +14752,61 @@ test("tensor_cosine_similarity is one for equal tensors", function()
     tfa.metrics.tensor_cosine_similarity)
 end)
 
+test("tensor_max returns largest entry", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmaxv_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_max(graph, tensor, { name = "tensor_max" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "tensor max")
+  assert_true(tfa.metrics.TensorMax == tfa.metrics.tensor_max)
+end)
+
+test("tensor_min returns smallest entry", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tminv_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_min(graph, tensor, { name = "tensor_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "tensor min")
+  assert_true(tfa.metrics.TensorMin == tfa.metrics.tensor_min)
+end)
+
+test("tensor_range measures max minus min", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "trange_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_range(graph, tensor,
+    { name = "tensor_range" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "tensor range")
+  assert_true(tfa.metrics.TensorRange == tfa.metrics.tensor_range)
+end)
+
+test("tensor_absolute_mean averages absolute entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tabs_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_absolute_mean(graph, tensor,
+    { name = "tensor_absolute_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "tensor absolute mean")
+  assert_true(tfa.metrics.TensorAbsoluteMean ==
+    tfa.metrics.tensor_absolute_mean)
+end)
+
+test("tensor_positive_ratio counts positive entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tpos_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_positive_ratio(graph, tensor,
+    { name = "tensor_positive_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "tensor positive ratio")
+  assert_true(tfa.metrics.TensorPositiveRatio ==
+    tfa.metrics.tensor_positive_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
