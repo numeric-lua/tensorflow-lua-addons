@@ -7678,4 +7678,101 @@ end
 
 Losses.MatrixPinballLoss = Losses.matrix_pinball_loss
 
+function Losses.curve_huber_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_huber_loss"
+  local delta = options.delta or 1
+  if type(delta) ~= "number" or delta <= 0 then
+    error(name .. " requires options.delta > 0", 3)
+  end
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local quadratic = tf.mul(graph, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), tf.square(graph, difference, name .. "/squared", "float32"),
+    name .. "/quadratic", "float32")
+  local linear = tf.mul(graph, tf.constant(graph, delta, name .. "/delta",
+    "float32"), tf.sub(graph, absolute, tf.constant(graph, 0.5 * delta,
+    name .. "/half_delta", "float32"), name .. "/linear_difference",
+    "float32"), name .. "/linear", "float32")
+  local condition = tf.less_equal(graph, absolute, tf.constant(graph, delta,
+    name .. "/threshold", "float32"), name .. "/condition", "float32")
+  local selected = tf.where(graph, condition, quadratic, linear,
+    name .. "/selected", "float32")
+  return tf.reduce_mean(graph, selected, { 0 }, name, "float32", false)
+end
+
+Losses.CurveHuberLoss = Losses.curve_huber_loss
+
+function Losses.curve_pseudo_huber_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_pseudo_huber_loss"
+  local delta = options.delta or 1
+  if type(delta) ~= "number" or delta <= 0 then
+    error(name .. " requires options.delta > 0", 3)
+  end
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local scaled = tf.div(graph, difference, tf.constant(graph, delta,
+    name .. "/delta", "float32"), name .. "/scaled", "float32")
+  local inner = tf.add(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), tf.square(graph, scaled, name .. "/scaled_squared",
+    "float32"), name .. "/inner", "float32")
+  local root = tf.sqrt(graph, inner, name .. "/root", "float32")
+  local loss = tf.mul(graph, tf.constant(graph, delta * delta,
+    name .. "/delta_squared", "float32"), tf.sub(graph, root,
+    tf.constant(graph, 1, name .. "/one_loss", "float32"),
+    name .. "/offset", "float32"), name .. "/loss", "float32")
+  return tf.reduce_mean(graph, loss, { 0 }, name, "float32", false)
+end
+
+Losses.CurvePseudoHuberLoss = Losses.curve_pseudo_huber_loss
+
+function Losses.curve_log_cosh_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_log_cosh_loss"
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local cosh = tf.cosh(graph, difference, name .. "/cosh", "float32")
+  local loss = tf.log(graph, cosh, name .. "/log_cosh", "float32")
+  return tf.reduce_mean(graph, loss, { 0 }, name, "float32", false)
+end
+
+Losses.CurveLogCoshLoss = Losses.curve_log_cosh_loss
+
+function Losses.curve_charbonnier_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_charbonnier_loss"
+  local epsilon = options.epsilon or 1e-3
+  if type(epsilon) ~= "number" or epsilon < 0 then
+    error(name .. " requires options.epsilon >= 0", 3)
+  end
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  local inner = tf.add(graph, squared, tf.constant(graph, epsilon * epsilon,
+    name .. "/epsilon_squared", "float32"), name .. "/inner", "float32")
+  local root = tf.sqrt(graph, inner, name .. "/root", "float32")
+  local loss = tf.sub(graph, root, tf.constant(graph, epsilon,
+    name .. "/epsilon", "float32"), name .. "/loss", "float32")
+  return tf.reduce_mean(graph, loss, { 0 }, name, "float32", false)
+end
+
+Losses.CurveCharbonnierLoss = Losses.curve_charbonnier_loss
+
+function Losses.curve_pinball_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_pinball_loss"
+  local quantile = options.quantile or 0.5
+  if type(quantile) ~= "number" or quantile < 0 or quantile > 1 then
+    error(name .. " requires 0 <= options.quantile <= 1", 3)
+  end
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local positive = tf.mul(graph, difference, tf.constant(graph, quantile,
+    name .. "/quantile", "float32"), name .. "/positive", "float32")
+  local negative = tf.mul(graph, difference, tf.constant(graph, quantile - 1,
+    name .. "/negative_weight", "float32"), name .. "/negative", "float32")
+  local loss = tf.maximum(graph, positive, negative, name .. "/loss",
+    "float32")
+  return tf.reduce_mean(graph, loss, { 0 }, name, "float32", false)
+end
+
+Losses.CurvePinballLoss = Losses.curve_pinball_loss
+
 return Losses

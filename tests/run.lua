@@ -15440,6 +15440,58 @@ test("matrix_pinball_loss is zero for equal matrices", function()
   assert_true(tfa.losses.MatrixPinballLoss == tfa.losses.matrix_pinball_loss)
 end)
 
+test("curve_huber_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "chuber_curve", "float32")
+  local output = tfa.losses.curve_huber_loss(graph, curve, curve,
+    { name = "curve_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve Huber loss")
+  assert_true(tfa.losses.CurveHuberLoss == tfa.losses.curve_huber_loss)
+end)
+
+test("curve_pseudo_huber_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "cphuber_curve", "float32")
+  local output = tfa.losses.curve_pseudo_huber_loss(graph, curve, curve,
+    { name = "curve_pseudo_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pseudo-Huber loss")
+  assert_true(tfa.losses.CurvePseudoHuberLoss ==
+    tfa.losses.curve_pseudo_huber_loss)
+end)
+
+test("curve_log_cosh_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "clogcosh_curve", "float32")
+  local output = tfa.losses.curve_log_cosh_loss(graph, curve, curve,
+    { name = "curve_log_cosh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve log-cosh loss")
+  assert_true(tfa.losses.CurveLogCoshLoss == tfa.losses.curve_log_cosh_loss)
+end)
+
+test("curve_charbonnier_loss is zero for equal curves with zero epsilon", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "ccharb_curve", "float32")
+  local output = tfa.losses.curve_charbonnier_loss(graph, curve, curve,
+    { epsilon = 0, name = "curve_charbonnier_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve Charbonnier loss")
+  assert_true(tfa.losses.CurveCharbonnierLoss ==
+    tfa.losses.curve_charbonnier_loss)
+end)
+
+test("curve_pinball_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 0, 1, 2 }, "cpinball_curve", "float32")
+  local output = tfa.losses.curve_pinball_loss(graph, curve, curve,
+    { name = "curve_pinball_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pinball loss")
+  assert_true(tfa.losses.CurvePinballLoss == tfa.losses.curve_pinball_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
