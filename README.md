@@ -767,6 +767,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
+`matrix_huber_loss`, `matrix_pseudo_huber_loss`, `matrix_log_cosh_loss`,
+`matrix_charbonnier_loss`, and `matrix_pinball_loss` add robust matrix
+objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
 `matrix_off_diagonal_loss`, `matrix_l1_regularization_loss`, and
 `matrix_frobenius_regularization_loss` add structural objectives;
@@ -967,6 +970,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
+`matrix_huber_loss`, `matrix_pseudo_huber_loss`, `matrix_log_cosh_loss`,
+`matrix_charbonnier_loss`, and `matrix_pinball_loss` add robust matrix
+objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
 `matrix_off_diagonal_loss`, `matrix_l1_regularization_loss`, and
 `matrix_frobenius_regularization_loss` add structural objectives;
@@ -1171,6 +1177,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
+`matrix_huber_loss`, `matrix_pseudo_huber_loss`, `matrix_log_cosh_loss`,
+`matrix_charbonnier_loss`, and `matrix_pinball_loss` add robust matrix
+objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
 `matrix_off_diagonal_loss`, `matrix_l1_regularization_loss`, and
 `matrix_frobenius_regularization_loss` add structural objectives;

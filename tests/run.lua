@@ -15383,6 +15383,63 @@ test("vector_pinball_loss is zero for equal vectors", function()
     tfa.losses.vector_pinball_loss)
 end)
 
+test("matrix_huber_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mhuber_matrix",
+    "float32")
+  local output = tfa.losses.matrix_huber_loss(graph, matrix, matrix,
+    { name = "matrix_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix Huber loss")
+  assert_true(tfa.losses.MatrixHuberLoss == tfa.losses.matrix_huber_loss)
+end)
+
+test("matrix_pseudo_huber_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mphuber_matrix",
+    "float32")
+  local output = tfa.losses.matrix_pseudo_huber_loss(graph, matrix, matrix,
+    { name = "matrix_pseudo_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix pseudo-Huber loss")
+  assert_true(tfa.losses.MatrixPseudoHuberLoss ==
+    tfa.losses.matrix_pseudo_huber_loss)
+end)
+
+test("matrix_log_cosh_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mlogcosh_matrix",
+    "float32")
+  local output = tfa.losses.matrix_log_cosh_loss(graph, matrix, matrix,
+    { name = "matrix_log_cosh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix log-cosh loss")
+  assert_true(tfa.losses.MatrixLogCoshLoss == tfa.losses.matrix_log_cosh_loss)
+end)
+
+test("matrix_charbonnier_loss is zero for equal matrices with zero epsilon", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mcharb_matrix",
+    "float32")
+  local output = tfa.losses.matrix_charbonnier_loss(graph, matrix, matrix,
+    { epsilon = 0, name = "matrix_charbonnier_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix Charbonnier loss")
+  assert_true(tfa.losses.MatrixCharbonnierLoss ==
+    tfa.losses.matrix_charbonnier_loss)
+end)
+
+test("matrix_pinball_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mpinball_matrix",
+    "float32")
+  local output = tfa.losses.matrix_pinball_loss(graph, matrix, matrix,
+    { name = "matrix_pinball_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix pinball loss")
+  assert_true(tfa.losses.MatrixPinballLoss == tfa.losses.matrix_pinball_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
