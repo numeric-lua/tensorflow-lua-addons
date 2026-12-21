@@ -86,6 +86,7 @@
 - tensor L1/L2/Frobenius/max/range regularization losses;
 - tensor Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - vector L1/L2/euclidean/max/range regularization losses;
+- vector Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - vector positive/negative/zero/nonzero counts and absolute-max metrics;
 - vector sum/range/absolute-mean/positive-ratio/negative-ratio metrics;
 
@@ -96,7 +97,7 @@
 
 ### Tests
 
-- 1110 graph-mode tests.
+- 1115 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

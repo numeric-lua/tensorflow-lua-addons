@@ -762,6 +762,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
 `vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
 `vector_range_regularization_loss` add vector regularization;
+`vector_huber_loss`, `vector_pseudo_huber_loss`, `vector_log_cosh_loss`,
+`vector_charbonnier_loss`, and `vector_pinball_loss` add robust vector
+objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
@@ -959,6 +962,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
 `vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
 `vector_range_regularization_loss` add vector regularization;
+`vector_huber_loss`, `vector_pseudo_huber_loss`, `vector_log_cosh_loss`,
+`vector_charbonnier_loss`, and `vector_pinball_loss` add robust vector
+objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
@@ -1160,6 +1166,9 @@ geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
 `vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
 `vector_range_regularization_loss` add vector regularization;
+`vector_huber_loss`, `vector_pseudo_huber_loss`, `vector_log_cosh_loss`,
+`vector_charbonnier_loss`, and `vector_pinball_loss` add robust vector
+objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,

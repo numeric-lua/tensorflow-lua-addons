@@ -15329,6 +15329,60 @@ test("tensor_pinball_loss is zero for equal tensors", function()
   assert_true(tfa.losses.TensorPinballLoss == tfa.losses.tensor_pinball_loss)
 end)
 
+test("vector_huber_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vhuber_vector", "float32")
+  local output = tfa.losses.vector_huber_loss(graph, vector, vector,
+    { name = "vector_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector Huber loss")
+  assert_true(tfa.losses.VectorHuberLoss == tfa.losses.vector_huber_loss)
+end)
+
+test("vector_pseudo_huber_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vphuber_vector", "float32")
+  local output = tfa.losses.vector_pseudo_huber_loss(graph, vector, vector,
+    { name = "vector_pseudo_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector pseudo-Huber loss")
+  assert_true(tfa.losses.VectorPseudoHuberLoss ==
+    tfa.losses.vector_pseudo_huber_loss)
+end)
+
+test("vector_log_cosh_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vlogcosh_vector", "float32")
+  local output = tfa.losses.vector_log_cosh_loss(graph, vector, vector,
+    { name = "vector_log_cosh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector log-cosh loss")
+  assert_true(tfa.losses.VectorLogCoshLoss ==
+    tfa.losses.vector_log_cosh_loss)
+end)
+
+test("vector_charbonnier_loss is zero for equal vectors with zero epsilon", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vcharb_vector", "float32")
+  local output = tfa.losses.vector_charbonnier_loss(graph, vector, vector,
+    { epsilon = 0, name = "vector_charbonnier_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector Charbonnier loss")
+  assert_true(tfa.losses.VectorCharbonnierLoss ==
+    tfa.losses.vector_charbonnier_loss)
+end)
+
+test("vector_pinball_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vpinball_vector", "float32")
+  local output = tfa.losses.vector_pinball_loss(graph, vector, vector,
+    { name = "vector_pinball_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector pinball loss")
+  assert_true(tfa.losses.VectorPinballLoss ==
+    tfa.losses.vector_pinball_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
