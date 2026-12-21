@@ -15542,6 +15542,58 @@ test("curve_smape is zero for equal curves", function()
   assert_true(tfa.metrics.CurveSMAPE == tfa.metrics.curve_smape)
 end)
 
+test("curve_bias is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cbias_curve", "float32")
+  local output = tfa.metrics.curve_bias(graph, curve, curve,
+    { name = "curve_bias" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve bias")
+  assert_true(tfa.metrics.CurveBias == tfa.metrics.curve_bias)
+end)
+
+test("curve_max_abs_error is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmaxerr_curve", "float32")
+  local output = tfa.metrics.curve_max_abs_error(graph, curve, curve,
+    { name = "curve_max_abs_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve max abs error")
+  assert_true(tfa.metrics.CurveMaxAbsError ==
+    tfa.metrics.curve_max_abs_error)
+end)
+
+test("curve_r2_score is one for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cr2_curve", "float32")
+  local output = tfa.metrics.curve_r2_score(graph, curve, curve,
+    { name = "curve_r2_score" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve R2 score")
+  assert_true(tfa.metrics.CurveR2Score == tfa.metrics.curve_r2_score)
+end)
+
+test("curve_explained_variance is one for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cev_curve", "float32")
+  local output = tfa.metrics.curve_explained_variance(graph, curve, curve,
+    { name = "curve_explained_variance" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve explained variance")
+  assert_true(tfa.metrics.CurveExplainedVariance ==
+    tfa.metrics.curve_explained_variance)
+end)
+
+test("curve_msle is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmsle_curve", "float32")
+  local output = tfa.metrics.curve_msle(graph, curve, curve,
+    { name = "curve_msle" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve MSLE")
+  assert_true(tfa.metrics.CurveMSLE == tfa.metrics.curve_msle)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
