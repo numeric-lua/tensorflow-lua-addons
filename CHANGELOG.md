@@ -93,6 +93,7 @@
 - vector Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - vector positive/negative/zero/nonzero counts and absolute-max metrics;
 - vector sum/range/absolute-mean/positive-ratio/negative-ratio metrics;
+- vector MAE/MSE/RMSE/MAPE/SMAPE metrics;
 
 ### Fixed
 
@@ -101,7 +102,7 @@
 
 ### Tests
 
-- 1135 graph-mode tests.
+- 1140 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

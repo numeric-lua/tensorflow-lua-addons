@@ -9241,4 +9241,82 @@ end
 
 Metrics.CurveMSLE = Metrics.curve_msle
 
+local function vector_metric_values(graph, target, prediction, name)
+  local targets = vector_values(graph, target, name .. "/target")
+  local predictions = vector_values(graph, prediction, name .. "/prediction")
+  return targets, predictions, tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+end
+
+function Metrics.vector_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_mae"
+  local _, _, difference = vector_metric_values(graph, target, prediction,
+    name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorMAE = Metrics.vector_mae
+
+function Metrics.vector_mse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_mse"
+  local _, _, difference = vector_metric_values(graph, target, prediction,
+    name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorMSE = Metrics.vector_mse
+
+function Metrics.vector_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_rmse"
+  local _, _, difference = vector_metric_values(graph, target, prediction,
+    name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.VectorRMSE = Metrics.vector_rmse
+
+function Metrics.vector_mape(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_mape"
+  local targets, _, difference = vector_metric_values(graph, target,
+    prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, absolute, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorMAPE = Metrics.vector_mape
+
+function Metrics.vector_smape(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "vector_smape"
+  local targets, predictions, difference = vector_metric_values(graph,
+    target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), absolute, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.abs(graph, predictions,
+    name .. "/prediction_absolute", "float32"), name .. "/denominator_sum",
+    "float32")
+  denominator = tf.add(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, numerator, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0 }, name, "float32", false)
+end
+
+Metrics.VectorSMAPE = Metrics.vector_smape
+
 return Metrics

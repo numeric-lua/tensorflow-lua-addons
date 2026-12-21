@@ -15594,6 +15594,56 @@ test("curve_msle is zero for equal curves", function()
   assert_true(tfa.metrics.CurveMSLE == tfa.metrics.curve_msle)
 end)
 
+test("vector_mae is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmae_vector", "float32")
+  local output = tfa.metrics.vector_mae(graph, vector, vector,
+    { name = "vector_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector MAE")
+  assert_true(tfa.metrics.VectorMAE == tfa.metrics.vector_mae)
+end)
+
+test("vector_mse is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmse_vector", "float32")
+  local output = tfa.metrics.vector_mse(graph, vector, vector,
+    { name = "vector_mse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector MSE")
+  assert_true(tfa.metrics.VectorMSE == tfa.metrics.vector_mse)
+end)
+
+test("vector_rmse is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vrmse_vector", "float32")
+  local output = tfa.metrics.vector_rmse(graph, vector, vector,
+    { name = "vector_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector RMSE")
+  assert_true(tfa.metrics.VectorRMSE == tfa.metrics.vector_rmse)
+end)
+
+test("vector_mape is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmape_vector", "float32")
+  local output = tfa.metrics.vector_mape(graph, vector, vector,
+    { name = "vector_mape" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector MAPE")
+  assert_true(tfa.metrics.VectorMAPE == tfa.metrics.vector_mape)
+end)
+
+test("vector_smape is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vsmape_vector", "float32")
+  local output = tfa.metrics.vector_smape(graph, vector, vector,
+    { name = "vector_smape" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector SMAPE")
+  assert_true(tfa.metrics.VectorSMAPE == tfa.metrics.vector_smape)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
