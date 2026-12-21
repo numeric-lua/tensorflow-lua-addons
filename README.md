@@ -772,6 +772,9 @@ and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
 `tensor_frobenius_regularization_loss`, `tensor_max_regularization_loss`, and
 `tensor_range_regularization_loss` add tensor regularization;
+`tensor_huber_loss`, `tensor_pseudo_huber_loss`, `tensor_log_cosh_loss`,
+`tensor_charbonnier_loss`, and `tensor_pinball_loss` add robust tensor
+objectives;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `vector_positive_count`, `vector_negative_count`, `vector_zero_count`,
@@ -966,6 +969,9 @@ and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
 `tensor_frobenius_regularization_loss`, `tensor_max_regularization_loss`, and
 `tensor_range_regularization_loss` add tensor regularization;
+`tensor_huber_loss`, `tensor_pseudo_huber_loss`, `tensor_log_cosh_loss`,
+`tensor_charbonnier_loss`, and `tensor_pinball_loss` add robust tensor
+objectives;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `vector_positive_count`, `vector_negative_count`, `vector_zero_count`,
@@ -1164,6 +1170,9 @@ and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
 `tensor_frobenius_regularization_loss`, `tensor_max_regularization_loss`, and
 `tensor_range_regularization_loss` add tensor regularization;
+`tensor_huber_loss`, `tensor_pseudo_huber_loss`, `tensor_log_cosh_loss`,
+`tensor_charbonnier_loss`, and `tensor_pinball_loss` add robust tensor
+objectives;
 `vector_angle`, `vector_l1_distance`, `vector_l2_distance`,
 `vector_linf_distance`, and `vector_relative_error` add vector diagnostics;
 `vector_positive_count`, `vector_negative_count`, `vector_zero_count`,

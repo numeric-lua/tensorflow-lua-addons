@@ -15272,6 +15272,63 @@ test("matrix_range measures max minus min", function()
   assert_true(tfa.metrics.MatrixRange == tfa.metrics.matrix_range)
 end)
 
+test("tensor_huber_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "thuber_tensor",
+    "float32")
+  local output = tfa.losses.tensor_huber_loss(graph, tensor, tensor,
+    { name = "tensor_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor Huber loss")
+  assert_true(tfa.losses.TensorHuberLoss == tfa.losses.tensor_huber_loss)
+end)
+
+test("tensor_pseudo_huber_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tphuber_tensor",
+    "float32")
+  local output = tfa.losses.tensor_pseudo_huber_loss(graph, tensor, tensor,
+    { name = "tensor_pseudo_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor pseudo-Huber loss")
+  assert_true(tfa.losses.TensorPseudoHuberLoss ==
+    tfa.losses.tensor_pseudo_huber_loss)
+end)
+
+test("tensor_log_cosh_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tlogcosh_tensor",
+    "float32")
+  local output = tfa.losses.tensor_log_cosh_loss(graph, tensor, tensor,
+    { name = "tensor_log_cosh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor log-cosh loss")
+  assert_true(tfa.losses.TensorLogCoshLoss == tfa.losses.tensor_log_cosh_loss)
+end)
+
+test("tensor_charbonnier_loss is zero for equal tensors with zero epsilon", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tcharb_tensor",
+    "float32")
+  local output = tfa.losses.tensor_charbonnier_loss(graph, tensor, tensor,
+    { epsilon = 0, name = "tensor_charbonnier_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor Charbonnier loss")
+  assert_true(tfa.losses.TensorCharbonnierLoss ==
+    tfa.losses.tensor_charbonnier_loss)
+end)
+
+test("tensor_pinball_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tpinball_tensor",
+    "float32")
+  local output = tfa.losses.tensor_pinball_loss(graph, tensor, tensor,
+    { name = "tensor_pinball_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor pinball loss")
+  assert_true(tfa.losses.TensorPinballLoss == tfa.losses.tensor_pinball_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
