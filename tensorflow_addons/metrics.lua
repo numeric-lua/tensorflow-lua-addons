@@ -9001,4 +9001,66 @@ end
 
 Metrics.TensorMidrange = Metrics.tensor_midrange
 
+function Metrics.matrix_zero_ratio(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_zero_ratio"
+  local values = matrix_values(graph, matrix, name)
+  local zero = tf.cast(graph, tf.equal(graph, values, tf.constant(graph, 0,
+    name .. "/zero_value", "float32"), name .. "/zero", "float32"), "bool",
+    "float32", name .. "/zero_float")
+  return tf.reduce_mean(graph, zero, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixZeroRatio = Metrics.matrix_zero_ratio
+
+function Metrics.matrix_nonzero_ratio(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_nonzero_ratio"
+  local values = matrix_values(graph, matrix, name)
+  local nonzero = tf.cast(graph, tf.not_equal(graph, values, tf.constant(graph,
+    0, name .. "/zero_value", "float32"), name .. "/nonzero", "float32"),
+    "bool", "float32", name .. "/nonzero_float")
+  return tf.reduce_mean(graph, nonzero, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixNonzeroRatio = Metrics.matrix_nonzero_ratio
+
+function Metrics.matrix_midrange(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_midrange"
+  local values = matrix_values(graph, matrix, name)
+  local maximum = tf.reduce_max(graph, values, { 0, 1 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0, 1 }, name .. "/minimum",
+    "float32", false)
+  local total = tf.add(graph, maximum, minimum, name .. "/sum", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.MatrixMidrange = Metrics.matrix_midrange
+
+function Metrics.matrix_absolute_min(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_absolute_min"
+  local values = matrix_values(graph, matrix, name)
+  return tf.reduce_min(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixAbsoluteMin = Metrics.matrix_absolute_min
+
+function Metrics.matrix_range(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_range"
+  local values = matrix_values(graph, matrix, name)
+  local maximum = tf.reduce_max(graph, values, { 0, 1 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0, 1 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.MatrixRange = Metrics.matrix_range
+
 return Metrics

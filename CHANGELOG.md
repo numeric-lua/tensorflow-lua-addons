@@ -76,6 +76,7 @@
 - matrix symmetry/diagonal/off-diagonal/L1-regularization/Frobenius-regularization losses;
 - matrix diagonal-variance/range and off-diagonal max/min/range metrics;
 - matrix positive/negative/zero/nonzero counts and entrywise-sum metrics;
+- matrix zero/nonzero ratios, midrange, absolute-min, and range metrics;
 - tensor mean/variance/std/L1-norm/L2-norm metrics;
 - tensor L1/L2/RMSE/max-error/cosine losses;
 - tensor L1/L2/Frobenius/relative-error/cosine-similarity metrics;
@@ -94,7 +95,7 @@
 
 ### Tests
 
-- 1100 graph-mode tests.
+- 1105 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

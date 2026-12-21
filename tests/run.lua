@@ -15215,6 +15215,63 @@ test("tensor_midrange averages min and max", function()
   assert_true(tfa.metrics.TensorMidrange == tfa.metrics.tensor_midrange)
 end)
 
+test("matrix_zero_ratio counts zero entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mzeror_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_zero_ratio(graph, matrix,
+    { name = "matrix_zero_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "matrix zero ratio")
+  assert_true(tfa.metrics.MatrixZeroRatio == tfa.metrics.matrix_zero_ratio)
+end)
+
+test("matrix_nonzero_ratio counts nonzero entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mnzr_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_nonzero_ratio(graph, matrix,
+    { name = "matrix_nonzero_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "matrix nonzero ratio")
+  assert_true(tfa.metrics.MatrixNonzeroRatio ==
+    tfa.metrics.matrix_nonzero_ratio)
+end)
+
+test("matrix_midrange averages min and max", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mmidr_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_midrange(graph, matrix,
+    { name = "matrix_midrange" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix midrange")
+  assert_true(tfa.metrics.MatrixMidrange == tfa.metrics.matrix_midrange)
+end)
+
+test("matrix_absolute_min returns minimum absolute entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mabsmin_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_absolute_min(graph, matrix,
+    { name = "matrix_absolute_min" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix absolute min")
+  assert_true(tfa.metrics.MatrixAbsoluteMin ==
+    tfa.metrics.matrix_absolute_min)
+end)
+
+test("matrix_range measures max minus min", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "mrange_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_range(graph, matrix,
+    { name = "matrix_range" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "matrix range")
+  assert_true(tfa.metrics.MatrixRange == tfa.metrics.matrix_range)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

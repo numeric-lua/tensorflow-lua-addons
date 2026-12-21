@@ -786,7 +786,8 @@ diagnostics; `vector_sum`, `vector_range`, `vector_absolute_mean`,
 `matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `matrix_positive_count`, `matrix_negative_count`, `matrix_zero_count`,
 `matrix_nonzero_count`, and `matrix_entrywise_sum` add count/sum
-diagnostics;
+diagnostics; `matrix_zero_ratio`, `matrix_nonzero_ratio`, `matrix_midrange`,
+`matrix_absolute_min`, and `matrix_range` add summary diagnostics;
 `matrix_diagonal_std`, `matrix_diagonal_max`, `matrix_diagonal_min`,
 `matrix_off_diagonal_std`, and `matrix_absolute_mean` add diagonal and
 magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
@@ -979,7 +980,8 @@ diagnostics; `vector_sum`, `vector_range`, `vector_absolute_mean`,
 `matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `matrix_positive_count`, `matrix_negative_count`, `matrix_zero_count`,
 `matrix_nonzero_count`, and `matrix_entrywise_sum` add count/sum
-diagnostics;
+diagnostics; `matrix_zero_ratio`, `matrix_nonzero_ratio`, `matrix_midrange`,
+`matrix_absolute_min`, and `matrix_range` add summary diagnostics;
 `matrix_diagonal_std`, `matrix_diagonal_max`, `matrix_diagonal_min`,
 `matrix_off_diagonal_std`, and `matrix_absolute_mean` add diagonal and
 magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
@@ -1176,7 +1178,8 @@ diagnostics; `vector_sum`, `vector_range`, `vector_absolute_mean`,
 `matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `matrix_positive_count`, `matrix_negative_count`, `matrix_zero_count`,
 `matrix_nonzero_count`, and `matrix_entrywise_sum` add count/sum
-diagnostics;
+diagnostics; `matrix_zero_ratio`, `matrix_nonzero_ratio`, `matrix_midrange`,
+`matrix_absolute_min`, and `matrix_range` add summary diagnostics;
 `matrix_diagonal_std`, `matrix_diagonal_max`, `matrix_diagonal_min`,
 `matrix_off_diagonal_std`, and `matrix_absolute_mean` add diagonal and
 magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
