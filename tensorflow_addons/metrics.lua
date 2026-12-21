@@ -9063,4 +9063,89 @@ end
 
 Metrics.MatrixRange = Metrics.matrix_range
 
+local function curve_metric_values(graph, y_true, y_prediction, name)
+  local targets = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y_true,
+    y_true.dtype or "float32", "float32", name .. "/y_true_int"),
+    name .. "/y_true", "float32"), "float32", "float32",
+    name .. "/y_true_flat")
+  local predictions = tf.cast(graph, Ops.flatten(graph, tf.cast(graph,
+    y_prediction, y_prediction.dtype or "float32", "float32",
+    name .. "/y_prediction_int"), name .. "/y_prediction", "float32"),
+    "float32", "float32", name .. "/y_prediction_flat")
+  local difference = tf.sub(graph, predictions, targets,
+    name .. "/difference", "float32")
+  return targets, predictions, difference
+end
+
+function Metrics.curve_mae(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_mae"
+  local _, _, difference = curve_metric_values(graph, y_true, y_prediction,
+    name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveMAE = Metrics.curve_mae
+
+function Metrics.curve_mse(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_mse"
+  local _, _, difference = curve_metric_values(graph, y_true, y_prediction,
+    name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveMSE = Metrics.curve_mse
+
+function Metrics.curve_rmse(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_rmse"
+  local _, _, difference = curve_metric_values(graph, y_true, y_prediction,
+    name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name .. "/mean", "float32", false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.CurveRMSE = Metrics.curve_rmse
+
+function Metrics.curve_mape(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_mape"
+  local targets, _, difference = curve_metric_values(graph, y_true,
+    y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, absolute, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveMAPE = Metrics.curve_mape
+
+function Metrics.curve_smape(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_smape"
+  local targets, predictions, difference = curve_metric_values(graph, y_true,
+    y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), absolute, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.abs(graph, predictions,
+    name .. "/prediction_absolute", "float32"), name .. "/denominator_sum",
+    "float32")
+  denominator = tf.add(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, numerator, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSMAPE = Metrics.curve_smape
+
 return Metrics

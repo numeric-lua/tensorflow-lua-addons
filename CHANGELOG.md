@@ -66,6 +66,7 @@
 - curve L1/L2/RMSE/max-error/area-error losses;
 - curve slope L1/L2/RMSE/cosine and curvature L1 losses;
 - curve Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
+- curve MAE/MSE/RMSE/MAPE/SMAPE metrics;
 - vector L1/L2/L-infinity norms and cosine similarity/distance metrics;
 - vector L1/L2/RMSE/max-error/cosine losses;
 - vector angle/L1/L2/L-infinity/relative-error metrics;
@@ -99,7 +100,7 @@
 
 ### Tests
 
-- 1125 graph-mode tests.
+- 1130 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

@@ -15492,6 +15492,56 @@ test("curve_pinball_loss is zero for equal curves", function()
   assert_true(tfa.losses.CurvePinballLoss == tfa.losses.curve_pinball_loss)
 end)
 
+test("curve_mae is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmae_curve", "float32")
+  local output = tfa.metrics.curve_mae(graph, curve, curve,
+    { name = "curve_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve MAE")
+  assert_true(tfa.metrics.CurveMAE == tfa.metrics.curve_mae)
+end)
+
+test("curve_mse is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmse_curve", "float32")
+  local output = tfa.metrics.curve_mse(graph, curve, curve,
+    { name = "curve_mse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve MSE")
+  assert_true(tfa.metrics.CurveMSE == tfa.metrics.curve_mse)
+end)
+
+test("curve_rmse is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "crmse_curve", "float32")
+  local output = tfa.metrics.curve_rmse(graph, curve, curve,
+    { name = "curve_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve RMSE")
+  assert_true(tfa.metrics.CurveRMSE == tfa.metrics.curve_rmse)
+end)
+
+test("curve_mape is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmape_curve", "float32")
+  local output = tfa.metrics.curve_mape(graph, curve, curve,
+    { name = "curve_mape" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve MAPE")
+  assert_true(tfa.metrics.CurveMAPE == tfa.metrics.curve_mape)
+end)
+
+test("curve_smape is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "csmape_curve", "float32")
+  local output = tfa.metrics.curve_smape(graph, curve, curve,
+    { name = "curve_smape" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve SMAPE")
+  assert_true(tfa.metrics.CurveSMAPE == tfa.metrics.curve_smape)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
