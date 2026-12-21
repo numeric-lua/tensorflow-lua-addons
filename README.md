@@ -799,7 +799,9 @@ tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
-extend tensor counting diagnostics;
+extend tensor counting diagnostics; `tensor_negative_ratio`,
+`tensor_zero_ratio`, `tensor_nonzero_ratio`, `tensor_absolute_min`, and
+`tensor_midrange` add tensor summary diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -990,7 +992,9 @@ tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
-extend tensor counting diagnostics;
+extend tensor counting diagnostics; `tensor_negative_ratio`,
+`tensor_zero_ratio`, `tensor_nonzero_ratio`, `tensor_absolute_min`, and
+`tensor_midrange` add tensor summary diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;
@@ -1185,7 +1189,9 @@ tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
-extend tensor counting diagnostics;
+extend tensor counting diagnostics; `tensor_negative_ratio`,
+`tensor_zero_ratio`, `tensor_nonzero_ratio`, `tensor_absolute_min`, and
+`tensor_midrange` add tensor summary diagnostics;
 `embedding_pairwise_cosine_std_loss`, `embedding_pairwise_cosine_max_loss`,
 `embedding_centroid_norm_loss`, `embedding_centroid_distance_loss`, and
 `embedding_variance_loss` add embedding regularization;

@@ -15157,6 +15157,64 @@ test("vector_negative_ratio counts negative entries", function()
     tfa.metrics.vector_negative_ratio)
 end)
 
+test("tensor_negative_ratio counts negative entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tnegr_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_negative_ratio(graph, tensor,
+    { name = "tensor_negative_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "tensor negative ratio")
+  assert_true(tfa.metrics.TensorNegativeRatio ==
+    tfa.metrics.tensor_negative_ratio)
+end)
+
+test("tensor_zero_ratio counts zero entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tzeror_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_zero_ratio(graph, tensor,
+    { name = "tensor_zero_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "tensor zero ratio")
+  assert_true(tfa.metrics.TensorZeroRatio == tfa.metrics.tensor_zero_ratio)
+end)
+
+test("tensor_nonzero_ratio counts nonzero entries", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tnzr_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_nonzero_ratio(graph, tensor,
+    { name = "tensor_nonzero_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "tensor nonzero ratio")
+  assert_true(tfa.metrics.TensorNonzeroRatio ==
+    tfa.metrics.tensor_nonzero_ratio)
+end)
+
+test("tensor_absolute_min returns minimum absolute entry", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tabsmin_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_absolute_min(graph, tensor,
+    { name = "tensor_absolute_min" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor absolute min")
+  assert_true(tfa.metrics.TensorAbsoluteMin ==
+    tfa.metrics.tensor_absolute_min)
+end)
+
+test("tensor_midrange averages min and max", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { -1, 0 }, { 2, 3 } }, "tmidr_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_midrange(graph, tensor,
+    { name = "tensor_midrange" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "tensor midrange")
+  assert_true(tfa.metrics.TensorMidrange == tfa.metrics.tensor_midrange)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

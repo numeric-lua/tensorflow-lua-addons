@@ -81,6 +81,7 @@
 - tensor L1/L2/Frobenius/relative-error/cosine-similarity metrics;
 - tensor max/min/range/absolute-mean/positive-ratio metrics;
 - tensor positive/negative/zero/nonzero counts and absolute-max metrics;
+- tensor negative/zero/nonzero ratios, absolute-min, and midrange metrics;
 - tensor L1/L2/Frobenius/max/range regularization losses;
 - vector L1/L2/euclidean/max/range regularization losses;
 - vector positive/negative/zero/nonzero counts and absolute-max metrics;
@@ -93,7 +94,7 @@
 
 ### Tests
 
-- 1095 graph-mode tests.
+- 1100 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

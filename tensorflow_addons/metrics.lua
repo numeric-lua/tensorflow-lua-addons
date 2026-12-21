@@ -8941,4 +8941,64 @@ end
 
 Metrics.VectorNegativeRatio = Metrics.vector_negative_ratio
 
+function Metrics.tensor_negative_ratio(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_negative_ratio"
+  local values = tensor_metric_values(graph, tensor, name)
+  local negative = tf.cast(graph, tf.less(graph, values, tf.constant(graph,
+    0, name .. "/zero", "float32"), name .. "/negative", "float32"), "bool",
+    "float32", name .. "/negative_float")
+  return tf.reduce_mean(graph, negative, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorNegativeRatio = Metrics.tensor_negative_ratio
+
+function Metrics.tensor_zero_ratio(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_zero_ratio"
+  local values = tensor_metric_values(graph, tensor, name)
+  local zero = tf.cast(graph, tf.equal(graph, values, tf.constant(graph, 0,
+    name .. "/zero_value", "float32"), name .. "/zero", "float32"), "bool",
+    "float32", name .. "/zero_float")
+  return tf.reduce_mean(graph, zero, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorZeroRatio = Metrics.tensor_zero_ratio
+
+function Metrics.tensor_nonzero_ratio(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_nonzero_ratio"
+  local values = tensor_metric_values(graph, tensor, name)
+  local nonzero = tf.cast(graph, tf.not_equal(graph, values, tf.constant(graph,
+    0, name .. "/zero_value", "float32"), name .. "/nonzero", "float32"),
+    "bool", "float32", name .. "/nonzero_float")
+  return tf.reduce_mean(graph, nonzero, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorNonzeroRatio = Metrics.tensor_nonzero_ratio
+
+function Metrics.tensor_absolute_min(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_absolute_min"
+  local values = tensor_metric_values(graph, tensor, name)
+  return tf.reduce_min(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorAbsoluteMin = Metrics.tensor_absolute_min
+
+function Metrics.tensor_midrange(graph, tensor, options)
+  options = options or {}
+  local name = options.name or "tensor_midrange"
+  local maximum = Metrics.tensor_max(graph, tensor,
+    { name = name .. "/maximum" })
+  local minimum = Metrics.tensor_min(graph, tensor,
+    { name = name .. "/minimum" })
+  local total = tf.add(graph, maximum, minimum, name .. "/sum", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.TensorMidrange = Metrics.tensor_midrange
+
 return Metrics
