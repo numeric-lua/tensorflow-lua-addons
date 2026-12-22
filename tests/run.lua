@@ -16035,6 +16035,62 @@ test("matrix_off_diagonal_regularization_loss averages squared off-diagonal", fu
     tfa.losses.matrix_off_diagonal_regularization_loss)
 end)
 
+test("tensor_mape_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmape_l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_mape_loss(graph, tensor, tensor,
+    { name = "tensor_mape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor MAPE loss")
+  assert_true(tfa.losses.TensorMAPELoss == tfa.losses.tensor_mape_loss)
+end)
+
+test("tensor_smape_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tsmape_l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_smape_loss(graph, tensor, tensor,
+    { name = "tensor_smape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor SMAPE loss")
+  assert_true(tfa.losses.TensorSMAPELoss == tfa.losses.tensor_smape_loss)
+end)
+
+test("tensor_r2_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tr2_l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_r2_loss(graph, tensor, tensor,
+    { name = "tensor_r2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor R2 loss")
+  assert_true(tfa.losses.TensorR2Loss == tfa.losses.tensor_r2_loss)
+end)
+
+test("tensor_explained_variance_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tev_l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_explained_variance_loss(graph, tensor,
+    tensor, { name = "tensor_explained_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor explained variance loss")
+  assert_true(tfa.losses.TensorExplainedVarianceLoss ==
+    tfa.losses.tensor_explained_variance_loss)
+end)
+
+test("tensor_msle_loss is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmsle_l_tensor",
+    "float32")
+  local output = tfa.losses.tensor_msle_loss(graph, tensor, tensor,
+    { name = "tensor_msle_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor MSLE loss")
+  assert_true(tfa.losses.TensorMSLELoss == tfa.losses.tensor_msle_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

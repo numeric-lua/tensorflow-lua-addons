@@ -87,6 +87,7 @@
 - matrix bias/max-abs-error/R2/explained-variance/MSLE metrics;
 - tensor mean/variance/std/L1-norm/L2-norm metrics;
 - tensor L1/L2/RMSE/max-error/cosine losses;
+- tensor MAPE/SMAPE/R2/explained-variance/MSLE losses;
 - tensor L1/L2/Frobenius/relative-error/cosine-similarity metrics;
 - tensor max/min/range/absolute-mean/positive-ratio metrics;
 - tensor positive/negative/zero/nonzero counts and absolute-max metrics;
@@ -109,7 +110,7 @@
 
 ### Tests
 
-- 1175 graph-mode tests.
+- 1180 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
