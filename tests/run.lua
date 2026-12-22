@@ -16142,6 +16142,62 @@ test("vector_msle_loss is zero for equal vectors", function()
   assert_true(tfa.losses.VectorMSLELoss == tfa.losses.vector_msle_loss)
 end)
 
+test("matrix_mape_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmape_l_matrix",
+    "float32")
+  local output = tfa.losses.matrix_mape_loss(graph, matrix, matrix,
+    { name = "matrix_mape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix MAPE loss")
+  assert_true(tfa.losses.MatrixMAPELoss == tfa.losses.matrix_mape_loss)
+end)
+
+test("matrix_smape_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "msmape_l_matrix",
+    "float32")
+  local output = tfa.losses.matrix_smape_loss(graph, matrix, matrix,
+    { name = "matrix_smape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix SMAPE loss")
+  assert_true(tfa.losses.MatrixSMAPELoss == tfa.losses.matrix_smape_loss)
+end)
+
+test("matrix_r2_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mr2_l_matrix",
+    "float32")
+  local output = tfa.losses.matrix_r2_loss(graph, matrix, matrix,
+    { name = "matrix_r2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix R2 loss")
+  assert_true(tfa.losses.MatrixR2Loss == tfa.losses.matrix_r2_loss)
+end)
+
+test("matrix_explained_variance_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mev_l_matrix",
+    "float32")
+  local output = tfa.losses.matrix_explained_variance_loss(graph, matrix,
+    matrix, { name = "matrix_explained_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix explained variance loss")
+  assert_true(tfa.losses.MatrixExplainedVarianceLoss ==
+    tfa.losses.matrix_explained_variance_loss)
+end)
+
+test("matrix_msle_loss is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmsle_l_matrix",
+    "float32")
+  local output = tfa.losses.matrix_msle_loss(graph, matrix, matrix,
+    { name = "matrix_msle_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix MSLE loss")
+  assert_true(tfa.losses.MatrixMSLELoss == tfa.losses.matrix_msle_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

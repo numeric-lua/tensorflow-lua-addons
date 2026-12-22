@@ -75,6 +75,7 @@
 - vector angle/L1/L2/L-infinity/relative-error metrics;
 - matrix Frobenius-norm/mean/std/max-abs/trace metrics;
 - matrix L1/L2/Frobenius/max-error/cosine losses;
+- matrix MAPE/SMAPE/R2/explained-variance/MSLE losses;
 - matrix Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - matrix L1/L2/Frobenius/relative-error/cosine-similarity metrics;
 - matrix diagonal/off-diagonal/symmetry/positive-ratio/negative-ratio metrics;
@@ -111,7 +112,7 @@
 
 ### Tests
 
-- 1185 graph-mode tests.
+- 1190 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

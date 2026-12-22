@@ -778,6 +778,9 @@ objectives;
 objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
+`matrix_mape_loss`, `matrix_smape_loss`, `matrix_r2_loss`,
+`matrix_explained_variance_loss`, and `matrix_msle_loss` add relative-error
+objectives;
 `matrix_huber_loss`, `matrix_pseudo_huber_loss`, `matrix_log_cosh_loss`,
 `matrix_charbonnier_loss`, and `matrix_pinball_loss` add robust matrix
 objectives;
@@ -1009,6 +1012,9 @@ objectives;
 objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
+`matrix_mape_loss`, `matrix_smape_loss`, `matrix_r2_loss`,
+`matrix_explained_variance_loss`, and `matrix_msle_loss` add relative-error
+objectives;
 `matrix_huber_loss`, `matrix_pseudo_huber_loss`, `matrix_log_cosh_loss`,
 `matrix_charbonnier_loss`, and `matrix_pinball_loss` add robust matrix
 objectives;
@@ -1244,6 +1250,9 @@ objectives;
 objectives;
 `matrix_l1_loss`, `matrix_l2_loss`, `matrix_frobenius_loss`,
 `matrix_max_error`, and `matrix_cosine_loss` add matrix objectives;
+`matrix_mape_loss`, `matrix_smape_loss`, `matrix_r2_loss`,
+`matrix_explained_variance_loss`, and `matrix_msle_loss` add relative-error
+objectives;
 `matrix_huber_loss`, `matrix_pseudo_huber_loss`, `matrix_log_cosh_loss`,
 `matrix_charbonnier_loss`, and `matrix_pinball_loss` add robust matrix
 objectives;
