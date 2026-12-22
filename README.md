@@ -798,6 +798,8 @@ measure vector prediction error;
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
 `matrix_relative_error`, and `matrix_cosine_similarity` compare matrices;
+`matrix_mae`, `matrix_mse`, `matrix_rmse`, `matrix_mape`, and `matrix_smape`
+measure matrix prediction error;
 `matrix_diagonal_mean`, `matrix_off_diagonal_mean`, `matrix_symmetry_error`,
 `matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `matrix_positive_count`, `matrix_negative_count`, `matrix_zero_count`,
@@ -1008,6 +1010,8 @@ measure vector prediction error;
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
 `matrix_relative_error`, and `matrix_cosine_similarity` compare matrices;
+`matrix_mae`, `matrix_mse`, `matrix_rmse`, `matrix_mape`, and `matrix_smape`
+measure matrix prediction error;
 `matrix_diagonal_mean`, `matrix_off_diagonal_mean`, `matrix_symmetry_error`,
 `matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `matrix_positive_count`, `matrix_negative_count`, `matrix_zero_count`,
@@ -1222,6 +1226,8 @@ measure vector prediction error;
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
 `matrix_relative_error`, and `matrix_cosine_similarity` compare matrices;
+`matrix_mae`, `matrix_mse`, `matrix_rmse`, `matrix_mape`, and `matrix_smape`
+measure matrix prediction error;
 `matrix_diagonal_mean`, `matrix_off_diagonal_mean`, `matrix_symmetry_error`,
 `matrix_positive_ratio`, and `matrix_negative_ratio` add structure metrics;
 `matrix_positive_count`, `matrix_negative_count`, `matrix_zero_count`,

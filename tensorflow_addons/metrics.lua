@@ -9319,4 +9319,73 @@ end
 
 Metrics.VectorSMAPE = Metrics.vector_smape
 
+function Metrics.matrix_mae(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_mae"
+  local _, _, difference = matrix_pair_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixMAE = Metrics.matrix_mae
+
+function Metrics.matrix_mse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_mse"
+  local _, _, difference = matrix_pair_values(graph, target, prediction, name)
+  local squared = tf.square(graph, difference, name .. "/squared", "float32")
+  return tf.reduce_mean(graph, squared, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixMSE = Metrics.matrix_mse
+
+function Metrics.matrix_rmse(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_rmse"
+  local _, _, difference = matrix_pair_values(graph, target, prediction, name)
+  local mean = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0, 1 }, name .. "/mean", "float32",
+    false)
+  return tf.sqrt(graph, mean, name, "float32")
+end
+
+Metrics.MatrixRMSE = Metrics.matrix_rmse
+
+function Metrics.matrix_mape(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_mape"
+  local targets, _, difference = matrix_pair_values(graph, target, prediction,
+    name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, absolute, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixMAPE = Metrics.matrix_mape
+
+function Metrics.matrix_smape(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "matrix_smape"
+  local targets, predictions, difference = matrix_pair_values(graph, target,
+    prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), absolute, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.abs(graph, predictions,
+    name .. "/prediction_absolute", "float32"), name .. "/denominator_sum",
+    "float32")
+  denominator = tf.add(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, numerator, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0, 1 }, name, "float32", false)
+end
+
+Metrics.MatrixSMAPE = Metrics.matrix_smape
+
 return Metrics
