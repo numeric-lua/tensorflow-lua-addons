@@ -757,7 +757,10 @@ properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
 objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
 `curve_log_cosh_loss`, `curve_charbonnier_loss`, and `curve_pinball_loss` add
-robust curve objectives; `curve_mae`, `curve_mse`, `curve_rmse`,
+robust curve objectives; `curve_l1_regularization_loss`,
+`curve_l2_regularization_loss`, `curve_euclidean_regularization_loss`,
+`curve_max_regularization_loss`, and `curve_range_regularization_loss` add
+curve regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -977,7 +980,10 @@ properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
 objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
 `curve_log_cosh_loss`, `curve_charbonnier_loss`, and `curve_pinball_loss` add
-robust curve objectives; `curve_mae`, `curve_mse`, `curve_rmse`,
+robust curve objectives; `curve_l1_regularization_loss`,
+`curve_l2_regularization_loss`, `curve_euclidean_regularization_loss`,
+`curve_max_regularization_loss`, and `curve_range_regularization_loss` add
+curve regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1201,7 +1207,10 @@ properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
 objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
 `curve_log_cosh_loss`, `curve_charbonnier_loss`, and `curve_pinball_loss` add
-robust curve objectives; `curve_mae`, `curve_mse`, `curve_rmse`,
+robust curve objectives; `curve_l1_regularization_loss`,
+`curve_l2_regularization_loss`, `curve_euclidean_regularization_loss`,
+`curve_max_regularization_loss`, and `curve_range_regularization_loss` add
+curve regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,

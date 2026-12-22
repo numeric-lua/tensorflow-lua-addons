@@ -15920,6 +15920,61 @@ test("tensor_msle is zero for equal tensors", function()
   assert_true(tfa.metrics.TensorMSLE == tfa.metrics.tensor_msle)
 end)
 
+test("curve_l1_regularization_loss averages absolute entries", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cl1r_curve", "float32")
+  local output = tfa.losses.curve_l1_regularization_loss(graph, curve,
+    { name = "curve_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve L1 regularization")
+  assert_true(tfa.losses.CurveL1RegularizationLoss ==
+    tfa.losses.curve_l1_regularization_loss)
+end)
+
+test("curve_l2_regularization_loss averages squared entries", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cl2r_curve", "float32")
+  local output = tfa.losses.curve_l2_regularization_loss(graph, curve,
+    { name = "curve_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, 14 / 3, 1e-6, "curve L2 regularization")
+  assert_true(tfa.losses.CurveL2RegularizationLoss ==
+    tfa.losses.curve_l2_regularization_loss)
+end)
+
+test("curve_euclidean_regularization_loss computes norm", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "ceur_curve", "float32")
+  local output = tfa.losses.curve_euclidean_regularization_loss(graph, curve,
+    { name = "curve_euclidean_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(14), 1e-6, "curve Euclidean regularization")
+  assert_true(tfa.losses.CurveEuclideanRegularizationLoss ==
+    tfa.losses.curve_euclidean_regularization_loss)
+end)
+
+test("curve_max_regularization_loss returns maximum absolute entry", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmxr_curve", "float32")
+  local output = tfa.losses.curve_max_regularization_loss(graph, curve,
+    { name = "curve_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "curve max regularization")
+  assert_true(tfa.losses.CurveMaxRegularizationLoss ==
+    tfa.losses.curve_max_regularization_loss)
+end)
+
+test("curve_range_regularization_loss measures entry range", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "crgr_curve", "float32")
+  local output = tfa.losses.curve_range_regularization_loss(graph, curve,
+    { name = "curve_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve range regularization")
+  assert_true(tfa.losses.CurveRangeRegularizationLoss ==
+    tfa.losses.curve_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
