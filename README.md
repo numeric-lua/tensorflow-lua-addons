@@ -781,6 +781,9 @@ objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
 `matrix_off_diagonal_loss`, `matrix_l1_regularization_loss`, and
 `matrix_frobenius_regularization_loss` add structural objectives;
+`matrix_l2_regularization_loss`, `matrix_max_regularization_loss`,
+`matrix_range_regularization_loss`, `matrix_diagonal_regularization_loss`,
+and `matrix_off_diagonal_regularization_loss` add matrix regularization;
 `tensor_l1_loss`, `tensor_l2_loss`, `tensor_rmse_loss`, `tensor_max_error`,
 and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
@@ -1004,6 +1007,9 @@ objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
 `matrix_off_diagonal_loss`, `matrix_l1_regularization_loss`, and
 `matrix_frobenius_regularization_loss` add structural objectives;
+`matrix_l2_regularization_loss`, `matrix_max_regularization_loss`,
+`matrix_range_regularization_loss`, `matrix_diagonal_regularization_loss`,
+and `matrix_off_diagonal_regularization_loss` add matrix regularization;
 `tensor_l1_loss`, `tensor_l2_loss`, `tensor_rmse_loss`, `tensor_max_error`,
 and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,
@@ -1231,6 +1237,9 @@ objectives;
 `matrix_symmetry_loss`, `matrix_diagonal_loss`,
 `matrix_off_diagonal_loss`, `matrix_l1_regularization_loss`, and
 `matrix_frobenius_regularization_loss` add structural objectives;
+`matrix_l2_regularization_loss`, `matrix_max_regularization_loss`,
+`matrix_range_regularization_loss`, `matrix_diagonal_regularization_loss`,
+and `matrix_off_diagonal_regularization_loss` add matrix regularization;
 `tensor_l1_loss`, `tensor_l2_loss`, `tensor_rmse_loss`, `tensor_max_error`,
 and `tensor_cosine_loss` add tensor-wide objectives;
 `tensor_l1_regularization_loss`, `tensor_l2_regularization_loss`,

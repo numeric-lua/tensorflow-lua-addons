@@ -7837,4 +7837,79 @@ end
 Losses.CurveRangeRegularizationLoss =
   Losses.curve_range_regularization_loss
 
+function Losses.matrix_l2_regularization_loss(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_l2_regularization_loss"
+  local values = matrix_loss_values(graph, matrix, matrix, name)
+  return tf.reduce_mean(graph, tf.square(graph, values, name .. "/squared",
+    "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.MatrixL2RegularizationLoss = Losses.matrix_l2_regularization_loss
+
+function Losses.matrix_max_regularization_loss(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_max_regularization_loss"
+  local values = matrix_loss_values(graph, matrix, matrix, name)
+  return tf.reduce_max(graph, tf.abs(graph, values, name .. "/absolute",
+    "float32"), { 0, 1 }, name, "float32", false)
+end
+
+Losses.MatrixMaxRegularizationLoss = Losses.matrix_max_regularization_loss
+
+function Losses.matrix_range_regularization_loss(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_range_regularization_loss"
+  local values = matrix_loss_values(graph, matrix, matrix, name)
+  local maximum = tf.reduce_max(graph, values, { 0, 1 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0, 1 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.MatrixRangeRegularizationLoss =
+  Losses.matrix_range_regularization_loss
+
+function Losses.matrix_diagonal_regularization_loss(graph, matrix, options)
+  options = options or {}
+  local name = options.name or "matrix_diagonal_regularization_loss"
+  local size = options.size
+  if type(size) ~= "number" or size < 1 then
+    error(name .. " requires a positive options.size", 3)
+  end
+  local values = matrix_loss_values(graph, matrix, matrix, name)
+  local identity = embedding_loss_identity(graph, size, name .. "/identity")
+  local total = tf.reduce_sum(graph, tf.mul(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), identity, name .. "/diagonal_product",
+    "float32"), { 0, 1 }, name .. "/total", "float32", false)
+  return tf.div(graph, total, tf.constant(graph, size, name .. "/size",
+    "float32"), name, "float32")
+end
+
+Losses.MatrixDiagonalRegularizationLoss =
+  Losses.matrix_diagonal_regularization_loss
+
+function Losses.matrix_off_diagonal_regularization_loss(graph, matrix,
+    options)
+  options = options or {}
+  local name = options.name or "matrix_off_diagonal_regularization_loss"
+  local size = options.size
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.size >= 2", 3)
+  end
+  local values = matrix_loss_values(graph, matrix, matrix, name)
+  local identity = embedding_loss_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  local total = tf.reduce_sum(graph, tf.mul(graph, tf.square(graph, values,
+    name .. "/squared", "float32"), mask, name .. "/masked_product",
+    "float32"), { 0, 1 }, name .. "/total", "float32", false)
+  return tf.div(graph, total, tf.constant(graph, size * size - size,
+    name .. "/count", "float32"), name, "float32")
+end
+
+Losses.MatrixOffDiagonalRegularizationLoss =
+  Losses.matrix_off_diagonal_regularization_loss
+
 return Losses

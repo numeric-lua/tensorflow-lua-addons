@@ -79,6 +79,7 @@
 - matrix diagonal/off-diagonal/symmetry/positive-ratio/negative-ratio metrics;
 - matrix diagonal-std/max/min, off-diagonal-std, absolute-mean metrics;
 - matrix symmetry/diagonal/off-diagonal/L1-regularization/Frobenius-regularization losses;
+- matrix L2/max/range/diagonal/off-diagonal regularization losses;
 - matrix diagonal-variance/range and off-diagonal max/min/range metrics;
 - matrix positive/negative/zero/nonzero counts and entrywise-sum metrics;
 - matrix zero/nonzero ratios, midrange, absolute-min, and range metrics;
@@ -108,7 +109,7 @@
 
 ### Tests
 
-- 1170 graph-mode tests.
+- 1175 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

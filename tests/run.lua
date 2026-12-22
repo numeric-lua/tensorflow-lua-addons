@@ -15975,6 +15975,66 @@ test("curve_range_regularization_loss measures entry range", function()
     tfa.losses.curve_range_regularization_loss)
 end)
 
+test("matrix_l2_regularization_loss averages squared entries", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "ml2r_matrix",
+    "float32")
+  local output = tfa.losses.matrix_l2_regularization_loss(graph, matrix,
+    { name = "matrix_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, 6.25, 1e-6, "matrix L2 regularization")
+  assert_true(tfa.losses.MatrixL2RegularizationLoss ==
+    tfa.losses.matrix_l2_regularization_loss)
+end)
+
+test("matrix_max_regularization_loss returns maximum absolute entry", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "mmxr_matrix",
+    "float32")
+  local output = tfa.losses.matrix_max_regularization_loss(graph, matrix,
+    { name = "matrix_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "matrix max regularization")
+  assert_true(tfa.losses.MatrixMaxRegularizationLoss ==
+    tfa.losses.matrix_max_regularization_loss)
+end)
+
+test("matrix_range_regularization_loss measures entry range", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "mrgr_matrix",
+    "float32")
+  local output = tfa.losses.matrix_range_regularization_loss(graph, matrix,
+    { name = "matrix_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "matrix range regularization")
+  assert_true(tfa.losses.MatrixRangeRegularizationLoss ==
+    tfa.losses.matrix_range_regularization_loss)
+end)
+
+test("matrix_diagonal_regularization_loss averages squared diagonal", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "mdgr_matrix",
+    "float32")
+  local output = tfa.losses.matrix_diagonal_regularization_loss(graph, matrix,
+    { size = 2, name = "matrix_diagonal_reg" })
+  local value = run(graph, {}, output)
+  near(value, 8.5, 1e-6, "matrix diagonal regularization")
+  assert_true(tfa.losses.MatrixDiagonalRegularizationLoss ==
+    tfa.losses.matrix_diagonal_regularization_loss)
+end)
+
+test("matrix_off_diagonal_regularization_loss averages squared off-diagonal", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 2, 4 } }, "modgr_matrix",
+    "float32")
+  local output = tfa.losses.matrix_off_diagonal_regularization_loss(graph,
+    matrix, { size = 2, name = "matrix_off_diagonal_reg" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "matrix off-diagonal regularization")
+  assert_true(tfa.losses.MatrixOffDiagonalRegularizationLoss ==
+    tfa.losses.matrix_off_diagonal_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
