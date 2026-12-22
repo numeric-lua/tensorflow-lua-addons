@@ -15806,6 +15806,63 @@ test("vector_msle is zero for equal vectors", function()
   assert_true(tfa.metrics.VectorMSLE == tfa.metrics.vector_msle)
 end)
 
+test("matrix_bias is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mbias_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_bias(graph, matrix, matrix,
+    { name = "matrix_bias" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix bias")
+  assert_true(tfa.metrics.MatrixBias == tfa.metrics.matrix_bias)
+end)
+
+test("matrix_max_abs_error is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmaxerr_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_max_abs_error(graph, matrix, matrix,
+    { name = "matrix_max_abs_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix max abs error")
+  assert_true(tfa.metrics.MatrixMaxAbsError ==
+    tfa.metrics.matrix_max_abs_error)
+end)
+
+test("matrix_r2_score is one for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mr2_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_r2_score(graph, matrix, matrix,
+    { name = "matrix_r2_score" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix R2 score")
+  assert_true(tfa.metrics.MatrixR2Score == tfa.metrics.matrix_r2_score)
+end)
+
+test("matrix_explained_variance is one for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mev_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_explained_variance(graph, matrix, matrix,
+    { name = "matrix_explained_variance" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "matrix explained variance")
+  assert_true(tfa.metrics.MatrixExplainedVariance ==
+    tfa.metrics.matrix_explained_variance)
+end)
+
+test("matrix_msle is zero for equal matrices", function()
+  local graph = tf.Graph.new()
+  local matrix = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "mmsle_matrix",
+    "float32")
+  local output = tfa.metrics.matrix_msle(graph, matrix, matrix,
+    { name = "matrix_msle" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "matrix MSLE")
+  assert_true(tfa.metrics.MatrixMSLE == tfa.metrics.matrix_msle)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
