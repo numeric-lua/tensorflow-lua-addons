@@ -88,6 +88,7 @@
 - tensor max/min/range/absolute-mean/positive-ratio metrics;
 - tensor positive/negative/zero/nonzero counts and absolute-max metrics;
 - tensor negative/zero/nonzero ratios, absolute-min, and midrange metrics;
+- tensor MAE/MSE/RMSE/MAPE/SMAPE metrics;
 - tensor L1/L2/Frobenius/max/range regularization losses;
 - tensor Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - vector L1/L2/euclidean/max/range regularization losses;
@@ -103,7 +104,7 @@
 
 ### Tests
 
-- 1145 graph-mode tests.
+- 1150 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

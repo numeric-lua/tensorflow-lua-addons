@@ -15699,6 +15699,61 @@ test("matrix_smape is zero for equal matrices", function()
   assert_true(tfa.metrics.MatrixSMAPE == tfa.metrics.matrix_smape)
 end)
 
+test("tensor_mae is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmae_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_mae(graph, tensor, tensor,
+    { name = "tensor_mae" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor MAE")
+  assert_true(tfa.metrics.TensorMAE == tfa.metrics.tensor_mae)
+end)
+
+test("tensor_mse is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmse_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_mse(graph, tensor, tensor,
+    { name = "tensor_mse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor MSE")
+  assert_true(tfa.metrics.TensorMSE == tfa.metrics.tensor_mse)
+end)
+
+test("tensor_rmse is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "trmse2_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_rmse(graph, tensor, tensor,
+    { name = "tensor_rmse" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor RMSE")
+  assert_true(tfa.metrics.TensorRMSE == tfa.metrics.tensor_rmse)
+end)
+
+test("tensor_mape is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tmape_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_mape(graph, tensor, tensor,
+    { name = "tensor_mape" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor MAPE")
+  assert_true(tfa.metrics.TensorMAPE == tfa.metrics.tensor_mape)
+end)
+
+test("tensor_smape is zero for equal tensors", function()
+  local graph = tf.Graph.new()
+  local tensor = tf.constant(graph, { { 1, 2 }, { 3, 4 } }, "tsmape_tensor",
+    "float32")
+  local output = tfa.metrics.tensor_smape(graph, tensor, tensor,
+    { name = "tensor_smape" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "tensor SMAPE")
+  assert_true(tfa.metrics.TensorSMAPE == tfa.metrics.tensor_smape)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

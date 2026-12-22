@@ -814,7 +814,9 @@ magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
 `tensor_variance`, `tensor_std`, `tensor_l1_norm`, and `tensor_l2_norm` add
 tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_frobenius_distance`, `tensor_relative_error`, and
-`tensor_cosine_similarity` compare tensors; `tensor_max`, `tensor_min`,
+`tensor_cosine_similarity` compare tensors; `tensor_mae`, `tensor_mse`,
+`tensor_rmse`, `tensor_mape`, and `tensor_smape` measure tensor prediction
+error; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
@@ -1026,7 +1028,9 @@ magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
 `tensor_variance`, `tensor_std`, `tensor_l1_norm`, and `tensor_l2_norm` add
 tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_frobenius_distance`, `tensor_relative_error`, and
-`tensor_cosine_similarity` compare tensors; `tensor_max`, `tensor_min`,
+`tensor_cosine_similarity` compare tensors; `tensor_mae`, `tensor_mse`,
+`tensor_rmse`, `tensor_mape`, and `tensor_smape` measure tensor prediction
+error; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
@@ -1242,7 +1246,9 @@ magnitude diagnostics; `matrix_diagonal_variance`, `matrix_diagonal_range`,
 `tensor_variance`, `tensor_std`, `tensor_l1_norm`, and `tensor_l2_norm` add
 tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_frobenius_distance`, `tensor_relative_error`, and
-`tensor_cosine_similarity` compare tensors; `tensor_max`, `tensor_min`,
+`tensor_cosine_similarity` compare tensors; `tensor_mae`, `tensor_mse`,
+`tensor_rmse`, `tensor_mape`, and `tensor_smape` measure tensor prediction
+error; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
