@@ -9640,4 +9640,95 @@ end
 
 Metrics.MatrixMSLE = Metrics.matrix_msle
 
+function Metrics.tensor_bias(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_bias"
+  local _, _, difference = tensor_pair_values(graph, target, prediction, name)
+  return tf.reduce_mean(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorBias = Metrics.tensor_bias
+
+function Metrics.tensor_max_abs_error(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_max_abs_error"
+  local _, _, difference = tensor_pair_values(graph, target, prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_max(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.TensorMaxAbsError = Metrics.tensor_max_abs_error
+
+function Metrics.tensor_r2_score(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_r2_score"
+  local targets, _, difference = tensor_pair_values(graph, target, prediction,
+    name)
+  local mean_target = tf.reduce_mean(graph, targets, { 0 }, name .. "/mean",
+    "float32", false)
+  local centered = tf.sub(graph, targets, mean_target, name .. "/centered",
+    "float32")
+  local total = tf.reduce_sum(graph, tf.square(graph, centered,
+    name .. "/centered_squared", "float32"), { 0 }, name .. "/total",
+    "float32", false)
+  local residual = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/residual_squared", "float32"), { 0 }, name .. "/residual",
+    "float32", false)
+  local denominator = tf.add(graph, total, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    tf.div(graph, residual, denominator, name .. "/ratio", "float32"), name,
+    "float32")
+end
+
+Metrics.TensorR2Score = Metrics.tensor_r2_score
+
+function Metrics.tensor_explained_variance(graph, target, prediction,
+    options)
+  options = options or {}
+  local name = options.name or "tensor_explained_variance"
+  local targets, _, difference = tensor_pair_values(graph, target, prediction,
+    name)
+  local mean_error = tf.reduce_mean(graph, difference, { 0 },
+    name .. "/mean_error", "float32", false)
+  local centered_error = tf.sub(graph, difference, mean_error,
+    name .. "/centered_error", "float32")
+  local error_variance = tf.reduce_mean(graph, tf.square(graph,
+    centered_error, name .. "/error_squared", "float32"), { 0 },
+    name .. "/error_variance", "float32", false)
+  local mean_target = tf.reduce_mean(graph, targets, { 0 },
+    name .. "/mean_target", "float32", false)
+  local centered_target = tf.sub(graph, targets, mean_target,
+    name .. "/centered_target", "float32")
+  local target_variance = tf.reduce_mean(graph, tf.square(graph,
+    centered_target, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_variance", "float32", false)
+  local denominator = tf.add(graph, target_variance, tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  return tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    tf.div(graph, error_variance, denominator, name .. "/ratio", "float32"),
+    name, "float32")
+end
+
+Metrics.TensorExplainedVariance = Metrics.tensor_explained_variance
+
+function Metrics.tensor_msle(graph, target, prediction, options)
+  options = options or {}
+  local name = options.name or "tensor_msle"
+  local targets, predictions = tensor_pair_values(graph, target, prediction,
+    name)
+  local one = tf.constant(graph, 1, name .. "/one", "float32")
+  local target_log = tf.log(graph, tf.add(graph, targets, one,
+    name .. "/target_plus_one", "float32"), name .. "/target_log", "float32")
+  local prediction_log = tf.log(graph, tf.add(graph, predictions, one,
+    name .. "/prediction_plus_one", "float32"),
+    name .. "/prediction_log", "float32")
+  local difference = tf.sub(graph, prediction_log, target_log,
+    name .. "/log_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.TensorMSLE = Metrics.tensor_msle
+
 return Metrics
