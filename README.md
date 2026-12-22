@@ -767,6 +767,9 @@ curve regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`vector_mape_loss`, `vector_smape_loss`, `vector_r2_loss`,
+`vector_explained_variance_loss`, and `vector_msle_loss` add relative-error
+objectives;
 `vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
 `vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
 `vector_range_regularization_loss` add vector regularization;
@@ -995,6 +998,9 @@ curve regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`vector_mape_loss`, `vector_smape_loss`, `vector_r2_loss`,
+`vector_explained_variance_loss`, and `vector_msle_loss` add relative-error
+objectives;
 `vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
 `vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
 `vector_range_regularization_loss` add vector regularization;
@@ -1227,6 +1233,9 @@ curve regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
+`vector_mape_loss`, `vector_smape_loss`, `vector_r2_loss`,
+`vector_explained_variance_loss`, and `vector_msle_loss` add relative-error
+objectives;
 `vector_l1_regularization_loss`, `vector_l2_regularization_loss`,
 `vector_euclidean_regularization_loss`, `vector_max_regularization_loss`, and
 `vector_range_regularization_loss` add vector regularization;

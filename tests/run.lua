@@ -16091,6 +16091,57 @@ test("tensor_msle_loss is zero for equal tensors", function()
   assert_true(tfa.losses.TensorMSLELoss == tfa.losses.tensor_msle_loss)
 end)
 
+test("vector_mape_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmape_l_vector", "float32")
+  local output = tfa.losses.vector_mape_loss(graph, vector, vector,
+    { name = "vector_mape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector MAPE loss")
+  assert_true(tfa.losses.VectorMAPELoss == tfa.losses.vector_mape_loss)
+end)
+
+test("vector_smape_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vsmape_l_vector", "float32")
+  local output = tfa.losses.vector_smape_loss(graph, vector, vector,
+    { name = "vector_smape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector SMAPE loss")
+  assert_true(tfa.losses.VectorSMAPELoss == tfa.losses.vector_smape_loss)
+end)
+
+test("vector_r2_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vr2_l_vector", "float32")
+  local output = tfa.losses.vector_r2_loss(graph, vector, vector,
+    { name = "vector_r2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector R2 loss")
+  assert_true(tfa.losses.VectorR2Loss == tfa.losses.vector_r2_loss)
+end)
+
+test("vector_explained_variance_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vev_l_vector", "float32")
+  local output = tfa.losses.vector_explained_variance_loss(graph, vector,
+    vector, { name = "vector_explained_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector explained variance loss")
+  assert_true(tfa.losses.VectorExplainedVarianceLoss ==
+    tfa.losses.vector_explained_variance_loss)
+end)
+
+test("vector_msle_loss is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmsle_l_vector", "float32")
+  local output = tfa.losses.vector_msle_loss(graph, vector, vector,
+    { name = "vector_msle_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector MSLE loss")
+  assert_true(tfa.losses.VectorMSLELoss == tfa.losses.vector_msle_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
