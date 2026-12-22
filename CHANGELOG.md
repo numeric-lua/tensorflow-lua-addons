@@ -96,6 +96,7 @@
 - vector positive/negative/zero/nonzero counts and absolute-max metrics;
 - vector sum/range/absolute-mean/positive-ratio/negative-ratio metrics;
 - vector MAE/MSE/RMSE/MAPE/SMAPE metrics;
+- vector bias/max-abs-error/R2/explained-variance/MSLE metrics;
 
 ### Fixed
 
@@ -104,7 +105,7 @@
 
 ### Tests
 
-- 1150 graph-mode tests.
+- 1155 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

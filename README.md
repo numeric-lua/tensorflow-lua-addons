@@ -793,7 +793,9 @@ objectives;
 diagnostics; `vector_sum`, `vector_range`, `vector_absolute_mean`,
 `vector_positive_ratio`, and `vector_negative_ratio` add vector summaries;
 `vector_mae`, `vector_mse`, `vector_rmse`, `vector_mape`, and `vector_smape`
-measure vector prediction error;
+measure vector prediction error; `vector_bias`, `vector_max_abs_error`,
+`vector_r2_score`, `vector_explained_variance`, and `vector_msle` extend
+vector error diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
@@ -1007,7 +1009,9 @@ objectives;
 diagnostics; `vector_sum`, `vector_range`, `vector_absolute_mean`,
 `vector_positive_ratio`, and `vector_negative_ratio` add vector summaries;
 `vector_mae`, `vector_mse`, `vector_rmse`, `vector_mape`, and `vector_smape`
-measure vector prediction error;
+measure vector prediction error; `vector_bias`, `vector_max_abs_error`,
+`vector_r2_score`, `vector_explained_variance`, and `vector_msle` extend
+vector error diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,
@@ -1225,7 +1229,9 @@ objectives;
 diagnostics; `vector_sum`, `vector_range`, `vector_absolute_mean`,
 `vector_positive_ratio`, and `vector_negative_ratio` add vector summaries;
 `vector_mae`, `vector_mse`, `vector_rmse`, `vector_mape`, and `vector_smape`
-measure vector prediction error;
+measure vector prediction error; `vector_bias`, `vector_max_abs_error`,
+`vector_r2_score`, `vector_explained_variance`, and `vector_msle` extend
+vector error diagnostics;
 `matrix_frobenius_norm`, `matrix_entrywise_mean`, `matrix_entrywise_std`,
 `matrix_max_abs`, and `matrix_trace` add matrix diagnostics;
 `matrix_l1_distance`, `matrix_l2_distance`, `matrix_frobenius_distance`,

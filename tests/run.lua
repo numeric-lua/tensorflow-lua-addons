@@ -15754,6 +15754,58 @@ test("tensor_smape is zero for equal tensors", function()
   assert_true(tfa.metrics.TensorSMAPE == tfa.metrics.tensor_smape)
 end)
 
+test("vector_bias is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vbias_vector", "float32")
+  local output = tfa.metrics.vector_bias(graph, vector, vector,
+    { name = "vector_bias" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector bias")
+  assert_true(tfa.metrics.VectorBias == tfa.metrics.vector_bias)
+end)
+
+test("vector_max_abs_error is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmaxerr_vector", "float32")
+  local output = tfa.metrics.vector_max_abs_error(graph, vector, vector,
+    { name = "vector_max_abs_error" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector max abs error")
+  assert_true(tfa.metrics.VectorMaxAbsError ==
+    tfa.metrics.vector_max_abs_error)
+end)
+
+test("vector_r2_score is one for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vr2_vector", "float32")
+  local output = tfa.metrics.vector_r2_score(graph, vector, vector,
+    { name = "vector_r2_score" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "vector R2 score")
+  assert_true(tfa.metrics.VectorR2Score == tfa.metrics.vector_r2_score)
+end)
+
+test("vector_explained_variance is one for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vev_vector", "float32")
+  local output = tfa.metrics.vector_explained_variance(graph, vector, vector,
+    { name = "vector_explained_variance" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "vector explained variance")
+  assert_true(tfa.metrics.VectorExplainedVariance ==
+    tfa.metrics.vector_explained_variance)
+end)
+
+test("vector_msle is zero for equal vectors", function()
+  local graph = tf.Graph.new()
+  local vector = tf.constant(graph, { 3, 4 }, "vmsle_vector", "float32")
+  local output = tfa.metrics.vector_msle(graph, vector, vector,
+    { name = "vector_msle" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "vector MSLE")
+  assert_true(tfa.metrics.VectorMSLE == tfa.metrics.vector_msle)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
