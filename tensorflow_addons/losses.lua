@@ -8529,4 +8529,76 @@ end
 
 Losses.PointBBoxVolumeLoss = Losses.point_bbox_volume_loss
 
+local function point_neighbor_loss_values(graph, points, options, name, nearest)
+  local distances, mask = point_loss_distances(graph, points, options, name)
+  local condition = tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32")
+  if nearest then
+    local sentinel = tf.constant(graph, 1e9, name .. "/large_positive",
+      "float32")
+    local masked = tf.where(graph, condition, distances, sentinel,
+      name .. "/masked", "float32")
+    return tf.reduce_min(graph, masked, { 1 }, name .. "/nearest", "float32",
+      false)
+  end
+  local sentinel = tf.constant(graph, -1e9, name .. "/large_negative",
+    "float32")
+  local masked = tf.where(graph, condition, distances, sentinel,
+    name .. "/masked", "float32")
+  return tf.reduce_max(graph, masked, { 1 }, name .. "/farthest", "float32",
+    false)
+end
+
+function Losses.point_nearest_neighbor_mean_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_nearest_neighbor_mean_loss"
+  local values = point_neighbor_loss_values(graph, points, options, name, true)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.PointNearestNeighborMeanLoss =
+  Losses.point_nearest_neighbor_mean_loss
+
+function Losses.point_nearest_neighbor_min_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_nearest_neighbor_min_loss"
+  local values = point_neighbor_loss_values(graph, points, options, name, true)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.PointNearestNeighborMinLoss =
+  Losses.point_nearest_neighbor_min_loss
+
+function Losses.point_nearest_neighbor_max_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_nearest_neighbor_max_loss"
+  local values = point_neighbor_loss_values(graph, points, options, name, true)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.PointNearestNeighborMaxLoss =
+  Losses.point_nearest_neighbor_max_loss
+
+function Losses.point_farthest_neighbor_mean_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_farthest_neighbor_mean_loss"
+  local values = point_neighbor_loss_values(graph, points, options, name,
+    false)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.PointFarthestNeighborMeanLoss =
+  Losses.point_farthest_neighbor_mean_loss
+
+function Losses.point_farthest_neighbor_min_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_farthest_neighbor_min_loss"
+  local values = point_neighbor_loss_values(graph, points, options, name,
+    false)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Losses.PointFarthestNeighborMinLoss =
+  Losses.point_farthest_neighbor_min_loss
+
 return Losses

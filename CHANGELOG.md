@@ -102,6 +102,7 @@
 - point-cloud nearest/farthest neighbor mean/min/max metrics;
 - point-cloud pairwise distance mean/variance/std/max/min losses;
 - point-cloud centroid-norm/spread/radius/bounding-box losses;
+- point-cloud nearest/farthest neighbor mean/min/max losses;
 - tensor L1/L2/Frobenius/max/range regularization losses;
 - tensor Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - vector L1/L2/euclidean/max/range regularization losses;
@@ -118,7 +119,7 @@
 
 ### Tests
 
-- 1220 graph-mode tests.
+- 1225 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 

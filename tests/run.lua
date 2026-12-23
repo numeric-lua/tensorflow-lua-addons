@@ -16541,6 +16541,66 @@ test("point_farthest_neighbor_min returns smallest farthest-neighbor distance", 
     tfa.metrics.point_farthest_neighbor_min)
 end)
 
+test("point_nearest_neighbor_mean_loss averages nearest-neighbor distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pnnml_points", "float32")
+  local output = tfa.losses.point_nearest_neighbor_mean_loss(graph, points,
+    { num_points = 3, name = "point_nearest_neighbor_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 4 / 3, 1e-6, "point nearest-neighbor mean loss")
+  assert_true(tfa.losses.PointNearestNeighborMeanLoss ==
+    tfa.losses.point_nearest_neighbor_mean_loss)
+end)
+
+test("point_nearest_neighbor_min_loss returns smallest nearest-neighbor distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pnnnl_points", "float32")
+  local output = tfa.losses.point_nearest_neighbor_min_loss(graph, points,
+    { num_points = 3, name = "point_nearest_neighbor_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "point nearest-neighbor min loss")
+  assert_true(tfa.losses.PointNearestNeighborMinLoss ==
+    tfa.losses.point_nearest_neighbor_min_loss)
+end)
+
+test("point_nearest_neighbor_max_loss returns largest nearest-neighbor distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pnnxl_points", "float32")
+  local output = tfa.losses.point_nearest_neighbor_max_loss(graph, points,
+    { num_points = 3, name = "point_nearest_neighbor_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "point nearest-neighbor max loss")
+  assert_true(tfa.losses.PointNearestNeighborMaxLoss ==
+    tfa.losses.point_nearest_neighbor_max_loss)
+end)
+
+test("point_farthest_neighbor_mean_loss averages farthest-neighbor distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pfnml_points", "float32")
+  local output = tfa.losses.point_farthest_neighbor_mean_loss(graph, points,
+    { num_points = 3, name = "point_farthest_neighbor_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 8 / 3, 1e-6, "point farthest-neighbor mean loss")
+  assert_true(tfa.losses.PointFarthestNeighborMeanLoss ==
+    tfa.losses.point_farthest_neighbor_mean_loss)
+end)
+
+test("point_farthest_neighbor_min_loss returns smallest farthest-neighbor distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pfnml2_points", "float32")
+  local output = tfa.losses.point_farthest_neighbor_min_loss(graph, points,
+    { num_points = 3, name = "point_farthest_neighbor_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "point farthest-neighbor min loss")
+  assert_true(tfa.losses.PointFarthestNeighborMinLoss ==
+    tfa.losses.point_farthest_neighbor_min_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
