@@ -8444,4 +8444,89 @@ end
 
 Losses.PointDistanceMinLoss = Losses.point_distance_min_loss
 
+local function point_geometry_loss_values(graph, points, options, name)
+  local size = options.num_points
+  if type(size) ~= "number" or size < 1 then
+    error(name .. " requires options.num_points >= 1", 3)
+  end
+  return tf.cast(graph, points, points.dtype or "float32", "float32",
+    name .. "/points")
+end
+
+function Losses.point_centroid_norm_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_centroid_norm_loss"
+  local values = point_geometry_loss_values(graph, points, options, name)
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, centroid,
+    name .. "/centroid_squared", "float32"), { 0 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Losses.PointCentroidNormLoss = Losses.point_centroid_norm_loss
+
+function Losses.point_spread_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_spread_loss"
+  local values = point_geometry_loss_values(graph, points, options, name)
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  local centered = tf.sub(graph, values, centroid, name .. "/centered",
+    "float32")
+  local squared_distance = tf.reduce_sum(graph, tf.square(graph, centered,
+    name .. "/centered_squared", "float32"), { 1 },
+    name .. "/squared_distance", "float32", false)
+  return tf.reduce_mean(graph, squared_distance, { 0 }, name, "float32", false)
+end
+
+Losses.PointSpreadLoss = Losses.point_spread_loss
+
+function Losses.point_radius_max_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_radius_max_loss"
+  local values = point_geometry_loss_values(graph, points, options, name)
+  local centroid = tf.reduce_mean(graph, values, { 0 }, name .. "/centroid",
+    "float32", false)
+  local centered = tf.sub(graph, values, centroid, name .. "/centered",
+    "float32")
+  local squared_distance = tf.reduce_sum(graph, tf.square(graph, centered,
+    name .. "/centered_squared", "float32"), { 1 },
+    name .. "/squared_distance", "float32", false)
+  return tf.sqrt(graph, tf.reduce_max(graph, squared_distance, { 0 },
+    name .. "/max_squared", "float32", false), name, "float32")
+end
+
+Losses.PointRadiusMaxLoss = Losses.point_radius_max_loss
+
+function Losses.point_bbox_diagonal_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_bbox_diagonal_loss"
+  local values = point_geometry_loss_values(graph, points, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  local extent = tf.sub(graph, maximum, minimum, name .. "/extent", "float32")
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, extent,
+    name .. "/extent_squared", "float32"), { 0 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Losses.PointBBoxDiagonalLoss = Losses.point_bbox_diagonal_loss
+
+function Losses.point_bbox_volume_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_bbox_volume_loss"
+  local values = point_geometry_loss_values(graph, points, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 }, name .. "/minimum",
+    "float32", false)
+  local extent = tf.sub(graph, maximum, minimum, name .. "/extent", "float32")
+  return tf.reduce_prod(graph, extent, { 0 }, name, "float32", false)
+end
+
+Losses.PointBBoxVolumeLoss = Losses.point_bbox_volume_loss
+
 return Losses

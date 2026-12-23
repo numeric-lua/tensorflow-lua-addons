@@ -16422,6 +16422,65 @@ test("point_bbox_volume multiplies bounding-box extents", function()
   assert_true(tfa.metrics.PointBBoxVolume == tfa.metrics.point_bbox_volume)
 end)
 
+test("point_centroid_norm_loss measures distance from origin", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pcnl_points",
+    "float32")
+  local output = tfa.losses.point_centroid_norm_loss(graph, points,
+    { num_points = 2, name = "point_centroid_norm_loss" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "point centroid norm loss")
+  assert_true(tfa.losses.PointCentroidNormLoss ==
+    tfa.losses.point_centroid_norm_loss)
+end)
+
+test("point_spread_loss measures mean squared distance to centroid", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pspl_points",
+    "float32")
+  local output = tfa.losses.point_spread_loss(graph, points,
+    { num_points = 2, name = "point_spread_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1.25, 1e-6, "point spread loss")
+  assert_true(tfa.losses.PointSpreadLoss == tfa.losses.point_spread_loss)
+end)
+
+test("point_radius_max_loss returns maximum distance to centroid", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "prml_points",
+    "float32")
+  local output = tfa.losses.point_radius_max_loss(graph, points,
+    { num_points = 2, name = "point_radius_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "point radius max loss")
+  assert_true(tfa.losses.PointRadiusMaxLoss ==
+    tfa.losses.point_radius_max_loss)
+end)
+
+test("point_bbox_diagonal_loss measures bounding-box diagonal", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pbdl_points",
+    "float32")
+  local output = tfa.losses.point_bbox_diagonal_loss(graph, points,
+    { num_points = 2, name = "point_bbox_diagonal_loss" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(5), 1e-6, "point bbox diagonal loss")
+  assert_true(tfa.losses.PointBBoxDiagonalLoss ==
+    tfa.losses.point_bbox_diagonal_loss)
+end)
+
+test("point_bbox_volume_loss multiplies bounding-box extents", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pbvl_points",
+    "float32")
+  local output = tfa.losses.point_bbox_volume_loss(graph, points,
+    { num_points = 2, name = "point_bbox_volume_loss" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "point bbox volume loss")
+  assert_true(tfa.losses.PointBBoxVolumeLoss ==
+    tfa.losses.point_bbox_volume_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
