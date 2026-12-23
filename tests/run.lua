@@ -16661,6 +16661,66 @@ test("curve_slope_pinball_loss is zero for equal curves", function()
     tfa.losses.curve_slope_pinball_loss)
 end)
 
+test("curve_curvature_huber_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cchuber_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cchuber_y", "float32")
+  local output = tfa.losses.curve_curvature_huber_loss(graph, x, y, y,
+    { length = 3, name = "curve_curvature_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature Huber loss")
+  assert_true(tfa.losses.CurveCurvatureHuberLoss ==
+    tfa.losses.curve_curvature_huber_loss)
+end)
+
+test("curve_curvature_pseudo_huber_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccphuber_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "ccphuber_y", "float32")
+  local output = tfa.losses.curve_curvature_pseudo_huber_loss(graph, x, y, y,
+    { length = 3, name = "curve_curvature_pseudo_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature pseudo-Huber loss")
+  assert_true(tfa.losses.CurveCurvaturePseudoHuberLoss ==
+    tfa.losses.curve_curvature_pseudo_huber_loss)
+end)
+
+test("curve_curvature_log_cosh_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cclogcosh_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cclogcosh_y", "float32")
+  local output = tfa.losses.curve_curvature_log_cosh_loss(graph, x, y, y,
+    { length = 3, name = "curve_curvature_log_cosh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature log-cosh loss")
+  assert_true(tfa.losses.CurveCurvatureLogCoshLoss ==
+    tfa.losses.curve_curvature_log_cosh_loss)
+end)
+
+test("curve_curvature_charbonnier_loss is zero for equal curves with zero epsilon", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cscharb_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cscharb_y", "float32")
+  local output = tfa.losses.curve_curvature_charbonnier_loss(graph, x, y, y,
+    { length = 3, epsilon = 0, name = "curve_curvature_charbonnier_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature Charbonnier loss")
+  assert_true(tfa.losses.CurveCurvatureCharbonnierLoss ==
+    tfa.losses.curve_curvature_charbonnier_loss)
+end)
+
+test("curve_curvature_pinball_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccpinball_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "ccpinball_y", "float32")
+  local output = tfa.losses.curve_curvature_pinball_loss(graph, x, y, y,
+    { length = 3, name = "curve_curvature_pinball_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature pinball loss")
+  assert_true(tfa.losses.CurveCurvaturePinballLoss ==
+    tfa.losses.curve_curvature_pinball_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
