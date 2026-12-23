@@ -16365,6 +16365,63 @@ test("point_distance_min_loss returns minimum distance", function()
     tfa.losses.point_distance_min_loss)
 end)
 
+test("point_centroid_norm measures distance from origin", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pcn_points",
+    "float32")
+  local output = tfa.metrics.point_centroid_norm(graph, points,
+    { num_points = 2, name = "point_centroid_norm" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "point centroid norm")
+  assert_true(tfa.metrics.PointCentroidNorm ==
+    tfa.metrics.point_centroid_norm)
+end)
+
+test("point_spread measures mean squared distance to centroid", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "psp_points",
+    "float32")
+  local output = tfa.metrics.point_spread(graph, points,
+    { num_points = 2, name = "point_spread" })
+  local value = run(graph, {}, output)
+  near(value, 1.25, 1e-6, "point spread")
+  assert_true(tfa.metrics.PointSpread == tfa.metrics.point_spread)
+end)
+
+test("point_radius_max returns maximum distance to centroid", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "prm_points",
+    "float32")
+  local output = tfa.metrics.point_radius_max(graph, points,
+    { num_points = 2, name = "point_radius_max" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "point radius max")
+  assert_true(tfa.metrics.PointRadiusMax == tfa.metrics.point_radius_max)
+end)
+
+test("point_bbox_diagonal measures bounding-box diagonal", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pbd_points",
+    "float32")
+  local output = tfa.metrics.point_bbox_diagonal(graph, points,
+    { num_points = 2, name = "point_bbox_diagonal" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(5), 1e-6, "point bbox diagonal")
+  assert_true(tfa.metrics.PointBBoxDiagonal ==
+    tfa.metrics.point_bbox_diagonal)
+end)
+
+test("point_bbox_volume multiplies bounding-box extents", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 2 } }, "pbv_points",
+    "float32")
+  local output = tfa.metrics.point_bbox_volume(graph, points,
+    { num_points = 2, name = "point_bbox_volume" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "point bbox volume")
+  assert_true(tfa.metrics.PointBBoxVolume == tfa.metrics.point_bbox_volume)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

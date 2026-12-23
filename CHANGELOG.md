@@ -98,6 +98,7 @@
 - tensor MAE/MSE/RMSE/MAPE/SMAPE metrics;
 - tensor bias/max-abs-error/R2/explained-variance/MSLE metrics;
 - point-cloud pairwise distance mean/variance/std/max/min metrics;
+- point-cloud centroid-norm/spread/radius/bounding-box metrics;
 - point-cloud pairwise distance mean/variance/std/max/min losses;
 - tensor L1/L2/Frobenius/max/range regularization losses;
 - tensor Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
@@ -115,7 +116,7 @@
 
 ### Tests
 
-- 1205 graph-mode tests.
+- 1210 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
