@@ -1,3 +1,89 @@
+# tensorflow-lua-addons 0.23.0
+
+- GAN losses: adversarial, generator, discriminator, Wasserstein, hinge,
+  least-squares, relativistic, BEGAN, feature-matching, DRAGAN, WGAN,
+  non-saturating, cycle-consistency, identity, perceptual,
+  feature-consistency, and CycleGAN;
+- depth losses: L1, L2, BerHu, SILog, and scale-invariant; depth metrics:
+  absolute, squared-relative, RMSE, log-RMSE, and depth-accuracy;
+- optical-flow: endpoint, angular, magnitude, outlier, and accuracy metrics,
+  plus flow L1/L2/endpoint/angular/magnitude losses;
+- point clouds: Chamfer, nearest-neighbor, earth-mover, and L1/L2 losses;
+  Chamfer, nearest-neighbor-accuracy, RMSE, MAE, and outlier metrics; and
+  point-cloud pairwise distance, centroid-norm, spread, radius,
+  bounding-box, and nearest/farthest neighbor metrics and losses;
+- pose and geometry: translation, rotation, pose, scale, and
+  registration-accuracy metrics and losses; normal angular, accuracy, RMSE,
+  MAE, and outlier metrics and cosine/L1/L2/angular/consistency losses; mesh
+  edge, face-area, perimeter, aspect-ratio, and surface-area metrics and
+  losses;
+- 3-D boxes and IoU: center, size, heading, volume, distance, diagonal,
+  surface-area, and aspect-ratio losses and metrics; 3-D IoU, GIoU, and DIoU
+  accuracy, outlier, MAE, RMSE, min, max, variance, std, and heading-cosine
+  losses and metrics; rotation-matrix RMSE, MAE, orthogonality, determinant,
+  L1/L2, and geodesic metrics and losses; quaternion angular, distance,
+  norm-error, accuracy, dot, L1/L2, cosine, and norm metrics and losses;
+- signal: energy, RMS, crest, RMS-error, SNR, peak, average, dynamic-range,
+  RMS-to-peak, zero-crossing, gradient, smoothness, energy, peak, and
+  positive/negative/zero-ratio/gradient-energy/smoothness metrics and
+  L1/L2/RMSE/cosine/SNR/peak/average/dynamic-range/gradient/smoothness/
+  positive/negative/zero-ratio/gradient-energy/smoothness losses; signal
+  MAD, variance, covariance, correlation, and cosine metrics;
+- histograms: mean, std, entropy, skewness, and kurtosis metrics; L1, L2,
+  cross-entropy, KL, Jensen-Shannon, chi-square, Bhattacharyya, Hellinger, TV,
+  and overlap divergences, metrics, and losses;
+- 2-D points and embeddings: distance, accuracy, MAE, RMSE, outlier metrics
+  and L1/L2/distance/RMSE/margin losses; embedding cosine/L2/centroid/
+  pairwise-cosine metrics and losses; embedding cosine std/max/min/
+  centroid-norm/variance metrics and cosine-std/max/centroid-norm/
+  centroid-distance/variance losses; embedding pairwise-variance and
+  centroid-cosine metrics and losses; embedding alignment, uniformity,
+  positive-negative-similarity, and gap metrics and losses; embedding
+  retrieval precision/recall/MRR/MAP/accuracy and hit-rate/F1/MRR@k/NDCG@k/
+  mean-rank metrics; embedding retrieval InfoNCE/margin/triplet/binary/
+  separation losses; embedding pairwise distance mean/variance/std/max/min
+  metrics and losses;
+- curves: length, AUC, gradient-mean, gradient-std, monotonicity, slope
+  max/min/variance, curvature mean/max, curvature-std, chord-length,
+  straightness, vertical-range, and absolute-slope metrics; curve L1/L2/
+  RMSE/max-error/area-error/MAPE/SMAPE/R2/explained-variance/MSLE losses;
+  curve slope L1/L2/RMSE/cosine and curvature L1 losses; curve and
+  curve-slope/curve-curvature Huber, pseudo-Huber, log-cosh, Charbonnier, and
+  pinball losses; curve L1/L2/euclidean/max/range regularization losses;
+  curve MAE/MSE/RMSE/MAPE/SMAPE and bias/max-abs-error/R2/
+  explained-variance/MSLE metrics;
+- vectors: L1/L2/L-infinity norms and cosine similarity/distance metrics;
+  L1/L2/RMSE/max-error/cosine losses; MAPE/SMAPE/R2/explained-variance/MSLE
+  losses; angle/L1/L2/L-infinity/relative-error metrics; L1/L2/euclidean/max/
+  range regularization losses; Huber/pseudo-Huber/log-cosh/Charbonnier/
+  pinball losses; positive/negative/zero/nonzero counts and absolute-max
+  metrics; sum/range/absolute-mean/positive-ratio/negative-ratio metrics; and
+  MAE/MSE/RMSE/MAPE/SMAPE and bias/max-abs-error/R2/explained-variance/MSLE
+  metrics;
+- matrices: Frobenius-norm/mean/std/max-abs/trace metrics; L1/L2/Frobenius/
+  max-error/cosine losses; MAPE/SMAPE/R2/explained-variance/MSLE losses;
+  Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses; L1/L2/Frobenius/
+  relative-error/cosine-similarity metrics; diagonal/off-diagonal/symmetry/
+  positive-ratio/negative-ratio metrics; diagonal-std/max/min, off-diagonal-std,
+  and absolute-mean metrics; symmetry/diagonal/off-diagonal/L1-regularization/
+  Frobenius-regularization losses; L2/max/range/diagonal/off-diagonal
+  regularization losses; diagonal-variance/range and off-diagonal max/min/
+  range metrics; positive/negative/zero/nonzero counts and entrywise-sum
+  metrics; zero/nonzero ratios, midrange, absolute-min, and range metrics;
+  MAE/MSE/RMSE/MAPE/SMAPE metrics; and bias/max-abs-error/R2/
+  explained-variance/MSLE metrics;
+- tensors: mean/variance/std/L1-norm/L2-norm metrics; L1/L2/RMSE/max-error/
+  cosine losses; MAPE/SMAPE/R2/explained-variance/MSLE losses; L1/L2/
+  Frobenius/relative-error/cosine-similarity metrics; max/min/range/
+  absolute-mean/positive-ratio metrics; positive/negative/zero/nonzero counts
+  and absolute-max metrics; negative/zero/nonzero ratios, absolute-min, and
+  midrange metrics; MAE/MSE/RMSE/MAPE/SMAPE metrics; bias/max-abs-error/R2/
+  explained-variance/MSLE metrics; L1/L2/Frobenius/max/range regularization
+  losses; and Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
+- fixed: embedding row normalization now broadcasts correctly for non-square
+  `[N, D]` embeddings;
+- 1235 graph-mode tests.
+
 # tensorflow-lua-addons 0.22.0
 
 - sequence and categorical losses/metrics: Jaccard, focal Tversky,

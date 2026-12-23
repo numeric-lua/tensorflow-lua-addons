@@ -1,9 +1,9 @@
 package = "tensorflow-lua-addons"
-version = "0.22.0-1"
+version = "0.23.0-1"
 
 source = {
   url = "git+https://github.com/numeric-lua/tensorflow-lua-addons.git",
-  tag = "v0.22.0",
+  tag = "v0.23.0",
 }
 
 description = {
