@@ -8230,4 +8230,118 @@ end
 
 Losses.MatrixMSLELoss = Losses.matrix_msle_loss
 
+function Losses.curve_mape_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_mape_loss"
+  local targets = curve_regularization_values(graph, y_true,
+    name .. "/target_value")
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, absolute, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0 }, name, "float32", false)
+end
+
+Losses.CurveMAPELoss = Losses.curve_mape_loss
+
+function Losses.curve_smape_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_smape_loss"
+  local targets = curve_regularization_values(graph, y_true,
+    name .. "/target_value")
+  local predictions = curve_regularization_values(graph, y_prediction,
+    name .. "/prediction_value")
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  local numerator = tf.mul(graph, tf.constant(graph, 2, name .. "/two",
+    "float32"), absolute, name .. "/numerator", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, targets,
+    name .. "/target_absolute", "float32"), tf.abs(graph, predictions,
+    name .. "/prediction_absolute", "float32"), name .. "/denominator_sum",
+    "float32")
+  denominator = tf.add(graph, denominator, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  local ratio = tf.div(graph, numerator, denominator, name .. "/ratio",
+    "float32")
+  return tf.reduce_mean(graph, ratio, { 0 }, name, "float32", false)
+end
+
+Losses.CurveSMAPELoss = Losses.curve_smape_loss
+
+function Losses.curve_r2_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_r2_loss"
+  local targets = curve_regularization_values(graph, y_true,
+    name .. "/target_value")
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local mean_target = tf.reduce_mean(graph, targets, { 0 }, name .. "/mean",
+    "float32", false)
+  local centered = tf.sub(graph, targets, mean_target, name .. "/centered",
+    "float32")
+  local total = tf.reduce_sum(graph, tf.square(graph, centered,
+    name .. "/centered_squared", "float32"), { 0 }, name .. "/total",
+    "float32", false)
+  local residual = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/residual_squared", "float32"), { 0 }, name .. "/residual",
+    "float32", false)
+  local denominator = tf.add(graph, total, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  return tf.div(graph, residual, denominator, name, "float32")
+end
+
+Losses.CurveR2Loss = Losses.curve_r2_loss
+
+function Losses.curve_explained_variance_loss(graph, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_explained_variance_loss"
+  local targets = curve_regularization_values(graph, y_true,
+    name .. "/target_value")
+  local difference = curve_loss_values(graph, y_true, y_prediction, name)
+  local mean_error = tf.reduce_mean(graph, difference, { 0 },
+    name .. "/mean_error", "float32", false)
+  local centered_error = tf.sub(graph, difference, mean_error,
+    name .. "/centered_error", "float32")
+  local error_variance = tf.reduce_mean(graph, tf.square(graph,
+    centered_error, name .. "/error_squared", "float32"), { 0 },
+    name .. "/error_variance", "float32", false)
+  local mean_target = tf.reduce_mean(graph, targets, { 0 },
+    name .. "/mean_target", "float32", false)
+  local centered_target = tf.sub(graph, targets, mean_target,
+    name .. "/centered_target", "float32")
+  local target_variance = tf.reduce_mean(graph, tf.square(graph,
+    centered_target, name .. "/target_squared", "float32"), { 0 },
+    name .. "/target_variance", "float32", false)
+  local denominator = tf.add(graph, target_variance, tf.constant(graph,
+    1e-12, name .. "/epsilon", "float32"), name .. "/denominator", "float32")
+  return tf.div(graph, error_variance, denominator, name, "float32")
+end
+
+Losses.CurveExplainedVarianceLoss =
+  Losses.curve_explained_variance_loss
+
+function Losses.curve_msle_loss(graph, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_msle_loss"
+  local targets = curve_regularization_values(graph, y_true,
+    name .. "/target_value")
+  local predictions = curve_regularization_values(graph, y_prediction,
+    name .. "/prediction_value")
+  local one = tf.constant(graph, 1, name .. "/one", "float32")
+  local target_log = tf.log(graph, tf.add(graph, targets, one,
+    name .. "/target_plus_one", "float32"), name .. "/target_log", "float32")
+  local prediction_log = tf.log(graph, tf.add(graph, predictions, one,
+    name .. "/prediction_plus_one", "float32"),
+    name .. "/prediction_log", "float32")
+  local difference = tf.sub(graph, prediction_log, target_log,
+    name .. "/log_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveMSLELoss = Losses.curve_msle_loss
+
 return Losses

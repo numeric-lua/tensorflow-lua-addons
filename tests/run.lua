@@ -16198,6 +16198,57 @@ test("matrix_msle_loss is zero for equal matrices", function()
   assert_true(tfa.losses.MatrixMSLELoss == tfa.losses.matrix_msle_loss)
 end)
 
+test("curve_mape_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmape_l_curve", "float32")
+  local output = tfa.losses.curve_mape_loss(graph, curve, curve,
+    { name = "curve_mape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve MAPE loss")
+  assert_true(tfa.losses.CurveMAPELoss == tfa.losses.curve_mape_loss)
+end)
+
+test("curve_smape_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "csmape_l_curve", "float32")
+  local output = tfa.losses.curve_smape_loss(graph, curve, curve,
+    { name = "curve_smape_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve SMAPE loss")
+  assert_true(tfa.losses.CurveSMAPELoss == tfa.losses.curve_smape_loss)
+end)
+
+test("curve_r2_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cr2_l_curve", "float32")
+  local output = tfa.losses.curve_r2_loss(graph, curve, curve,
+    { name = "curve_r2_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve R2 loss")
+  assert_true(tfa.losses.CurveR2Loss == tfa.losses.curve_r2_loss)
+end)
+
+test("curve_explained_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cev_l_curve", "float32")
+  local output = tfa.losses.curve_explained_variance_loss(graph, curve,
+    curve, { name = "curve_explained_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve explained variance loss")
+  assert_true(tfa.losses.CurveExplainedVarianceLoss ==
+    tfa.losses.curve_explained_variance_loss)
+end)
+
+test("curve_msle_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local curve = tf.constant(graph, { 1, 2, 3 }, "cmsle_l_curve", "float32")
+  local output = tfa.losses.curve_msle_loss(graph, curve, curve,
+    { name = "curve_msle_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve MSLE loss")
+  assert_true(tfa.losses.CurveMSLELoss == tfa.losses.curve_msle_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

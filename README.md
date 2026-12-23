@@ -753,6 +753,9 @@ and `embedding_pairwise_distance_min_loss` provide distance regularization.
 `curve_vertical_range`, and `curve_absolute_slope_max` extend curve
 properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_max_error`, and `curve_area_error` provide curve-fitting objectives;
+`curve_mape_loss`, `curve_smape_loss`, `curve_r2_loss`,
+`curve_explained_variance_loss`, and `curve_msle_loss` add relative-error
+objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
 objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
@@ -987,6 +990,9 @@ and `embedding_pairwise_distance_min_loss` provide distance regularization.
 `curve_vertical_range`, and `curve_absolute_slope_max` extend curve
 properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_max_error`, and `curve_area_error` provide curve-fitting objectives;
+`curve_mape_loss`, `curve_smape_loss`, `curve_r2_loss`,
+`curve_explained_variance_loss`, and `curve_msle_loss` add relative-error
+objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
 objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
@@ -1225,6 +1231,9 @@ and `embedding_pairwise_distance_min_loss` provide distance regularization.
 `curve_vertical_range`, and `curve_absolute_slope_max` extend curve
 properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
 `curve_max_error`, and `curve_area_error` provide curve-fitting objectives;
+`curve_mape_loss`, `curve_smape_loss`, `curve_r2_loss`,
+`curve_explained_variance_loss`, and `curve_msle_loss` add relative-error
+objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
 objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
