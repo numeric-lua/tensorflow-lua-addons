@@ -9912,4 +9912,69 @@ end
 
 Metrics.PointBBoxVolume = Metrics.point_bbox_volume
 
+local function point_neighbor_values(graph, points, options, name, nearest)
+  local distances, mask = point_distance_values(graph, points, options, name)
+  local condition = tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32")
+  if nearest then
+    local sentinel = tf.constant(graph, 1e9, name .. "/large_positive",
+      "float32")
+    local masked = tf.where(graph, condition, distances, sentinel,
+      name .. "/masked", "float32")
+    return tf.reduce_min(graph, masked, { 1 }, name .. "/nearest", "float32",
+      false)
+  end
+  local sentinel = tf.constant(graph, -1e9, name .. "/large_negative",
+    "float32")
+  local masked = tf.where(graph, condition, distances, sentinel,
+    name .. "/masked", "float32")
+  return tf.reduce_max(graph, masked, { 1 }, name .. "/farthest", "float32",
+    false)
+end
+
+function Metrics.point_nearest_neighbor_mean(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_nearest_neighbor_mean"
+  local values = point_neighbor_values(graph, points, options, name, true)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.PointNearestNeighborMean = Metrics.point_nearest_neighbor_mean
+
+function Metrics.point_nearest_neighbor_min(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_nearest_neighbor_min"
+  local values = point_neighbor_values(graph, points, options, name, true)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.PointNearestNeighborMin = Metrics.point_nearest_neighbor_min
+
+function Metrics.point_nearest_neighbor_max(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_nearest_neighbor_max"
+  local values = point_neighbor_values(graph, points, options, name, true)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.PointNearestNeighborMax = Metrics.point_nearest_neighbor_max
+
+function Metrics.point_farthest_neighbor_mean(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_farthest_neighbor_mean"
+  local values = point_neighbor_values(graph, points, options, name, false)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.PointFarthestNeighborMean = Metrics.point_farthest_neighbor_mean
+
+function Metrics.point_farthest_neighbor_min(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_farthest_neighbor_min"
+  local values = point_neighbor_values(graph, points, options, name, false)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.PointFarthestNeighborMin = Metrics.point_farthest_neighbor_min
+
 return Metrics

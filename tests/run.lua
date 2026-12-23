@@ -16481,6 +16481,66 @@ test("point_bbox_volume_loss multiplies bounding-box extents", function()
     tfa.losses.point_bbox_volume_loss)
 end)
 
+test("point_nearest_neighbor_mean averages nearest-neighbor distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pnnm_points", "float32")
+  local output = tfa.metrics.point_nearest_neighbor_mean(graph, points,
+    { num_points = 3, name = "point_nearest_neighbor_mean" })
+  local value = run(graph, {}, output)
+  near(value, 4 / 3, 1e-6, "point nearest-neighbor mean")
+  assert_true(tfa.metrics.PointNearestNeighborMean ==
+    tfa.metrics.point_nearest_neighbor_mean)
+end)
+
+test("point_nearest_neighbor_min returns smallest nearest-neighbor distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pnnn_points", "float32")
+  local output = tfa.metrics.point_nearest_neighbor_min(graph, points,
+    { num_points = 3, name = "point_nearest_neighbor_min" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "point nearest-neighbor min")
+  assert_true(tfa.metrics.PointNearestNeighborMin ==
+    tfa.metrics.point_nearest_neighbor_min)
+end)
+
+test("point_nearest_neighbor_max returns largest nearest-neighbor distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pnnx_points", "float32")
+  local output = tfa.metrics.point_nearest_neighbor_max(graph, points,
+    { num_points = 3, name = "point_nearest_neighbor_max" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "point nearest-neighbor max")
+  assert_true(tfa.metrics.PointNearestNeighborMax ==
+    tfa.metrics.point_nearest_neighbor_max)
+end)
+
+test("point_farthest_neighbor_mean averages farthest-neighbor distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pfnm_points", "float32")
+  local output = tfa.metrics.point_farthest_neighbor_mean(graph, points,
+    { num_points = 3, name = "point_farthest_neighbor_mean" })
+  local value = run(graph, {}, output)
+  near(value, 8 / 3, 1e-6, "point farthest-neighbor mean")
+  assert_true(tfa.metrics.PointFarthestNeighborMean ==
+    tfa.metrics.point_farthest_neighbor_mean)
+end)
+
+test("point_farthest_neighbor_min returns smallest farthest-neighbor distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0 }, { 1, 0 }, { 3, 0 } },
+    "pfnm2_points", "float32")
+  local output = tfa.metrics.point_farthest_neighbor_min(graph, points,
+    { num_points = 3, name = "point_farthest_neighbor_min" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "point farthest-neighbor min")
+  assert_true(tfa.metrics.PointFarthestNeighborMin ==
+    tfa.metrics.point_farthest_neighbor_min)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

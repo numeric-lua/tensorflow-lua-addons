@@ -848,7 +848,10 @@ diagnostics; `point_distance_mean`, `point_distance_variance`,
 `point_distance_std`, `point_distance_max`, and `point_distance_min` cover
 point-cloud distance statistics; `point_centroid_norm`, `point_spread`,
 `point_radius_max`, `point_bbox_diagonal`, and `point_bbox_volume` add
-point-cloud geometry; `tensor_max`, `tensor_min`,
+point-cloud geometry; `point_nearest_neighbor_mean`,
+`point_nearest_neighbor_min`, `point_nearest_neighbor_max`,
+`point_farthest_neighbor_mean`, and `point_farthest_neighbor_min` add
+neighbor-distance diagnostics; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
@@ -1094,7 +1097,10 @@ diagnostics; `point_distance_mean`, `point_distance_variance`,
 `point_distance_std`, `point_distance_max`, and `point_distance_min` cover
 point-cloud distance statistics; `point_centroid_norm`, `point_spread`,
 `point_radius_max`, `point_bbox_diagonal`, and `point_bbox_volume` add
-point-cloud geometry; `tensor_max`, `tensor_min`,
+point-cloud geometry; `point_nearest_neighbor_mean`,
+`point_nearest_neighbor_min`, `point_nearest_neighbor_max`,
+`point_farthest_neighbor_mean`, and `point_farthest_neighbor_min` add
+neighbor-distance diagnostics; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
@@ -1344,7 +1350,10 @@ diagnostics; `point_distance_mean`, `point_distance_variance`,
 `point_distance_std`, `point_distance_max`, and `point_distance_min` cover
 point-cloud distance statistics; `point_centroid_norm`, `point_spread`,
 `point_radius_max`, `point_bbox_diagonal`, and `point_bbox_volume` add
-point-cloud geometry; `tensor_max`, `tensor_min`,
+point-cloud geometry; `point_nearest_neighbor_mean`,
+`point_nearest_neighbor_min`, `point_nearest_neighbor_max`,
+`point_farthest_neighbor_mean`, and `point_farthest_neighbor_min` add
+neighbor-distance diagnostics; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`

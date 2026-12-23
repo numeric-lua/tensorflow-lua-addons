@@ -99,6 +99,7 @@
 - tensor bias/max-abs-error/R2/explained-variance/MSLE metrics;
 - point-cloud pairwise distance mean/variance/std/max/min metrics;
 - point-cloud centroid-norm/spread/radius/bounding-box metrics;
+- point-cloud nearest/farthest neighbor mean/min/max metrics;
 - point-cloud pairwise distance mean/variance/std/max/min losses;
 - point-cloud centroid-norm/spread/radius/bounding-box losses;
 - tensor L1/L2/Frobenius/max/range regularization losses;
@@ -117,7 +118,7 @@
 
 ### Tests
 
-- 1215 graph-mode tests.
+- 1220 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
