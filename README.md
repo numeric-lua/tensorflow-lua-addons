@@ -766,7 +766,9 @@ geometry objectives; `point_nearest_neighbor_mean_loss`,
 `point_farthest_neighbor_min_loss` add neighbor-distance objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
-objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
+objectives; `curve_slope_huber_loss`, `curve_slope_pseudo_huber_loss`,
+`curve_slope_log_cosh_loss`, `curve_slope_charbonnier_loss`, and
+`curve_slope_pinball_loss` add robust slope objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
 `curve_log_cosh_loss`, `curve_charbonnier_loss`, and `curve_pinball_loss` add
 robust curve objectives; `curve_l1_regularization_loss`,
 `curve_l2_regularization_loss`, `curve_euclidean_regularization_loss`,
@@ -1018,7 +1020,9 @@ geometry objectives; `point_nearest_neighbor_mean_loss`,
 `point_farthest_neighbor_min_loss` add neighbor-distance objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
-objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
+objectives; `curve_slope_huber_loss`, `curve_slope_pseudo_huber_loss`,
+`curve_slope_log_cosh_loss`, `curve_slope_charbonnier_loss`, and
+`curve_slope_pinball_loss` add robust slope objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
 `curve_log_cosh_loss`, `curve_charbonnier_loss`, and `curve_pinball_loss` add
 robust curve objectives; `curve_l1_regularization_loss`,
 `curve_l2_regularization_loss`, `curve_euclidean_regularization_loss`,
@@ -1274,7 +1278,9 @@ geometry objectives; `point_nearest_neighbor_mean_loss`,
 `point_farthest_neighbor_min_loss` add neighbor-distance objectives;
 `curve_slope_l1_loss`, `curve_slope_l2_loss`, `curve_slope_rmse_loss`,
 `curve_slope_cosine_loss`, and `curve_curvature_l1_loss` provide derivative
-objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
+objectives; `curve_slope_huber_loss`, `curve_slope_pseudo_huber_loss`,
+`curve_slope_log_cosh_loss`, `curve_slope_charbonnier_loss`, and
+`curve_slope_pinball_loss` add robust slope objectives; `curve_huber_loss`, `curve_pseudo_huber_loss`,
 `curve_log_cosh_loss`, `curve_charbonnier_loss`, and `curve_pinball_loss` add
 robust curve objectives; `curve_l1_regularization_loss`,
 `curve_l2_regularization_loss`, `curve_euclidean_regularization_loss`,

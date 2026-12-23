@@ -67,6 +67,7 @@
 - curve MAPE/SMAPE/R2/explained-variance/MSLE losses;
 - curve slope L1/L2/RMSE/cosine and curvature L1 losses;
 - curve Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
+- curve-slope Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - curve L1/L2/euclidean/max/range regularization losses;
 - curve MAE/MSE/RMSE/MAPE/SMAPE metrics;
 - curve bias/max-abs-error/R2/explained-variance/MSLE metrics;
@@ -119,7 +120,7 @@
 
 ### Tests
 
-- 1225 graph-mode tests.
+- 1230 graph-mode tests.
 
 ## [0.22.0] — 2026-12-11
 
