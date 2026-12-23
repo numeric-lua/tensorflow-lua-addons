@@ -16305,6 +16305,66 @@ test("point_distance_min returns minimum distance", function()
   assert_true(tfa.metrics.PointDistanceMin == tfa.metrics.point_distance_min)
 end)
 
+test("point_distance_mean_loss averages pairwise distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 } }, "pdml_points",
+    "float32")
+  local output = tfa.losses.point_distance_mean_loss(graph, points,
+    { num_points = 2, name = "point_distance_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "point distance mean loss")
+  assert_true(tfa.losses.PointDistanceMeanLoss ==
+    tfa.losses.point_distance_mean_loss)
+end)
+
+test("point_distance_variance_loss is zero for equal distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 } }, "pdvl_points",
+    "float32")
+  local output = tfa.losses.point_distance_variance_loss(graph, points,
+    { num_points = 2, name = "point_distance_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point distance variance loss")
+  assert_true(tfa.losses.PointDistanceVarianceLoss ==
+    tfa.losses.point_distance_variance_loss)
+end)
+
+test("point_distance_std_loss is zero for equal distances", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 } }, "pdsl_points",
+    "float32")
+  local output = tfa.losses.point_distance_std_loss(graph, points,
+    { num_points = 2, name = "point_distance_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "point distance std loss")
+  assert_true(tfa.losses.PointDistanceStdLoss ==
+    tfa.losses.point_distance_std_loss)
+end)
+
+test("point_distance_max_loss returns maximum distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 } }, "pdxl_points",
+    "float32")
+  local output = tfa.losses.point_distance_max_loss(graph, points,
+    { num_points = 2, name = "point_distance_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "point distance max loss")
+  assert_true(tfa.losses.PointDistanceMaxLoss ==
+    tfa.losses.point_distance_max_loss)
+end)
+
+test("point_distance_min_loss returns minimum distance", function()
+  local graph = tf.Graph.new()
+  local points = tf.constant(graph, { { 0, 0, 0 }, { 1, 0, 0 } }, "pdnl_points",
+    "float32")
+  local output = tfa.losses.point_distance_min_loss(graph, points,
+    { num_points = 2, name = "point_distance_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "point distance min loss")
+  assert_true(tfa.losses.PointDistanceMinLoss ==
+    tfa.losses.point_distance_min_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

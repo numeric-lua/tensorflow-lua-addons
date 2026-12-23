@@ -8344,4 +8344,104 @@ end
 
 Losses.CurveMSLELoss = Losses.curve_msle_loss
 
+local function point_loss_distances(graph, points, options, name)
+  local size = options.num_points
+  if type(size) ~= "number" or size < 2 then
+    error(name .. " requires options.num_points >= 2", 3)
+  end
+  local values = tf.cast(graph, points, points.dtype or "float32", "float32",
+    name .. "/points")
+  local column = tf.expand_dims(graph, values, 1, name .. "/column",
+    "float32")
+  local row = tf.expand_dims(graph, values, 0, name .. "/row", "float32")
+  local difference = tf.sub(graph, column, row, name .. "/difference",
+    "float32")
+  local squared = tf.reduce_sum(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 2 }, name .. "/squared_sum", "float32",
+    false)
+  local distances = tf.sqrt(graph, squared, name .. "/distances", "float32")
+  local identity = embedding_loss_identity(graph, size, name .. "/identity")
+  local mask = tf.sub(graph, tf.constant(graph, 1, name .. "/one", "float32"),
+    identity, name .. "/mask", "float32")
+  return distances, mask
+end
+
+local function point_distance_mean_value(graph, distances, mask, name)
+  local total = tf.reduce_sum(graph, tf.mul(graph, distances, mask,
+    name .. "/product", "float32"), { 0, 1 }, name .. "/total", "float32",
+    false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/count_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name .. "/mean_value", "float32")
+end
+
+function Losses.point_distance_mean_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_distance_mean_loss"
+  local distances, mask = point_loss_distances(graph, points, options, name)
+  return point_distance_mean_value(graph, distances, mask, name)
+end
+
+Losses.PointDistanceMeanLoss = Losses.point_distance_mean_loss
+
+function Losses.point_distance_variance_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_distance_variance_loss"
+  local distances, mask = point_loss_distances(graph, points, options, name)
+  local mean = point_distance_mean_value(graph, distances, mask,
+    name .. "/mean")
+  local difference = tf.sub(graph, distances, mean,
+    name .. "/variance_difference", "float32")
+  local squared = tf.mul(graph, tf.square(graph, difference,
+    name .. "/variance_squared", "float32"), mask, name .. "/masked",
+    "float32")
+  local total = tf.reduce_sum(graph, squared, { 0, 1 }, name .. "/total",
+    "float32", false)
+  local count = tf.reduce_sum(graph, mask, { 0, 1 }, name .. "/count",
+    "float32", false)
+  count = tf.maximum(graph, count, tf.constant(graph, 1e-12,
+    name .. "/variance_epsilon", "float32"), name .. "/safe_count", "float32")
+  return tf.div(graph, total, count, name, "float32")
+end
+
+Losses.PointDistanceVarianceLoss = Losses.point_distance_variance_loss
+
+function Losses.point_distance_std_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_distance_std_loss"
+  local variance = Losses.point_distance_variance_loss(graph, points,
+    { num_points = options.num_points, name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Losses.PointDistanceStdLoss = Losses.point_distance_std_loss
+
+function Losses.point_distance_max_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_distance_max_loss"
+  local distances, mask = point_loss_distances(graph, points, options, name)
+  local condition = tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32")
+  local masked = tf.where(graph, condition, distances, tf.constant(graph,
+    -1e9, name .. "/large_negative", "float32"), name .. "/masked", "float32")
+  return tf.reduce_max(graph, masked, { 0, 1 }, name, "float32", false)
+end
+
+Losses.PointDistanceMaxLoss = Losses.point_distance_max_loss
+
+function Losses.point_distance_min_loss(graph, points, options)
+  options = options or {}
+  local name = options.name or "point_distance_min_loss"
+  local distances, mask = point_loss_distances(graph, points, options, name)
+  local condition = tf.greater(graph, mask, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/mask_bool", "float32")
+  local masked = tf.where(graph, condition, distances, tf.constant(graph,
+    1e9, name .. "/large_positive", "float32"), name .. "/masked", "float32")
+  return tf.reduce_min(graph, masked, { 0, 1 }, name, "float32", false)
+end
+
+Losses.PointDistanceMinLoss = Losses.point_distance_min_loss
+
 return Losses
