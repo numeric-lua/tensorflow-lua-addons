@@ -839,7 +839,9 @@ tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_rmse`, `tensor_mape`, and `tensor_smape` measure tensor prediction
 error; `tensor_bias`, `tensor_max_abs_error`, `tensor_r2_score`,
 `tensor_explained_variance`, and `tensor_msle` extend tensor error
-diagnostics; `tensor_max`, `tensor_min`,
+diagnostics; `point_distance_mean`, `point_distance_variance`,
+`point_distance_std`, `point_distance_max`, and `point_distance_min` cover
+point-cloud distance statistics; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
@@ -1076,7 +1078,9 @@ tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_rmse`, `tensor_mape`, and `tensor_smape` measure tensor prediction
 error; `tensor_bias`, `tensor_max_abs_error`, `tensor_r2_score`,
 `tensor_explained_variance`, and `tensor_msle` extend tensor error
-diagnostics; `tensor_max`, `tensor_min`,
+diagnostics; `point_distance_mean`, `point_distance_variance`,
+`point_distance_std`, `point_distance_max`, and `point_distance_min` cover
+point-cloud distance statistics; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
@@ -1317,7 +1321,9 @@ tensor-wide statistics; `tensor_l1_distance`, `tensor_l2_distance`,
 `tensor_rmse`, `tensor_mape`, and `tensor_smape` measure tensor prediction
 error; `tensor_bias`, `tensor_max_abs_error`, `tensor_r2_score`,
 `tensor_explained_variance`, and `tensor_msle` extend tensor error
-diagnostics; `tensor_max`, `tensor_min`,
+diagnostics; `point_distance_mean`, `point_distance_variance`,
+`point_distance_std`, `point_distance_max`, and `point_distance_min` cover
+point-cloud distance statistics; `tensor_max`, `tensor_min`,
 `tensor_range`, `tensor_absolute_mean`, and `tensor_positive_ratio` summarize
 tensor entries; `tensor_positive_count`, `tensor_negative_count`,
 `tensor_zero_count`, `tensor_nonzero_count`, and `tensor_absolute_max`
