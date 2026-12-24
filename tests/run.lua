@@ -17082,6 +17082,72 @@ test("curve_bbox_aspect_ratio measures bounding-box aspect ratio", function()
     tfa.metrics.curve_bbox_aspect_ratio)
 end)
 
+test("curve_bbox_width_loss measures width difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbwl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 1, 0 }, "cbwl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 2, 0 }, "cbwl_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_width_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_bbox_width_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve bbox width loss")
+  assert_true(tfa.losses.CurveBBoxWidthLoss ==
+    tfa.losses.curve_bbox_width_loss)
+end)
+
+test("curve_bbox_perimeter_loss measures perimeter difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbpl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 1, 0 }, "cbpl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 2, 0 }, "cbpl_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_perimeter_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_bbox_perimeter_loss" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve bbox perimeter loss")
+  assert_true(tfa.losses.CurveBBoxPerimeterLoss ==
+    tfa.losses.curve_bbox_perimeter_loss)
+end)
+
+test("curve_bbox_diagonal_loss measures diagonal difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbdl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 1, 0 }, "cbdl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 2, 0 }, "cbdl_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_diagonal_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_bbox_diagonal_loss" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(8) - math.sqrt(5), 1e-6,
+    "curve bbox diagonal loss")
+  assert_true(tfa.losses.CurveBBoxDiagonalLoss ==
+    tfa.losses.curve_bbox_diagonal_loss)
+end)
+
+test("curve_bbox_aspect_ratio_loss measures aspect-ratio difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbrl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 1, 0 }, "cbrl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 2, 0 }, "cbrl_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_aspect_ratio_loss(graph, x, y_true,
+    y_pred, { length = 3, name = "curve_bbox_aspect_ratio_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox aspect ratio loss")
+  assert_true(tfa.losses.CurveBBoxAspectRatioLoss ==
+    tfa.losses.curve_bbox_aspect_ratio_loss)
+end)
+
+test("curve_bbox_center_y_loss measures vertical center difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbcyl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 1, 0 }, "cbcyl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 2, 0 }, "cbcyl_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_center_y_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_bbox_center_y_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve bbox center y loss")
+  assert_true(tfa.losses.CurveBBoxCenterYLoss ==
+    tfa.losses.curve_bbox_center_y_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

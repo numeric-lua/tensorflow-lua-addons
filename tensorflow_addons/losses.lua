@@ -9243,4 +9243,134 @@ end
 
 Losses.CurveBBoxHeightLoss = Losses.curve_bbox_height_loss
 
+local function curve_bbox_pair_extents(graph, targets, predictions, name)
+  local function extents(values, suffix)
+    local x_extent = tf.sub(graph, tf.reduce_max(graph, values.x, { 0 },
+      name .. "/" .. suffix .. "_x_maximum", "float32", false),
+      tf.reduce_min(graph, values.x, { 0 },
+        name .. "/" .. suffix .. "_x_minimum", "float32", false),
+      name .. "/" .. suffix .. "_x_extent", "float32")
+    local y_extent = tf.sub(graph, tf.reduce_max(graph, values.y, { 0 },
+      name .. "/" .. suffix .. "_y_maximum", "float32", false),
+      tf.reduce_min(graph, values.y, { 0 },
+        name .. "/" .. suffix .. "_y_minimum", "float32", false),
+      name .. "/" .. suffix .. "_y_extent", "float32")
+    return x_extent, y_extent
+  end
+  local target_width, target_height = extents(targets, "target")
+  local prediction_width, prediction_height = extents(predictions, "prediction")
+  return target_width, target_height, prediction_width, prediction_height
+end
+
+function Losses.curve_bbox_width_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_width_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_width, _, prediction_width = curve_bbox_pair_extents(graph,
+    targets, predictions, name)
+  return tf.abs(graph, tf.sub(graph, prediction_width, target_width,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxWidthLoss = Losses.curve_bbox_width_loss
+
+function Losses.curve_bbox_perimeter_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_perimeter_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_width, target_height, prediction_width, prediction_height =
+    curve_bbox_pair_extents(graph, targets, predictions, name)
+  local two = tf.constant(graph, 2, name .. "/two", "float32")
+  local target_perimeter = tf.mul(graph, two, tf.add(graph, target_width,
+    target_height, name .. "/target_sum", "float32"),
+    name .. "/target_perimeter", "float32")
+  local prediction_perimeter = tf.mul(graph, two, tf.add(graph,
+    prediction_width, prediction_height, name .. "/prediction_sum",
+    "float32"), name .. "/prediction_perimeter", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_perimeter, target_perimeter,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxPerimeterLoss = Losses.curve_bbox_perimeter_loss
+
+function Losses.curve_bbox_diagonal_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_diagonal_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_width, target_height, prediction_width, prediction_height =
+    curve_bbox_pair_extents(graph, targets, predictions, name)
+  local target_diagonal = tf.sqrt(graph, tf.add(graph, tf.square(graph,
+    target_width, name .. "/target_width_squared", "float32"),
+    tf.square(graph, target_height, name .. "/target_height_squared",
+      "float32"), name .. "/target_squared_sum", "float32"),
+    name .. "/target_diagonal", "float32")
+  local prediction_diagonal = tf.sqrt(graph, tf.add(graph, tf.square(graph,
+    prediction_width, name .. "/prediction_width_squared", "float32"),
+    tf.square(graph, prediction_height,
+      name .. "/prediction_height_squared", "float32"),
+    name .. "/prediction_squared_sum", "float32"),
+    name .. "/prediction_diagonal", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_diagonal, target_diagonal,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxDiagonalLoss = Losses.curve_bbox_diagonal_loss
+
+function Losses.curve_bbox_aspect_ratio_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_aspect_ratio_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_width, target_height, prediction_width, prediction_height =
+    curve_bbox_pair_extents(graph, targets, predictions, name)
+  local epsilon = tf.constant(graph, 1e-12, name .. "/epsilon", "float32")
+  local target_minimum = tf.maximum(graph, tf.minimum(graph, target_width,
+    target_height, name .. "/target_minimum", "float32"), epsilon,
+    name .. "/target_safe_minimum", "float32")
+  local target_ratio = tf.div(graph, tf.maximum(graph, target_width,
+    target_height, name .. "/target_maximum", "float32"), target_minimum,
+    name .. "/target_ratio", "float32")
+  local prediction_minimum = tf.maximum(graph, tf.minimum(graph,
+    prediction_width, prediction_height, name .. "/prediction_minimum",
+    "float32"), epsilon, name .. "/prediction_safe_minimum", "float32")
+  local prediction_ratio = tf.div(graph, tf.maximum(graph, prediction_width,
+    prediction_height, name .. "/prediction_maximum", "float32"),
+    prediction_minimum, name .. "/prediction_ratio", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_ratio, target_ratio,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxAspectRatioLoss = Losses.curve_bbox_aspect_ratio_loss
+
+function Losses.curve_bbox_center_y_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_y_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_center = tf.mul(graph, tf.add(graph, tf.reduce_max(graph,
+    targets.y, { 0 }, name .. "/target_maximum", "float32", false),
+    tf.reduce_min(graph, targets.y, { 0 }, name .. "/target_minimum",
+      "float32", false), name .. "/target_sum", "float32"),
+    tf.constant(graph, 0.5, name .. "/half", "float32"),
+    name .. "/target_center", "float32")
+  local prediction_center = tf.mul(graph, tf.add(graph, tf.reduce_max(graph,
+    predictions.y, { 0 }, name .. "/prediction_maximum", "float32", false),
+    tf.reduce_min(graph, predictions.y, { 0 },
+      name .. "/prediction_minimum", "float32", false),
+    name .. "/prediction_sum", "float32"), tf.constant(graph, 0.5,
+    name .. "/half_prediction", "float32"), name .. "/prediction_center",
+    "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_center, target_center,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxCenterYLoss = Losses.curve_bbox_center_y_loss
+
 return Losses
