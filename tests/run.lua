@@ -17208,6 +17208,66 @@ test("curve_segment_length_std measures segment standard deviation", function()
     tfa.metrics.curve_segment_length_std)
 end)
 
+test("curve_segment_length_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslml_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslml_y", "float32")
+  local output = tfa.losses.curve_segment_length_mean_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length mean loss")
+  assert_true(tfa.losses.CurveSegmentLengthMeanLoss ==
+    tfa.losses.curve_segment_length_mean_loss)
+end)
+
+test("curve_segment_length_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslxl_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslxl_y", "float32")
+  local output = tfa.losses.curve_segment_length_max_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length max loss")
+  assert_true(tfa.losses.CurveSegmentLengthMaxLoss ==
+    tfa.losses.curve_segment_length_max_loss)
+end)
+
+test("curve_segment_length_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslnl_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslnl_y", "float32")
+  local output = tfa.losses.curve_segment_length_min_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length min loss")
+  assert_true(tfa.losses.CurveSegmentLengthMinLoss ==
+    tfa.losses.curve_segment_length_min_loss)
+end)
+
+test("curve_segment_length_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslvl_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslvl_y", "float32")
+  local output = tfa.losses.curve_segment_length_variance_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length variance loss")
+  assert_true(tfa.losses.CurveSegmentLengthVarianceLoss ==
+    tfa.losses.curve_segment_length_variance_loss)
+end)
+
+test("curve_segment_length_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslsl_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslsl_y", "float32")
+  local output = tfa.losses.curve_segment_length_std_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length std loss")
+  assert_true(tfa.losses.CurveSegmentLengthStdLoss ==
+    tfa.losses.curve_segment_length_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

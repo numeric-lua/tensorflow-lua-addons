@@ -12,10 +12,11 @@
 - curve bounding-box width/height/perimeter/diagonal/aspect-ratio metrics;
 - curve bounding-box width/perimeter/diagonal/aspect-ratio/center-y losses;
 - curve segment-length mean/max/min/variance/std metrics;
+- curve segment-length mean/max/min/variance/std losses;
 
 ### Tests
 
-- 1275 graph-mode tests.
+- 1280 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 

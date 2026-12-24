@@ -796,7 +796,10 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_bbox_height_loss` compare curve geometry; `curve_bbox_width_loss`,
 `curve_bbox_perimeter_loss`, `curve_bbox_diagonal_loss`,
 `curve_bbox_aspect_ratio_loss`, and `curve_bbox_center_y_loss` extend
-bounding-box comparisons; `curve_mae`, `curve_mse`, `curve_rmse`,
+bounding-box comparisons; `curve_segment_length_mean_loss`,
+`curve_segment_length_max_loss`, `curve_segment_length_min_loss`,
+`curve_segment_length_variance_loss`, and `curve_segment_length_std_loss`
+compare segment-length statistics; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
@@ -1080,7 +1083,10 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_bbox_height_loss` compare curve geometry; `curve_bbox_width_loss`,
 `curve_bbox_perimeter_loss`, `curve_bbox_diagonal_loss`,
 `curve_bbox_aspect_ratio_loss`, and `curve_bbox_center_y_loss` extend
-bounding-box comparisons; `curve_mae`, `curve_mse`, `curve_rmse`,
+bounding-box comparisons; `curve_segment_length_mean_loss`,
+`curve_segment_length_max_loss`, `curve_segment_length_min_loss`,
+`curve_segment_length_variance_loss`, and `curve_segment_length_std_loss`
+compare segment-length statistics; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
@@ -1368,7 +1374,10 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_bbox_height_loss` compare curve geometry; `curve_bbox_width_loss`,
 `curve_bbox_perimeter_loss`, `curve_bbox_diagonal_loss`,
 `curve_bbox_aspect_ratio_loss`, and `curve_bbox_center_y_loss` extend
-bounding-box comparisons; `curve_mae`, `curve_mse`, `curve_rmse`,
+bounding-box comparisons; `curve_segment_length_mean_loss`,
+`curve_segment_length_max_loss`, `curve_segment_length_min_loss`,
+`curve_segment_length_variance_loss`, and `curve_segment_length_std_loss`
+compare segment-length statistics; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
