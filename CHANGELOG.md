@@ -7,10 +7,11 @@
 - curve-slope L1/L2/euclidean/max/range regularization losses;
 - curve-curvature L1/L2/euclidean/max/range regularization losses;
 - curve signed-area, centroid-x/y/norm, and bounding-box-area metrics;
+- curve signed-area, centroid-x/y/norm, and bounding-box-area regularization losses;
 
 ### Tests
 
-- 1250 graph-mode tests.
+- 1255 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 

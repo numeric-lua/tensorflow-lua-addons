@@ -16898,6 +16898,67 @@ test("curve_bbox_area computes bounding-box area", function()
   assert_true(tfa.metrics.CurveBBoxArea == tfa.metrics.curve_bbox_area)
 end)
 
+test("curve_signed_area_regularization_loss penalizes signed area", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "csar_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "csar_y", "float32")
+  local output = tfa.losses.curve_signed_area_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_signed_area_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve signed area regularization")
+  assert_true(tfa.losses.CurveSignedAreaRegularizationLoss ==
+    tfa.losses.curve_signed_area_regularization_loss)
+end)
+
+test("curve_centroid_x_regularization_loss penalizes x centroid", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "ccxr_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "ccxr_y", "float32")
+  local output = tfa.losses.curve_centroid_x_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_centroid_x_reg" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve centroid x regularization")
+  assert_true(tfa.losses.CurveCentroidXRegularizationLoss ==
+    tfa.losses.curve_centroid_x_regularization_loss)
+end)
+
+test("curve_centroid_y_regularization_loss penalizes y centroid", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "ccyr_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "ccyr_y", "float32")
+  local output = tfa.losses.curve_centroid_y_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_centroid_y_reg" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve centroid y regularization")
+  assert_true(tfa.losses.CurveCentroidYRegularizationLoss ==
+    tfa.losses.curve_centroid_y_regularization_loss)
+end)
+
+test("curve_centroid_norm_regularization_loss penalizes centroid distance", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "ccnr_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "ccnr_y", "float32")
+  local output = tfa.losses.curve_centroid_norm_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_centroid_norm_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6,
+    "curve centroid norm regularization")
+  assert_true(tfa.losses.CurveCentroidNormRegularizationLoss ==
+    tfa.losses.curve_centroid_norm_regularization_loss)
+end)
+
+test("curve_bbox_area_regularization_loss penalizes bounding-box area", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cbar_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cbar_y", "float32")
+  local output = tfa.losses.curve_bbox_area_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_bbox_area_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox area regularization")
+  assert_true(tfa.losses.CurveBBoxAreaRegularizationLoss ==
+    tfa.losses.curve_bbox_area_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

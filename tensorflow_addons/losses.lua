@@ -8980,4 +8980,115 @@ end
 Losses.CurveCurvatureRangeRegularizationLoss =
   Losses.curve_curvature_range_regularization_loss
 
+local function curve_polygon_loss_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 3 then
+    error(name .. " requires options.length >= 3", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 1 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = (index + 1) % length
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices, name .. "/next_indices",
+    "int32")
+  local x_previous = tf.gather(graph, x_values, previous_index, 0,
+    name .. "/x_previous", "float32", "int32")
+  local x_next = tf.gather(graph, x_values, next_index, 0, name .. "/x_next",
+    "float32", "int32")
+  local y_previous = tf.gather(graph, y_values, previous_index, 0,
+    name .. "/y_previous", "float32", "int32")
+  local y_next = tf.gather(graph, y_values, next_index, 0, name .. "/y_next",
+    "float32", "int32")
+  return x_previous, x_next, y_previous, y_next, x_values, y_values
+end
+
+function Losses.curve_signed_area_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_signed_area_regularization_loss"
+  local x_previous, x_next, y_previous, y_next = curve_polygon_loss_values(
+    graph, x, y, options, name)
+  local cross = tf.sub(graph, tf.mul(graph, x_previous, y_next,
+    name .. "/forward", "float32"), tf.mul(graph, x_next, y_previous,
+    name .. "/backward", "float32"), name .. "/cross", "float32")
+  local total = tf.reduce_sum(graph, cross, { 0 }, name .. "/total",
+    "float32", false)
+  local area = tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name .. "/area", "float32")
+  return tf.abs(graph, area, name, "float32")
+end
+
+Losses.CurveSignedAreaRegularizationLoss =
+  Losses.curve_signed_area_regularization_loss
+
+function Losses.curve_centroid_x_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_x_regularization_loss"
+  local _, _, _, _, x_values = curve_polygon_loss_values(graph, x, y, options,
+    name)
+  local centroid = tf.reduce_mean(graph, x_values, { 0 },
+    name .. "/centroid", "float32", false)
+  return tf.abs(graph, centroid, name, "float32")
+end
+
+Losses.CurveCentroidXRegularizationLoss =
+  Losses.curve_centroid_x_regularization_loss
+
+function Losses.curve_centroid_y_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_y_regularization_loss"
+  local _, _, _, _, _, y_values = curve_polygon_loss_values(graph, x, y,
+    options, name)
+  local centroid = tf.reduce_mean(graph, y_values, { 0 },
+    name .. "/centroid", "float32", false)
+  return tf.abs(graph, centroid, name, "float32")
+end
+
+Losses.CurveCentroidYRegularizationLoss =
+  Losses.curve_centroid_y_regularization_loss
+
+function Losses.curve_centroid_norm_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_norm_regularization_loss"
+  local centroid_x = Losses.curve_centroid_x_regularization_loss(graph, x, y,
+    { length = options.length, name = name .. "/centroid_x" })
+  local centroid_y = Losses.curve_centroid_y_regularization_loss(graph, x, y,
+    { length = options.length, name = name .. "/centroid_y" })
+  local squared = tf.add(graph, tf.square(graph, centroid_x,
+    name .. "/x_squared", "float32"), tf.square(graph, centroid_y,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32")
+  return tf.sqrt(graph, squared, name, "float32")
+end
+
+Losses.CurveCentroidNormRegularizationLoss =
+  Losses.curve_centroid_norm_regularization_loss
+
+function Losses.curve_bbox_area_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_area_regularization_loss"
+  local _, _, _, _, x_values, y_values = curve_polygon_loss_values(graph, x,
+    y, options, name)
+  local x_extent = tf.sub(graph, tf.reduce_max(graph, x_values, { 0 },
+    name .. "/x_maximum", "float32", false), tf.reduce_min(graph, x_values,
+    { 0 }, name .. "/x_minimum", "float32", false), name .. "/x_extent",
+    "float32")
+  local y_extent = tf.sub(graph, tf.reduce_max(graph, y_values, { 0 },
+    name .. "/y_maximum", "float32", false), tf.reduce_min(graph, y_values,
+    { 0 }, name .. "/y_minimum", "float32", false), name .. "/y_extent",
+    "float32")
+  return tf.abs(graph, tf.mul(graph, x_extent, y_extent, name .. "/area",
+    "float32"), name, "float32")
+end
+
+Losses.CurveBBoxAreaRegularizationLoss =
+  Losses.curve_bbox_area_regularization_loss
+
 return Losses
