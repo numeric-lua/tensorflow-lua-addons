@@ -16781,6 +16781,67 @@ test("curve_slope_range_regularization_loss measures slope range", function()
     tfa.losses.curve_slope_range_regularization_loss)
 end)
 
+test("curve_curvature_l1_regularization_loss averages absolute curvature", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccl1r_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccl1r_y", "float32")
+  local output = tfa.losses.curve_curvature_l1_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_curvature_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "curve curvature L1 regularization")
+  assert_true(tfa.losses.CurveCurvatureL1RegularizationLoss ==
+    tfa.losses.curve_curvature_l1_regularization_loss)
+end)
+
+test("curve_curvature_l2_regularization_loss averages squared curvature", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccl2r_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccl2r_y", "float32")
+  local output = tfa.losses.curve_curvature_l2_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_curvature_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, 6.5, 1e-6, "curve curvature L2 regularization")
+  assert_true(tfa.losses.CurveCurvatureL2RegularizationLoss ==
+    tfa.losses.curve_curvature_l2_regularization_loss)
+end)
+
+test("curve_curvature_euclidean_regularization_loss computes curvature norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cceur_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "cceur_y", "float32")
+  local output = tfa.losses.curve_curvature_euclidean_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_curvature_euclidean_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(13), 1e-6,
+    "curve curvature Euclidean regularization")
+  assert_true(tfa.losses.CurveCurvatureEuclideanRegularizationLoss ==
+    tfa.losses.curve_curvature_euclidean_regularization_loss)
+end)
+
+test("curve_curvature_max_regularization_loss returns maximum absolute curvature", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccmxr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccmxr_y", "float32")
+  local output = tfa.losses.curve_curvature_max_regularization_loss(graph, x, y,
+    { length = 4, name = "curve_curvature_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, 3, 1e-6, "curve curvature max regularization")
+  assert_true(tfa.losses.CurveCurvatureMaxRegularizationLoss ==
+    tfa.losses.curve_curvature_max_regularization_loss)
+end)
+
+test("curve_curvature_range_regularization_loss measures curvature range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccrgr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccrgr_y", "float32")
+  local output = tfa.losses.curve_curvature_range_regularization_loss(graph, x,
+    y, { length = 4, name = "curve_curvature_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve curvature range regularization")
+  assert_true(tfa.losses.CurveCurvatureRangeRegularizationLoss ==
+    tfa.losses.curve_curvature_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

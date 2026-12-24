@@ -780,7 +780,12 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_slope_l2_regularization_loss`,
 `curve_slope_euclidean_regularization_loss`,
 `curve_slope_max_regularization_loss`, and
-`curve_slope_range_regularization_loss` add slope regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+`curve_slope_range_regularization_loss` add slope regularization;
+`curve_curvature_l1_regularization_loss`,
+`curve_curvature_l2_regularization_loss`,
+`curve_curvature_euclidean_regularization_loss`,
+`curve_curvature_max_regularization_loss`, and
+`curve_curvature_range_regularization_loss` add curvature regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1041,7 +1046,12 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_slope_l2_regularization_loss`,
 `curve_slope_euclidean_regularization_loss`,
 `curve_slope_max_regularization_loss`, and
-`curve_slope_range_regularization_loss` add slope regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+`curve_slope_range_regularization_loss` add slope regularization;
+`curve_curvature_l1_regularization_loss`,
+`curve_curvature_l2_regularization_loss`,
+`curve_curvature_euclidean_regularization_loss`,
+`curve_curvature_max_regularization_loss`, and
+`curve_curvature_range_regularization_loss` add curvature regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1306,7 +1316,12 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_slope_l2_regularization_loss`,
 `curve_slope_euclidean_regularization_loss`,
 `curve_slope_max_regularization_loss`, and
-`curve_slope_range_regularization_loss` add slope regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+`curve_slope_range_regularization_loss` add slope regularization;
+`curve_curvature_l1_regularization_loss`,
+`curve_curvature_l2_regularization_loss`,
+`curve_curvature_euclidean_regularization_loss`,
+`curve_curvature_max_regularization_loss`, and
+`curve_curvature_range_regularization_loss` add curvature regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
