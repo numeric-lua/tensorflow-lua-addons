@@ -10076,4 +10076,77 @@ end
 
 Metrics.CurveBBoxArea = Metrics.curve_bbox_area
 
+local function curve_bbox_extent_values(graph, x, y, options, name)
+  local _, _, _, _, x_values, y_values = curve_polygon_values(graph, x, y,
+    options, name)
+  local x_extent = tf.sub(graph, tf.reduce_max(graph, x_values, { 0 },
+    name .. "/x_maximum", "float32", false), tf.reduce_min(graph, x_values,
+    { 0 }, name .. "/x_minimum", "float32", false), name .. "/x_extent",
+    "float32")
+  local y_extent = tf.sub(graph, tf.reduce_max(graph, y_values, { 0 },
+    name .. "/y_maximum", "float32", false), tf.reduce_min(graph, y_values,
+    { 0 }, name .. "/y_minimum", "float32", false), name .. "/y_extent",
+    "float32")
+  return x_extent, y_extent
+end
+
+function Metrics.curve_bbox_width(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_width"
+  local x_extent = curve_bbox_extent_values(graph, x, y, options, name)
+  return tf.abs(graph, x_extent, name, "float32")
+end
+
+Metrics.CurveBBoxWidth = Metrics.curve_bbox_width
+
+function Metrics.curve_bbox_height(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_height"
+  local _, y_extent = curve_bbox_extent_values(graph, x, y, options, name)
+  return tf.abs(graph, y_extent, name, "float32")
+end
+
+Metrics.CurveBBoxHeight = Metrics.curve_bbox_height
+
+function Metrics.curve_bbox_perimeter(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_perimeter"
+  local x_extent, y_extent = curve_bbox_extent_values(graph, x, y, options,
+    name)
+  local total = tf.add(graph, x_extent, y_extent, name .. "/sum", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 2, name .. "/two", "float32"),
+    name, "float32")
+end
+
+Metrics.CurveBBoxPerimeter = Metrics.curve_bbox_perimeter
+
+function Metrics.curve_bbox_diagonal(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_diagonal"
+  local x_extent, y_extent = curve_bbox_extent_values(graph, x, y, options,
+    name)
+  local squared = tf.add(graph, tf.square(graph, x_extent,
+    name .. "/x_squared", "float32"), tf.square(graph, y_extent,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32")
+  return tf.sqrt(graph, squared, name, "float32")
+end
+
+Metrics.CurveBBoxDiagonal = Metrics.curve_bbox_diagonal
+
+function Metrics.curve_bbox_aspect_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_aspect_ratio"
+  local x_extent, y_extent = curve_bbox_extent_values(graph, x, y, options,
+    name)
+  local maximum = tf.maximum(graph, x_extent, y_extent, name .. "/maximum",
+    "float32")
+  local minimum = tf.minimum(graph, x_extent, y_extent, name .. "/minimum",
+    "float32")
+  minimum = tf.maximum(graph, minimum, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_minimum", "float32")
+  return tf.div(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveBBoxAspectRatio = Metrics.curve_bbox_aspect_ratio
+
 return Metrics

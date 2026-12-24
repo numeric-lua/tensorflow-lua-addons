@@ -17024,6 +17024,64 @@ test("curve_bbox_height_loss measures bounding-box height difference", function(
     tfa.losses.curve_bbox_height_loss)
 end)
 
+test("curve_bbox_width measures bounding-box width", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cbw_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cbw_y", "float32")
+  local output = tfa.metrics.curve_bbox_width(graph, x, y,
+    { length = 4, name = "curve_bbox_width" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox width")
+  assert_true(tfa.metrics.CurveBBoxWidth == tfa.metrics.curve_bbox_width)
+end)
+
+test("curve_bbox_height measures bounding-box height", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cbh_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cbh_y", "float32")
+  local output = tfa.metrics.curve_bbox_height(graph, x, y,
+    { length = 4, name = "curve_bbox_height" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox height")
+  assert_true(tfa.metrics.CurveBBoxHeight == tfa.metrics.curve_bbox_height)
+end)
+
+test("curve_bbox_perimeter measures bounding-box perimeter", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cbp_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cbp_y", "float32")
+  local output = tfa.metrics.curve_bbox_perimeter(graph, x, y,
+    { length = 4, name = "curve_bbox_perimeter" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "curve bbox perimeter")
+  assert_true(tfa.metrics.CurveBBoxPerimeter ==
+    tfa.metrics.curve_bbox_perimeter)
+end)
+
+test("curve_bbox_diagonal measures bounding-box diagonal", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cbd_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cbd_y", "float32")
+  local output = tfa.metrics.curve_bbox_diagonal(graph, x, y,
+    { length = 4, name = "curve_bbox_diagonal" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "curve bbox diagonal")
+  assert_true(tfa.metrics.CurveBBoxDiagonal ==
+    tfa.metrics.curve_bbox_diagonal)
+end)
+
+test("curve_bbox_aspect_ratio measures bounding-box aspect ratio", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cbr_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cbr_y", "float32")
+  local output = tfa.metrics.curve_bbox_aspect_ratio(graph, x, y,
+    { length = 4, name = "curve_bbox_aspect_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox aspect ratio")
+  assert_true(tfa.metrics.CurveBBoxAspectRatio ==
+    tfa.metrics.curve_bbox_aspect_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

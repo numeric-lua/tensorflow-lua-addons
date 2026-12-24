@@ -9,10 +9,11 @@
 - curve signed-area, centroid-x/y/norm, and bounding-box-area metrics;
 - curve signed-area, centroid-x/y/norm, and bounding-box-area regularization losses;
 - curve signed-area/centroid-y/centroid-norm/bbox-area/bbox-height geometry losses;
+- curve bounding-box width/height/perimeter/diagonal/aspect-ratio metrics;
 
 ### Tests
 
-- 1260 graph-mode tests.
+- 1265 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 
