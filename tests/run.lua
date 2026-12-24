@@ -16959,6 +16959,71 @@ test("curve_bbox_area_regularization_loss penalizes bounding-box area", function
     tfa.losses.curve_bbox_area_regularization_loss)
 end)
 
+test("curve_signed_area_loss measures area difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csal_x", "float32")
+  local y_true = tf.constant(graph, { 0, 0, 0 }, "csal_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 0, 1 }, "csal_y_pred", "float32")
+  local output = tfa.losses.curve_signed_area_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_signed_area_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve signed area loss")
+  assert_true(tfa.losses.CurveSignedAreaLoss ==
+    tfa.losses.curve_signed_area_loss)
+end)
+
+test("curve_centroid_y_loss measures centroid y difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccyl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 0, 0 }, "ccyl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 0, 1 }, "ccyl_y_pred", "float32")
+  local output = tfa.losses.curve_centroid_y_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_centroid_y_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1 / 3, 1e-6, "curve centroid y loss")
+  assert_true(tfa.losses.CurveCentroidYLoss ==
+    tfa.losses.curve_centroid_y_loss)
+end)
+
+test("curve_centroid_norm_loss measures centroid norm difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "ccnl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 0, 0 }, "ccnl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 0, 1 }, "ccnl_y_pred", "float32")
+  local output = tfa.losses.curve_centroid_norm_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_centroid_norm_loss" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(10 / 9) - 1, 1e-6, "curve centroid norm loss")
+  assert_true(tfa.losses.CurveCentroidNormLoss ==
+    tfa.losses.curve_centroid_norm_loss)
+end)
+
+test("curve_bbox_area_loss measures bounding-box area difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbal_x", "float32")
+  local y_true = tf.constant(graph, { 0, 0, 0 }, "cbal_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 0, 1 }, "cbal_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_area_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_bbox_area_loss" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve bbox area loss")
+  assert_true(tfa.losses.CurveBBoxAreaLoss ==
+    tfa.losses.curve_bbox_area_loss)
+end)
+
+test("curve_bbox_height_loss measures bounding-box height difference", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cbhl_x", "float32")
+  local y_true = tf.constant(graph, { 0, 0, 0 }, "cbhl_y_true", "float32")
+  local y_pred = tf.constant(graph, { 0, 0, 1 }, "cbhl_y_pred", "float32")
+  local output = tfa.losses.curve_bbox_height_loss(graph, x, y_true, y_pred,
+    { length = 3, name = "curve_bbox_height_loss" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox height loss")
+  assert_true(tfa.losses.CurveBBoxHeightLoss ==
+    tfa.losses.curve_bbox_height_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -790,7 +790,10 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_centroid_x_regularization_loss`,
 `curve_centroid_y_regularization_loss`,
 `curve_centroid_norm_regularization_loss`, and
-`curve_bbox_area_regularization_loss` add polygon regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+`curve_bbox_area_regularization_loss` add polygon regularization;
+`curve_signed_area_loss`, `curve_centroid_y_loss`,
+`curve_centroid_norm_loss`, `curve_bbox_area_loss`, and
+`curve_bbox_height_loss` compare curve geometry; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
@@ -1063,7 +1066,10 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_centroid_x_regularization_loss`,
 `curve_centroid_y_regularization_loss`,
 `curve_centroid_norm_regularization_loss`, and
-`curve_bbox_area_regularization_loss` add polygon regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+`curve_bbox_area_regularization_loss` add polygon regularization;
+`curve_signed_area_loss`, `curve_centroid_y_loss`,
+`curve_centroid_norm_loss`, `curve_bbox_area_loss`, and
+`curve_bbox_height_loss` compare curve geometry; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
@@ -1340,7 +1346,10 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_centroid_x_regularization_loss`,
 `curve_centroid_y_regularization_loss`,
 `curve_centroid_norm_regularization_loss`, and
-`curve_bbox_area_regularization_loss` add polygon regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+`curve_bbox_area_regularization_loss` add polygon regularization;
+`curve_signed_area_loss`, `curve_centroid_y_loss`,
+`curve_centroid_norm_loss`, `curve_bbox_area_loss`, and
+`curve_bbox_height_loss` compare curve geometry; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;

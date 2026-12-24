@@ -9091,4 +9091,156 @@ end
 Losses.CurveBBoxAreaRegularizationLoss =
   Losses.curve_bbox_area_regularization_loss
 
+local function curve_polygon_pair_values(graph, x, y_true, y_prediction,
+    options, name)
+  local target_x_previous, target_x_next, target_y_previous,
+    target_y_next, target_x, target_y = curve_polygon_loss_values(graph, x,
+    y_true, options, name .. "/target")
+  local prediction_x_previous, prediction_x_next, prediction_y_previous,
+    prediction_y_next, prediction_x, prediction_y =
+    curve_polygon_loss_values(graph, x, y_prediction, options,
+      name .. "/prediction")
+  local targets = {
+    x_previous = target_x_previous,
+    x_next = target_x_next,
+    y_previous = target_y_previous,
+    y_next = target_y_next,
+    x = target_x,
+    y = target_y,
+  }
+  local predictions = {
+    x_previous = prediction_x_previous,
+    x_next = prediction_x_next,
+    y_previous = prediction_y_previous,
+    y_next = prediction_y_next,
+    x = prediction_x,
+    y = prediction_y,
+  }
+  return targets, predictions
+end
+
+local function curve_polygon_signed_area_value(graph, values, name, suffix)
+  local cross = tf.sub(graph, tf.mul(graph, values.x_previous,
+    values.y_next, name .. "/" .. suffix .. "_forward", "float32"),
+    tf.mul(graph, values.x_next, values.y_previous,
+      name .. "/" .. suffix .. "_backward", "float32"),
+    name .. "/" .. suffix .. "_cross", "float32")
+  local total = tf.reduce_sum(graph, cross, { 0 },
+    name .. "/" .. suffix .. "_total", "float32", false)
+  return tf.mul(graph, total, tf.constant(graph, 0.5,
+    name .. "/" .. suffix .. "_half", "float32"),
+    name .. "/" .. suffix .. "_area", "float32")
+end
+
+local function curve_polygon_bbox_area_value(graph, values, name, suffix)
+  local x_extent = tf.sub(graph, tf.reduce_max(graph, values.x, { 0 },
+    name .. "/" .. suffix .. "_x_maximum", "float32", false),
+    tf.reduce_min(graph, values.x, { 0 },
+      name .. "/" .. suffix .. "_x_minimum", "float32", false),
+    name .. "/" .. suffix .. "_x_extent", "float32")
+  local y_extent = tf.sub(graph, tf.reduce_max(graph, values.y, { 0 },
+    name .. "/" .. suffix .. "_y_maximum", "float32", false),
+    tf.reduce_min(graph, values.y, { 0 },
+      name .. "/" .. suffix .. "_y_minimum", "float32", false),
+    name .. "/" .. suffix .. "_y_extent", "float32")
+  return tf.mul(graph, x_extent, y_extent,
+    name .. "/" .. suffix .. "_bbox_area", "float32")
+end
+
+function Losses.curve_signed_area_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_signed_area_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_area = curve_polygon_signed_area_value(graph, targets, name,
+    "target")
+  local prediction_area = curve_polygon_signed_area_value(graph, predictions,
+    name, "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_area, target_area,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSignedAreaLoss = Losses.curve_signed_area_loss
+
+function Losses.curve_centroid_y_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_y_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_centroid = tf.reduce_mean(graph, targets.y, { 0 },
+    name .. "/target_centroid", "float32", false)
+  local prediction_centroid = tf.reduce_mean(graph, predictions.y, { 0 },
+    name .. "/prediction_centroid", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_centroid, target_centroid,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCentroidYLoss = Losses.curve_centroid_y_loss
+
+function Losses.curve_centroid_norm_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_centroid_norm_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_x = tf.reduce_mean(graph, targets.x, { 0 },
+    name .. "/target_x", "float32", false)
+  local target_y = tf.reduce_mean(graph, targets.y, { 0 },
+    name .. "/target_y", "float32", false)
+  local prediction_x = tf.reduce_mean(graph, predictions.x, { 0 },
+    name .. "/prediction_x", "float32", false)
+  local prediction_y = tf.reduce_mean(graph, predictions.y, { 0 },
+    name .. "/prediction_y", "float32", false)
+  local target_norm = tf.sqrt(graph, tf.add(graph, tf.square(graph, target_x,
+    name .. "/target_x_squared", "float32"), tf.square(graph, target_y,
+    name .. "/target_y_squared", "float32"), name .. "/target_squared_sum",
+    "float32"), name .. "/target_norm", "float32")
+  local prediction_norm = tf.sqrt(graph, tf.add(graph, tf.square(graph,
+    prediction_x, name .. "/prediction_x_squared", "float32"),
+    tf.square(graph, prediction_y, name .. "/prediction_y_squared",
+    "float32"), name .. "/prediction_squared_sum", "float32"),
+    name .. "/prediction_norm", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_norm, target_norm,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCentroidNormLoss = Losses.curve_centroid_norm_loss
+
+function Losses.curve_bbox_area_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_area_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_area = curve_polygon_bbox_area_value(graph, targets, name,
+    "target")
+  local prediction_area = curve_polygon_bbox_area_value(graph, predictions,
+    name, "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_area, target_area,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxAreaLoss = Losses.curve_bbox_area_loss
+
+function Losses.curve_bbox_height_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_height_loss"
+  local targets, predictions = curve_polygon_pair_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_height = tf.sub(graph, tf.reduce_max(graph, targets.y, { 0 },
+    name .. "/target_maximum", "float32", false),
+    tf.reduce_min(graph, targets.y, { 0 }, name .. "/target_minimum",
+      "float32", false), name .. "/target_height", "float32")
+  local prediction_height = tf.sub(graph, tf.reduce_max(graph,
+    predictions.y, { 0 }, name .. "/prediction_maximum", "float32", false),
+    tf.reduce_min(graph, predictions.y, { 0 },
+      name .. "/prediction_minimum", "float32", false),
+    name .. "/prediction_height", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_height, target_height,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveBBoxHeightLoss = Losses.curve_bbox_height_loss
+
 return Losses

@@ -8,10 +8,11 @@
 - curve-curvature L1/L2/euclidean/max/range regularization losses;
 - curve signed-area, centroid-x/y/norm, and bounding-box-area metrics;
 - curve signed-area, centroid-x/y/norm, and bounding-box-area regularization losses;
+- curve signed-area/centroid-y/centroid-norm/bbox-area/bbox-height geometry losses;
 
 ### Tests
 
-- 1255 graph-mode tests.
+- 1260 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 
