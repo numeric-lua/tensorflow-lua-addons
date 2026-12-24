@@ -10149,4 +10149,64 @@ end
 
 Metrics.CurveBBoxAspectRatio = Metrics.curve_bbox_aspect_ratio
 
+local function curve_segment_lengths(graph, x, y, options, name)
+  local x_difference, y_difference = curve_values(graph, x, y, options, name)
+  local squared = tf.add(graph, tf.square(graph, x_difference,
+    name .. "/segment_x_squared", "float32"), tf.square(graph, y_difference,
+    name .. "/segment_y_squared", "float32"), name .. "/segment_squared_sum",
+    "float32")
+  return tf.sqrt(graph, squared, name .. "/segment_lengths", "float32")
+end
+
+function Metrics.curve_segment_length_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_mean"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  return tf.reduce_mean(graph, lengths, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentLengthMean = Metrics.curve_segment_length_mean
+
+function Metrics.curve_segment_length_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_max"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  return tf.reduce_max(graph, lengths, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentLengthMax = Metrics.curve_segment_length_max
+
+function Metrics.curve_segment_length_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_min"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  return tf.reduce_min(graph, lengths, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentLengthMin = Metrics.curve_segment_length_min
+
+function Metrics.curve_segment_length_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_variance"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, lengths, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, lengths, mean,
+    name .. "/variance_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/variance_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentLengthVariance = Metrics.curve_segment_length_variance
+
+function Metrics.curve_segment_length_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_std"
+  local variance = Metrics.curve_segment_length_variance(graph, x, y,
+    { length = options.length, name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveSegmentLengthStd = Metrics.curve_segment_length_std
+
 return Metrics

@@ -17148,6 +17148,66 @@ test("curve_bbox_center_y_loss measures vertical center difference", function()
     tfa.losses.curve_bbox_center_y_loss)
 end)
 
+test("curve_segment_length_mean averages segment lengths", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslm_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslm_y", "float32")
+  local output = tfa.metrics.curve_segment_length_mean(graph, x, y,
+    { length = 3, name = "curve_segment_length_mean" })
+  local value = run(graph, {}, output)
+  near(value, 4.5, 1e-6, "curve segment length mean")
+  assert_true(tfa.metrics.CurveSegmentLengthMean ==
+    tfa.metrics.curve_segment_length_mean)
+end)
+
+test("curve_segment_length_max returns maximum segment length", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslx_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslx_y", "float32")
+  local output = tfa.metrics.curve_segment_length_max(graph, x, y,
+    { length = 3, name = "curve_segment_length_max" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "curve segment length max")
+  assert_true(tfa.metrics.CurveSegmentLengthMax ==
+    tfa.metrics.curve_segment_length_max)
+end)
+
+test("curve_segment_length_min returns minimum segment length", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "csln_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "csln_y", "float32")
+  local output = tfa.metrics.curve_segment_length_min(graph, x, y,
+    { length = 3, name = "curve_segment_length_min" })
+  local value = run(graph, {}, output)
+  near(value, 4, 1e-6, "curve segment length min")
+  assert_true(tfa.metrics.CurveSegmentLengthMin ==
+    tfa.metrics.curve_segment_length_min)
+end)
+
+test("curve_segment_length_variance measures segment spread", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslv_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslv_y", "float32")
+  local output = tfa.metrics.curve_segment_length_variance(graph, x, y,
+    { length = 3, name = "curve_segment_length_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "curve segment length variance")
+  assert_true(tfa.metrics.CurveSegmentLengthVariance ==
+    tfa.metrics.curve_segment_length_variance)
+end)
+
+test("curve_segment_length_std measures segment standard deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "csls_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "csls_y", "float32")
+  local output = tfa.metrics.curve_segment_length_std(graph, x, y,
+    { length = 3, name = "curve_segment_length_std" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve segment length std")
+  assert_true(tfa.metrics.CurveSegmentLengthStd ==
+    tfa.metrics.curve_segment_length_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
