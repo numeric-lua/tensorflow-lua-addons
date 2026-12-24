@@ -9977,4 +9977,103 @@ end
 
 Metrics.PointFarthestNeighborMin = Metrics.point_farthest_neighbor_min
 
+local function curve_polygon_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 3 then
+    error(name .. " requires options.length >= 3", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 1 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = (index + 1) % length
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices, name .. "/next_indices",
+    "int32")
+  local x_previous = tf.gather(graph, x_values, previous_index, 0,
+    name .. "/x_previous", "float32", "int32")
+  local x_next = tf.gather(graph, x_values, next_index, 0, name .. "/x_next",
+    "float32", "int32")
+  local y_previous = tf.gather(graph, y_values, previous_index, 0,
+    name .. "/y_previous", "float32", "int32")
+  local y_next = tf.gather(graph, y_values, next_index, 0, name .. "/y_next",
+    "float32", "int32")
+  return x_previous, x_next, y_previous, y_next, x_values, y_values
+end
+
+function Metrics.curve_signed_area(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_signed_area"
+  local x_previous, x_next, y_previous, y_next = curve_polygon_values(graph,
+    x, y, options, name)
+  local cross = tf.sub(graph, tf.mul(graph, x_previous, y_next,
+    name .. "/forward", "float32"), tf.mul(graph, x_next, y_previous,
+    name .. "/backward", "float32"), name .. "/cross", "float32")
+  local total = tf.reduce_sum(graph, cross, { 0 }, name .. "/total",
+    "float32", false)
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.CurveSignedArea = Metrics.curve_signed_area
+
+function Metrics.curve_centroid_x(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_x"
+  local _, _, _, _, x_values = curve_polygon_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, x_values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCentroidX = Metrics.curve_centroid_x
+
+function Metrics.curve_centroid_y(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_y"
+  local _, _, _, _, _, y_values = curve_polygon_values(graph, x, y, options,
+    name)
+  return tf.reduce_mean(graph, y_values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCentroidY = Metrics.curve_centroid_y
+
+function Metrics.curve_centroid_norm(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_norm"
+  local centroid_x = Metrics.curve_centroid_x(graph, x, y,
+    { length = options.length, name = name .. "/centroid_x" })
+  local centroid_y = Metrics.curve_centroid_y(graph, x, y,
+    { length = options.length, name = name .. "/centroid_y" })
+  local squared = tf.add(graph, tf.square(graph, centroid_x,
+    name .. "/x_squared", "float32"), tf.square(graph, centroid_y,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32")
+  return tf.sqrt(graph, squared, name, "float32")
+end
+
+Metrics.CurveCentroidNorm = Metrics.curve_centroid_norm
+
+function Metrics.curve_bbox_area(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_area"
+  local _, _, _, _, x_values, y_values = curve_polygon_values(graph, x, y,
+    options, name)
+  local x_extent = tf.sub(graph, tf.reduce_max(graph, x_values, { 0 },
+    name .. "/x_maximum", "float32", false), tf.reduce_min(graph, x_values,
+    { 0 }, name .. "/x_minimum", "float32", false), name .. "/x_extent",
+    "float32")
+  local y_extent = tf.sub(graph, tf.reduce_max(graph, y_values, { 0 },
+    name .. "/y_maximum", "float32", false), tf.reduce_min(graph, y_values,
+    { 0 }, name .. "/y_minimum", "float32", false), name .. "/y_extent",
+    "float32")
+  return tf.mul(graph, x_extent, y_extent, name, "float32")
+end
+
+Metrics.CurveBBoxArea = Metrics.curve_bbox_area
+
 return Metrics

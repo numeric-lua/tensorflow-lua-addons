@@ -788,7 +788,9 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_curvature_range_regularization_loss` add curvature regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
-`curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
+`curve_signed_area`, `curve_centroid_x`, `curve_centroid_y`,
+`curve_centroid_norm`, and `curve_bbox_area` cover polygon geometry; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1054,7 +1056,9 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_curvature_range_regularization_loss` add curvature regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
-`curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
+`curve_signed_area`, `curve_centroid_x`, `curve_centroid_y`,
+`curve_centroid_norm`, and `curve_bbox_area` cover polygon geometry; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1324,7 +1328,9 @@ curve regularization; `curve_slope_l1_regularization_loss`,
 `curve_curvature_range_regularization_loss` add curvature regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
-`curve_explained_variance`, and `curve_msle` extend curve error diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
+`curve_signed_area`, `curve_centroid_x`, `curve_centroid_y`,
+`curve_centroid_norm`, and `curve_bbox_area` cover polygon geometry; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;

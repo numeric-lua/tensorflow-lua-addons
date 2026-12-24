@@ -16842,6 +16842,62 @@ test("curve_curvature_range_regularization_loss measures curvature range", funct
     tfa.losses.curve_curvature_range_regularization_loss)
 end)
 
+test("curve_signed_area computes cyclic shoelace area", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "csa_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "csa_y", "float32")
+  local output = tfa.metrics.curve_signed_area(graph, x, y,
+    { length = 4, name = "curve_signed_area" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve signed area")
+  assert_true(tfa.metrics.CurveSignedArea == tfa.metrics.curve_signed_area)
+end)
+
+test("curve_centroid_x averages x coordinates", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "ccx_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "ccx_y", "float32")
+  local output = tfa.metrics.curve_centroid_x(graph, x, y,
+    { length = 4, name = "curve_centroid_x" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve centroid x")
+  assert_true(tfa.metrics.CurveCentroidX == tfa.metrics.curve_centroid_x)
+end)
+
+test("curve_centroid_y averages y coordinates", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "ccy_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "ccy_y", "float32")
+  local output = tfa.metrics.curve_centroid_y(graph, x, y,
+    { length = 4, name = "curve_centroid_y" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve centroid y")
+  assert_true(tfa.metrics.CurveCentroidY == tfa.metrics.curve_centroid_y)
+end)
+
+test("curve_centroid_norm measures centroid distance from origin", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "ccn_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "ccn_y", "float32")
+  local output = tfa.metrics.curve_centroid_norm(graph, x, y,
+    { length = 4, name = "curve_centroid_norm" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.5), 1e-6, "curve centroid norm")
+  assert_true(tfa.metrics.CurveCentroidNorm ==
+    tfa.metrics.curve_centroid_norm)
+end)
+
+test("curve_bbox_area computes bounding-box area", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1, 0 }, "cba_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1, 1 }, "cba_y", "float32")
+  local output = tfa.metrics.curve_bbox_area(graph, x, y,
+    { length = 4, name = "curve_bbox_area" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox area")
+  assert_true(tfa.metrics.CurveBBoxArea == tfa.metrics.curve_bbox_area)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
