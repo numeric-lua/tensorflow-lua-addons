@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- curve-slope L1/L2/euclidean/max/range regularization losses;
+
+### Tests
+
+- 1240 graph-mode tests.
+
 ## [0.23.0] — 2026-12-23
 
 ### Added

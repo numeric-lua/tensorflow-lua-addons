@@ -8859,4 +8859,64 @@ end
 
 Losses.CurveCurvaturePinballLoss = Losses.curve_curvature_pinball_loss
 
+function Losses.curve_slope_l1_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_l1_regularization_loss"
+  local slopes = curve_slope_loss_values(graph, x, y, y, options, name)
+  return tf.reduce_mean(graph, tf.abs(graph, slopes, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSlopeL1RegularizationLoss =
+  Losses.curve_slope_l1_regularization_loss
+
+function Losses.curve_slope_l2_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_l2_regularization_loss"
+  local slopes = curve_slope_loss_values(graph, x, y, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, slopes, name .. "/squared",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSlopeL2RegularizationLoss =
+  Losses.curve_slope_l2_regularization_loss
+
+function Losses.curve_slope_euclidean_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_slope_euclidean_regularization_loss"
+  local slopes = curve_slope_loss_values(graph, x, y, y, options, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, slopes,
+    name .. "/euclidean_squared", "float32"), { 0 },
+    name .. "/squared_sum", "float32", false), name, "float32")
+end
+
+Losses.CurveSlopeEuclideanRegularizationLoss =
+  Losses.curve_slope_euclidean_regularization_loss
+
+function Losses.curve_slope_max_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_max_regularization_loss"
+  local slopes = curve_slope_loss_values(graph, x, y, y, options, name)
+  return tf.reduce_max(graph, tf.abs(graph, slopes, name .. "/absolute",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSlopeMaxRegularizationLoss =
+  Losses.curve_slope_max_regularization_loss
+
+function Losses.curve_slope_range_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_range_regularization_loss"
+  local slopes = curve_slope_loss_values(graph, x, y, y, options, name)
+  local maximum = tf.reduce_max(graph, slopes, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, slopes, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.CurveSlopeRangeRegularizationLoss =
+  Losses.curve_slope_range_regularization_loss
+
 return Losses
