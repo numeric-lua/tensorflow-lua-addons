@@ -9893,4 +9893,188 @@ end
 
 Losses.CurveSlopeStdLoss = Losses.curve_slope_std_loss
 
+local function curve_turning_angle_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 3 then
+    error(name .. " requires options.length >= 3", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local segment_previous_indices, segment_next_indices = {}, {}
+  for index = 0, length - 2 do
+    segment_previous_indices[#segment_previous_indices + 1] = index
+    segment_next_indices[#segment_next_indices + 1] = index + 1
+  end
+  local segment_previous_index = tf.constant(graph,
+    segment_previous_indices, name .. "/segment_previous_indices", "int32")
+  local segment_next_index = tf.constant(graph, segment_next_indices,
+    name .. "/segment_next_indices", "int32")
+  local x_start = tf.gather(graph, x_values, segment_previous_index, 0,
+    name .. "/segment_x_start", "float32", "int32")
+  local x_end = tf.gather(graph, x_values, segment_next_index, 0,
+    name .. "/segment_x_end", "float32", "int32")
+  local y_start = tf.gather(graph, y_values, segment_previous_index, 0,
+    name .. "/segment_y_start", "float32", "int32")
+  local y_end = tf.gather(graph, y_values, segment_next_index, 0,
+    name .. "/segment_y_end", "float32", "int32")
+  local x_difference = tf.sub(graph, x_end, x_start,
+    name .. "/segment_x_difference", "float32")
+  local y_difference = tf.sub(graph, y_end, y_start,
+    name .. "/segment_y_difference", "float32")
+  local angle_previous_indices, angle_next_indices = {}, {}
+  for index = 0, length - 3 do
+    angle_previous_indices[#angle_previous_indices + 1] = index
+    angle_next_indices[#angle_next_indices + 1] = index + 1
+  end
+  local angle_previous_index = tf.constant(graph, angle_previous_indices,
+    name .. "/turning_previous_indices", "int32")
+  local angle_next_index = tf.constant(graph, angle_next_indices,
+    name .. "/turning_next_indices", "int32")
+  local x_previous = tf.gather(graph, x_difference, angle_previous_index, 0,
+    name .. "/turning_x_previous", "float32", "int32")
+  local y_previous = tf.gather(graph, y_difference, angle_previous_index, 0,
+    name .. "/turning_y_previous", "float32", "int32")
+  local x_next = tf.gather(graph, x_difference, angle_next_index, 0,
+    name .. "/turning_x_next", "float32", "int32")
+  local y_next = tf.gather(graph, y_difference, angle_next_index, 0,
+    name .. "/turning_y_next", "float32", "int32")
+  local dot = tf.add(graph, tf.mul(graph, x_previous, x_next,
+    name .. "/turning_x_product", "float32"), tf.mul(graph, y_previous,
+    y_next, name .. "/turning_y_product", "float32"),
+    name .. "/turning_dot", "float32")
+  local previous_norm = tf.sqrt(graph, tf.add(graph, tf.square(graph,
+    x_previous, name .. "/turning_previous_x_squared", "float32"),
+    tf.square(graph, y_previous, name .. "/turning_previous_y_squared",
+      "float32"), name .. "/turning_previous_squared_sum", "float32"),
+    name .. "/turning_previous_norm", "float32")
+  local next_norm = tf.sqrt(graph, tf.add(graph, tf.square(graph, x_next,
+    name .. "/turning_next_x_squared", "float32"), tf.square(graph, y_next,
+    name .. "/turning_next_y_squared", "float32"),
+    name .. "/turning_next_squared_sum", "float32"),
+    name .. "/turning_next_norm", "float32")
+  local denominator = tf.add(graph, tf.mul(graph, previous_norm, next_norm,
+    name .. "/turning_norm_product", "float32"), tf.constant(graph, 1e-12,
+    name .. "/turning_epsilon", "float32"), name .. "/turning_denominator",
+    "float32")
+  local turning_cosine = tf.div(graph, dot, denominator, name .. "/turning_cosine",
+    "float32")
+  turning_cosine = tf.maximum(graph, tf.minimum(graph, turning_cosine, tf.constant(graph, 1,
+    name .. "/turning_one", "float32"), name .. "/turning_cosine_min",
+    "float32"), tf.constant(graph, -1, name .. "/turning_minus_one",
+    "float32"), name .. "/turning_cosine_clamped", "float32")
+  return tf.acos(graph, turning_cosine, name .. "/turning_angle", "float32")
+end
+
+local function curve_turning_angle_variance_value(graph, angles, name, suffix)
+  local mean = tf.reduce_mean(graph, angles, { 0 },
+    name .. "/angle_stat_" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, angles, mean,
+    name .. "/angle_stat_" .. suffix .. "_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/angle_stat_" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/angle_stat_" .. suffix .. "_variance", "float32", false)
+end
+
+local function curve_turning_angle_std_value(graph, angles, name, suffix)
+  local variance = curve_turning_angle_variance_value(graph, angles, name,
+    suffix)
+  return tf.sqrt(graph, variance, name .. "/angle_stat_" .. suffix .. "_std",
+    "float32")
+end
+
+function Losses.curve_turning_angle_mean_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_mean_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_mean = tf.reduce_mean(graph, targets, { 0 },
+    name .. "/target_mean", "float32", false)
+  local prediction_mean = tf.reduce_mean(graph, predictions, { 0 },
+    name .. "/prediction_mean", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_mean, target_mean,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleMeanLoss = Losses.curve_turning_angle_mean_loss
+
+function Losses.curve_turning_angle_max_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_max_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_max = tf.reduce_max(graph, targets, { 0 },
+    name .. "/target_max", "float32", false)
+  local prediction_max = tf.reduce_max(graph, predictions, { 0 },
+    name .. "/prediction_max", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_max, target_max,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleMaxLoss = Losses.curve_turning_angle_max_loss
+
+function Losses.curve_turning_angle_sum_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_sum_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_sum = tf.reduce_sum(graph, targets, { 0 },
+    name .. "/target_sum", "float32", false)
+  local prediction_sum = tf.reduce_sum(graph, predictions, { 0 },
+    name .. "/prediction_sum", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_sum, target_sum,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleSumLoss = Losses.curve_turning_angle_sum_loss
+
+function Losses.curve_turning_angle_variance_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_variance_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_variance = curve_turning_angle_variance_value(graph, targets,
+    name, "target")
+  local prediction_variance = curve_turning_angle_variance_value(graph,
+    predictions, name, "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_variance, target_variance,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleVarianceLoss =
+  Losses.curve_turning_angle_variance_loss
+
+function Losses.curve_turning_angle_std_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_std_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_std = curve_turning_angle_std_value(graph, targets, name,
+    "target")
+  local prediction_std = curve_turning_angle_std_value(graph, predictions,
+    name, "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_std, target_std,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleStdLoss = Losses.curve_turning_angle_std_loss
+
 return Losses

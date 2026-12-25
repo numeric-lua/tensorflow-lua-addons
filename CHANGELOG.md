@@ -21,10 +21,11 @@
 - curve slope range/absolute-mean/energy/MAD/CV metrics;
 - curve slope mean/max/min/variance/std losses;
 - curve turning-angle mean/max/sum/variance/std metrics;
+- curve turning-angle mean/max/sum/variance/std losses;
 
 ### Tests
 
-- 1320 graph-mode tests.
+- 1325 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 
