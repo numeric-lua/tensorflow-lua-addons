@@ -774,6 +774,9 @@ objectives; `curve_slope_huber_loss`, `curve_slope_pseudo_huber_loss`,
 `curve_curvature_huber_loss`, `curve_curvature_pseudo_huber_loss`,
 `curve_curvature_log_cosh_loss`, `curve_curvature_charbonnier_loss`, and
 `curve_curvature_pinball_loss` add robust curvature objectives;
+`curve_slope_mean_loss`, `curve_slope_max_loss`, `curve_slope_min_loss`,
+`curve_slope_variance_loss`, and `curve_slope_std_loss` compare slope
+statistics;
 `curve_curvature_mean_loss`, `curve_curvature_max_loss`,
 `curve_curvature_min_loss`, `curve_curvature_variance_loss`, and
 `curve_curvature_std_loss` compare curvature statistics; `curve_huber_loss`, `curve_pseudo_huber_loss`,
@@ -1082,6 +1085,9 @@ objectives; `curve_slope_huber_loss`, `curve_slope_pseudo_huber_loss`,
 `curve_curvature_huber_loss`, `curve_curvature_pseudo_huber_loss`,
 `curve_curvature_log_cosh_loss`, `curve_curvature_charbonnier_loss`, and
 `curve_curvature_pinball_loss` add robust curvature objectives;
+`curve_slope_mean_loss`, `curve_slope_max_loss`, `curve_slope_min_loss`,
+`curve_slope_variance_loss`, and `curve_slope_std_loss` compare slope
+statistics;
 `curve_curvature_mean_loss`, `curve_curvature_max_loss`,
 `curve_curvature_min_loss`, `curve_curvature_variance_loss`, and
 `curve_curvature_std_loss` compare curvature statistics; `curve_huber_loss`, `curve_pseudo_huber_loss`,
@@ -1394,6 +1400,9 @@ objectives; `curve_slope_huber_loss`, `curve_slope_pseudo_huber_loss`,
 `curve_curvature_huber_loss`, `curve_curvature_pseudo_huber_loss`,
 `curve_curvature_log_cosh_loss`, `curve_curvature_charbonnier_loss`, and
 `curve_curvature_pinball_loss` add robust curvature objectives;
+`curve_slope_mean_loss`, `curve_slope_max_loss`, `curve_slope_min_loss`,
+`curve_slope_variance_loss`, and `curve_slope_std_loss` compare slope
+statistics;
 `curve_curvature_mean_loss`, `curve_curvature_max_loss`,
 `curve_curvature_min_loss`, `curve_curvature_variance_loss`, and
 `curve_curvature_std_loss` compare curvature statistics; `curve_huber_loss`, `curve_pseudo_huber_loss`,

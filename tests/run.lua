@@ -17626,6 +17626,63 @@ test("curve_slope_cv measures slope coefficient of variation", function()
   assert_true(tfa.metrics.CurveSlopeCV == tfa.metrics.curve_slope_cv)
 end)
 
+test("curve_slope_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csml_y", "float32")
+  local output = tfa.losses.curve_slope_mean_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope mean loss")
+  assert_true(tfa.losses.CurveSlopeMeanLoss ==
+    tfa.losses.curve_slope_mean_loss)
+end)
+
+test("curve_slope_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csxl_y", "float32")
+  local output = tfa.losses.curve_slope_max_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope max loss")
+  assert_true(tfa.losses.CurveSlopeMaxLoss == tfa.losses.curve_slope_max_loss)
+end)
+
+test("curve_slope_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csnl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csnl_y", "float32")
+  local output = tfa.losses.curve_slope_min_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope min loss")
+  assert_true(tfa.losses.CurveSlopeMinLoss == tfa.losses.curve_slope_min_loss)
+end)
+
+test("curve_slope_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csvl_y", "float32")
+  local output = tfa.losses.curve_slope_variance_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope variance loss")
+  assert_true(tfa.losses.CurveSlopeVarianceLoss ==
+    tfa.losses.curve_slope_variance_loss)
+end)
+
+test("curve_slope_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cssl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "cssl_y", "float32")
+  local output = tfa.losses.curve_slope_std_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope std loss")
+  assert_true(tfa.losses.CurveSlopeStdLoss == tfa.losses.curve_slope_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
