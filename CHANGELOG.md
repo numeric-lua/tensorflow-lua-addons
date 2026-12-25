@@ -17,10 +17,11 @@
 - curve segment-length Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - curve segment-length range/ratio/CV/energy/MAD metrics;
 - curve curvature variance/range/absolute-mean/energy/MAD metrics;
+- curve curvature mean/max/min/variance/std losses;
 
 ### Tests
 
-- 1300 graph-mode tests.
+- 1305 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 

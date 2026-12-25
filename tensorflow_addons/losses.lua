@@ -9706,4 +9706,100 @@ end
 Losses.CurveSegmentLengthPinballLoss =
   Losses.curve_segment_length_pinball_loss
 
+local function curve_curvature_variance_value(graph, curvature, name, suffix)
+  local mean = tf.reduce_mean(graph, curvature, { 0 },
+    name .. "/curvature_" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, curvature, mean,
+    name .. "/curvature_" .. suffix .. "_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/curvature_" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/curvature_" .. suffix .. "_variance", "float32", false)
+end
+
+local function curve_curvature_std_value(graph, curvature, name, suffix)
+  local variance = curve_curvature_variance_value(graph, curvature, name,
+    suffix)
+  return tf.sqrt(graph, variance, name .. "/curvature_" .. suffix .. "_std",
+    "float32")
+end
+
+function Losses.curve_curvature_mean_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_mean_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_mean = tf.reduce_mean(graph, targets, { 0 },
+    name .. "/target_mean", "float32", false)
+  local prediction_mean = tf.reduce_mean(graph, predictions, { 0 },
+    name .. "/prediction_mean", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_mean, target_mean,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCurvatureMeanLoss = Losses.curve_curvature_mean_loss
+
+function Losses.curve_curvature_max_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_max_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_max = tf.reduce_max(graph, targets, { 0 },
+    name .. "/target_max", "float32", false)
+  local prediction_max = tf.reduce_max(graph, predictions, { 0 },
+    name .. "/prediction_max", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_max, target_max,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCurvatureMaxLoss = Losses.curve_curvature_max_loss
+
+function Losses.curve_curvature_min_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_min_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_min = tf.reduce_min(graph, targets, { 0 },
+    name .. "/target_min", "float32", false)
+  local prediction_min = tf.reduce_min(graph, predictions, { 0 },
+    name .. "/prediction_min", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_min, target_min,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCurvatureMinLoss = Losses.curve_curvature_min_loss
+
+function Losses.curve_curvature_variance_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_variance_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_variance = curve_curvature_variance_value(graph, targets, name,
+    "target")
+  local prediction_variance = curve_curvature_variance_value(graph,
+    predictions, name, "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_variance, target_variance,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCurvatureVarianceLoss = Losses.curve_curvature_variance_loss
+
+function Losses.curve_curvature_std_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_std_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  local target_std = curve_curvature_std_value(graph, targets, name, "target")
+  local prediction_std = curve_curvature_std_value(graph, predictions, name,
+    "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_std, target_std,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCurvatureStdLoss = Losses.curve_curvature_std_loss
+
 return Losses

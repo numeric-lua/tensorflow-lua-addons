@@ -17510,6 +17510,66 @@ test("curve_curvature_mad measures mean absolute curvature deviation", function(
     tfa.metrics.curve_curvature_mad)
 end)
 
+test("curve_curvature_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccml_y", "float32")
+  local output = tfa.losses.curve_curvature_mean_loss(graph, x, y, y,
+    { length = 4, name = "curve_curvature_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature mean loss")
+  assert_true(tfa.losses.CurveCurvatureMeanLoss ==
+    tfa.losses.curve_curvature_mean_loss)
+end)
+
+test("curve_curvature_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccxl_y", "float32")
+  local output = tfa.losses.curve_curvature_max_loss(graph, x, y, y,
+    { length = 4, name = "curve_curvature_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature max loss")
+  assert_true(tfa.losses.CurveCurvatureMaxLoss ==
+    tfa.losses.curve_curvature_max_loss)
+end)
+
+test("curve_curvature_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccnl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccnl_y", "float32")
+  local output = tfa.losses.curve_curvature_min_loss(graph, x, y, y,
+    { length = 4, name = "curve_curvature_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature min loss")
+  assert_true(tfa.losses.CurveCurvatureMinLoss ==
+    tfa.losses.curve_curvature_min_loss)
+end)
+
+test("curve_curvature_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccvl_y", "float32")
+  local output = tfa.losses.curve_curvature_variance_loss(graph, x, y, y,
+    { length = 4, name = "curve_curvature_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature variance loss")
+  assert_true(tfa.losses.CurveCurvatureVarianceLoss ==
+    tfa.losses.curve_curvature_variance_loss)
+end)
+
+test("curve_curvature_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccsl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccsl_y", "float32")
+  local output = tfa.losses.curve_curvature_std_loss(graph, x, y, y,
+    { length = 4, name = "curve_curvature_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature std loss")
+  assert_true(tfa.losses.CurveCurvatureStdLoss ==
+    tfa.losses.curve_curvature_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
