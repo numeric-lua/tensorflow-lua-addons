@@ -10506,4 +10506,73 @@ end
 
 Metrics.CurveTurningAngleStd = Metrics.curve_turning_angle_std
 
+function Metrics.curve_turning_angle_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_min"
+  local angles = curve_turning_angles(graph, x, y, options, name)
+  return tf.reduce_min(graph, angles, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveTurningAngleMin = Metrics.curve_turning_angle_min
+
+function Metrics.curve_turning_angle_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_energy"
+  local angles = curve_turning_angles(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, angles,
+    name .. "/angle_stat_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveTurningAngleEnergy = Metrics.curve_turning_angle_energy
+
+function Metrics.curve_turning_angle_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_mad"
+  local angles = curve_turning_angles(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, angles, { 0 }, name .. "/angle_stat_mean",
+    "float32", false)
+  local difference = tf.sub(graph, angles, mean,
+    name .. "/angle_stat_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/angle_stat_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveTurningAngleMAD = Metrics.curve_turning_angle_mad
+
+function Metrics.curve_turning_angle_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_cv"
+  local angles = curve_turning_angles(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, angles, { 0 }, name .. "/angle_stat_mean",
+    "float32", false)
+  local difference = tf.sub(graph, angles, mean,
+    name .. "/angle_stat_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/angle_stat_squared", "float32"), { 0 },
+    name .. "/angle_stat_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/angle_stat_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/angle_stat_absolute_mean", "float32"), tf.constant(graph, 1e-12,
+    name .. "/angle_stat_epsilon", "float32"), name .. "/angle_stat_denominator",
+    "float32")
+  return tf.div(graph, standard_deviation, denominator, name, "float32")
+end
+
+Metrics.CurveTurningAngleCV = Metrics.curve_turning_angle_cv
+
+function Metrics.curve_turning_angle_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_range"
+  local angles = curve_turning_angles(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, angles, { 0 },
+    name .. "/angle_stat_maximum", "float32", false)
+  local minimum = tf.reduce_min(graph, angles, { 0 },
+    name .. "/angle_stat_minimum", "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveTurningAngleRange = Metrics.curve_turning_angle_range
+
 return Metrics
