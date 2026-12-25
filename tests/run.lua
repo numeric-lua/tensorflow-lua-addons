@@ -17329,6 +17329,67 @@ test("curve_segment_length_range_regularization_loss measures range", function()
     tfa.losses.curve_segment_length_range_regularization_loss)
 end)
 
+test("curve_segment_length_huber_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslhuber_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslhuber_y", "float32")
+  local output = tfa.losses.curve_segment_length_huber_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length Huber loss")
+  assert_true(tfa.losses.CurveSegmentLengthHuberLoss ==
+    tfa.losses.curve_segment_length_huber_loss)
+end)
+
+test("curve_segment_length_pseudo_huber_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslphuber_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslphuber_y", "float32")
+  local output = tfa.losses.curve_segment_length_pseudo_huber_loss(graph, x, y,
+    y, { length = 3, name = "curve_segment_length_pseudo_huber_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length pseudo-Huber loss")
+  assert_true(tfa.losses.CurveSegmentLengthPseudoHuberLoss ==
+    tfa.losses.curve_segment_length_pseudo_huber_loss)
+end)
+
+test("curve_segment_length_log_cosh_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "csllogcosh_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "csllogcosh_y", "float32")
+  local output = tfa.losses.curve_segment_length_log_cosh_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_log_cosh_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length log-cosh loss")
+  assert_true(tfa.losses.CurveSegmentLengthLogCoshLoss ==
+    tfa.losses.curve_segment_length_log_cosh_loss)
+end)
+
+test("curve_segment_length_charbonnier_loss is zero for equal curves with zero epsilon", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslcharb_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslcharb_y", "float32")
+  local output = tfa.losses.curve_segment_length_charbonnier_loss(graph, x, y,
+    y, { length = 3, epsilon = 0,
+      name = "curve_segment_length_charbonnier_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length Charbonnier loss")
+  assert_true(tfa.losses.CurveSegmentLengthCharbonnierLoss ==
+    tfa.losses.curve_segment_length_charbonnier_loss)
+end)
+
+test("curve_segment_length_pinball_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslpinball_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslpinball_y", "float32")
+  local output = tfa.losses.curve_segment_length_pinball_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_length_pinball_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment length pinball loss")
+  assert_true(tfa.losses.CurveSegmentLengthPinballLoss ==
+    tfa.losses.curve_segment_length_pinball_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

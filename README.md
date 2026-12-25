@@ -805,7 +805,11 @@ compare segment-length statistics;
 `curve_segment_length_euclidean_regularization_loss`,
 `curve_segment_length_max_regularization_loss`, and
 `curve_segment_length_range_regularization_loss` add segment-length
-regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+regularization; `curve_segment_length_huber_loss`,
+`curve_segment_length_pseudo_huber_loss`,
+`curve_segment_length_log_cosh_loss`,
+`curve_segment_length_charbonnier_loss`, and
+`curve_segment_length_pinball_loss` add robust segment-length objectives; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
@@ -1098,7 +1102,11 @@ compare segment-length statistics;
 `curve_segment_length_euclidean_regularization_loss`,
 `curve_segment_length_max_regularization_loss`, and
 `curve_segment_length_range_regularization_loss` add segment-length
-regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+regularization; `curve_segment_length_huber_loss`,
+`curve_segment_length_pseudo_huber_loss`,
+`curve_segment_length_log_cosh_loss`,
+`curve_segment_length_charbonnier_loss`, and
+`curve_segment_length_pinball_loss` add robust segment-length objectives; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
@@ -1395,7 +1403,11 @@ compare segment-length statistics;
 `curve_segment_length_euclidean_regularization_loss`,
 `curve_segment_length_max_regularization_loss`, and
 `curve_segment_length_range_regularization_loss` add segment-length
-regularization; `curve_mae`, `curve_mse`, `curve_rmse`,
+regularization; `curve_segment_length_huber_loss`,
+`curve_segment_length_pseudo_huber_loss`,
+`curve_segment_length_log_cosh_loss`,
+`curve_segment_length_charbonnier_loss`, and
+`curve_segment_length_pinball_loss` add robust segment-length objectives; `curve_mae`, `curve_mse`, `curve_rmse`,
 `curve_mape`, and `curve_smape` measure curve prediction error;
 `curve_bias`, `curve_max_abs_error`, `curve_r2_score`,
 `curve_explained_variance`, and `curve_msle` extend curve error diagnostics;
