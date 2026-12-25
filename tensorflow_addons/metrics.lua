@@ -10209,4 +10209,69 @@ end
 
 Metrics.CurveSegmentLengthStd = Metrics.curve_segment_length_std
 
+function Metrics.curve_segment_length_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_range"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, lengths, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, lengths, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveSegmentLengthRange = Metrics.curve_segment_length_range
+
+function Metrics.curve_segment_length_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_ratio"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, lengths, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.add(graph, tf.reduce_min(graph, lengths, { 0 },
+    name .. "/minimum", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_minimum", "float32")
+  return tf.div(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveSegmentLengthRatio = Metrics.curve_segment_length_ratio
+
+function Metrics.curve_segment_length_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_cv"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, lengths, { 0 }, name .. "/mean",
+    "float32", false)
+  local standard_deviation = Metrics.curve_segment_length_std(graph, x, y,
+    { length = options.length, name = name .. "/std" })
+  mean = tf.add(graph, mean, tf.constant(graph, 1e-12, name .. "/epsilon",
+    "float32"), name .. "/safe_mean", "float32")
+  return tf.div(graph, standard_deviation, mean, name, "float32")
+end
+
+Metrics.CurveSegmentLengthCV = Metrics.curve_segment_length_cv
+
+function Metrics.curve_segment_length_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_energy"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, lengths, name .. "/squared",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentLengthEnergy = Metrics.curve_segment_length_energy
+
+function Metrics.curve_segment_length_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_mad"
+  local lengths = curve_segment_lengths(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, lengths, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.abs(graph, tf.sub(graph, lengths, mean,
+    name .. "/difference", "float32"), name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, difference, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentLengthMAD = Metrics.curve_segment_length_mad
+
 return Metrics

@@ -17390,6 +17390,66 @@ test("curve_segment_length_pinball_loss is zero for equal curves", function()
     tfa.losses.curve_segment_length_pinball_loss)
 end)
 
+test("curve_segment_length_range measures length range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslrg2_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslrg2_y", "float32")
+  local output = tfa.metrics.curve_segment_length_range(graph, x, y,
+    { length = 3, name = "curve_segment_length_range" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve segment length range")
+  assert_true(tfa.metrics.CurveSegmentLengthRange ==
+    tfa.metrics.curve_segment_length_range)
+end)
+
+test("curve_segment_length_ratio compares max and min lengths", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslr_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslr_y", "float32")
+  local output = tfa.metrics.curve_segment_length_ratio(graph, x, y,
+    { length = 3, name = "curve_segment_length_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1.25, 1e-6, "curve segment length ratio")
+  assert_true(tfa.metrics.CurveSegmentLengthRatio ==
+    tfa.metrics.curve_segment_length_ratio)
+end)
+
+test("curve_segment_length_cv measures coefficient of variation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslcv_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslcv_y", "float32")
+  local output = tfa.metrics.curve_segment_length_cv(graph, x, y,
+    { length = 3, name = "curve_segment_length_cv" })
+  local value = run(graph, {}, output)
+  near(value, 1 / 9, 1e-6, "curve segment length CV")
+  assert_true(tfa.metrics.CurveSegmentLengthCV ==
+    tfa.metrics.curve_segment_length_cv)
+end)
+
+test("curve_segment_length_energy averages squared lengths", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslen_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslen_y", "float32")
+  local output = tfa.metrics.curve_segment_length_energy(graph, x, y,
+    { length = 3, name = "curve_segment_length_energy" })
+  local value = run(graph, {}, output)
+  near(value, 20.5, 1e-6, "curve segment length energy")
+  assert_true(tfa.metrics.CurveSegmentLengthEnergy ==
+    tfa.metrics.curve_segment_length_energy)
+end)
+
+test("curve_segment_length_mad measures mean absolute deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslmd_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslmd_y", "float32")
+  local output = tfa.metrics.curve_segment_length_mad(graph, x, y,
+    { length = 3, name = "curve_segment_length_mad" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve segment length MAD")
+  assert_true(tfa.metrics.CurveSegmentLengthMAD ==
+    tfa.metrics.curve_segment_length_mad)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -819,7 +819,10 @@ regularization; `curve_segment_length_huber_loss`,
 `curve_bbox_diagonal`, and `curve_bbox_aspect_ratio` extend bounding-box
 diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_length_min`, `curve_segment_length_variance`, and
-`curve_segment_length_std` add segment-length statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_segment_length_std` add segment-length statistics;
+`curve_segment_length_range`, `curve_segment_length_ratio`,
+`curve_segment_length_cv`, `curve_segment_length_energy`, and
+`curve_segment_length_mad` extend segment-length diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1116,7 +1119,10 @@ regularization; `curve_segment_length_huber_loss`,
 `curve_bbox_diagonal`, and `curve_bbox_aspect_ratio` extend bounding-box
 diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_length_min`, `curve_segment_length_variance`, and
-`curve_segment_length_std` add segment-length statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_segment_length_std` add segment-length statistics;
+`curve_segment_length_range`, `curve_segment_length_ratio`,
+`curve_segment_length_cv`, `curve_segment_length_energy`, and
+`curve_segment_length_mad` extend segment-length diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1417,7 +1423,10 @@ regularization; `curve_segment_length_huber_loss`,
 `curve_bbox_diagonal`, and `curve_bbox_aspect_ratio` extend bounding-box
 diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_length_min`, `curve_segment_length_variance`, and
-`curve_segment_length_std` add segment-length statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_segment_length_std` add segment-length statistics;
+`curve_segment_length_range`, `curve_segment_length_ratio`,
+`curve_segment_length_cv`, `curve_segment_length_energy`, and
+`curve_segment_length_mad` extend segment-length diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
