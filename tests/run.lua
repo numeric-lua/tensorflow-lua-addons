@@ -17450,6 +17450,66 @@ test("curve_segment_length_mad measures mean absolute deviation", function()
     tfa.metrics.curve_segment_length_mad)
 end)
 
+test("curve_curvature_variance measures curvature spread", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccv_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccv_y", "float32")
+  local output = tfa.metrics.curve_curvature_variance(graph, x, y,
+    { length = 4, name = "curve_curvature_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0.25, 1e-6, "curve curvature variance")
+  assert_true(tfa.metrics.CurveCurvatureVariance ==
+    tfa.metrics.curve_curvature_variance)
+end)
+
+test("curve_curvature_range measures curvature span", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccrg_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccrg_y", "float32")
+  local output = tfa.metrics.curve_curvature_range(graph, x, y,
+    { length = 4, name = "curve_curvature_range" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve curvature range")
+  assert_true(tfa.metrics.CurveCurvatureRange ==
+    tfa.metrics.curve_curvature_range)
+end)
+
+test("curve_curvature_absolute_mean averages absolute curvature", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccam_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccam_y", "float32")
+  local output = tfa.metrics.curve_curvature_absolute_mean(graph, x, y,
+    { length = 4, name = "curve_curvature_absolute_mean" })
+  local value = run(graph, {}, output)
+  near(value, 2.5, 1e-6, "curve curvature absolute mean")
+  assert_true(tfa.metrics.CurveCurvatureAbsoluteMean ==
+    tfa.metrics.curve_curvature_absolute_mean)
+end)
+
+test("curve_curvature_energy averages squared curvature", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccen_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccen_y", "float32")
+  local output = tfa.metrics.curve_curvature_energy(graph, x, y,
+    { length = 4, name = "curve_curvature_energy" })
+  local value = run(graph, {}, output)
+  near(value, 6.5, 1e-6, "curve curvature energy")
+  assert_true(tfa.metrics.CurveCurvatureEnergy ==
+    tfa.metrics.curve_curvature_energy)
+end)
+
+test("curve_curvature_mad measures mean absolute curvature deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccmd_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "ccmd_y", "float32")
+  local output = tfa.metrics.curve_curvature_mad(graph, x, y,
+    { length = 4, name = "curve_curvature_mad" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve curvature MAD")
+  assert_true(tfa.metrics.CurveCurvatureMAD ==
+    tfa.metrics.curve_curvature_mad)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

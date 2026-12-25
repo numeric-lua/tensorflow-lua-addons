@@ -10274,4 +10274,65 @@ end
 
 Metrics.CurveSegmentLengthMAD = Metrics.curve_segment_length_mad
 
+function Metrics.curve_curvature_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_variance"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, curvature, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, curvature, mean,
+    name .. "/variance_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCurvatureVariance = Metrics.curve_curvature_variance
+
+function Metrics.curve_curvature_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_range"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, curvature, { 0 }, name .. "/maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, curvature, { 0 }, name .. "/minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveCurvatureRange = Metrics.curve_curvature_range
+
+function Metrics.curve_curvature_absolute_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_absolute_mean"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  local absolute = tf.abs(graph, curvature, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCurvatureAbsoluteMean = Metrics.curve_curvature_absolute_mean
+
+function Metrics.curve_curvature_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_energy"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, curvature, name .. "/squared",
+    "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCurvatureEnergy = Metrics.curve_curvature_energy
+
+function Metrics.curve_curvature_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_mad"
+  local curvature = curve_curvature_values(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, curvature, { 0 }, name .. "/mean",
+    "float32", false)
+  local difference = tf.sub(graph, curvature, mean,
+    name .. "/mad_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveCurvatureMAD = Metrics.curve_curvature_mad
+
 return Metrics

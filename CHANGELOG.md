@@ -16,10 +16,11 @@
 - curve segment-length L1/L2/euclidean/max/range regularization losses;
 - curve segment-length Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses;
 - curve segment-length range/ratio/CV/energy/MAD metrics;
+- curve curvature variance/range/absolute-mean/energy/MAD metrics;
 
 ### Tests
 
-- 1295 graph-mode tests.
+- 1300 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 
