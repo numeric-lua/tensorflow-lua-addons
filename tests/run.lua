@@ -17683,6 +17683,66 @@ test("curve_slope_std_loss is zero for equal curves", function()
   assert_true(tfa.losses.CurveSlopeStdLoss == tfa.losses.curve_slope_std_loss)
 end)
 
+test("curve_turning_angle_mean averages turning angles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "ctam_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "ctam_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_mean(graph, x, y,
+    { length = 3, name = "curve_turning_angle_mean" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6, "curve turning angle mean")
+  assert_true(tfa.metrics.CurveTurningAngleMean ==
+    tfa.metrics.curve_turning_angle_mean)
+end)
+
+test("curve_turning_angle_max returns maximum turning angle", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "ctx_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "ctx_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_max(graph, x, y,
+    { length = 3, name = "curve_turning_angle_max" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6, "curve turning angle max")
+  assert_true(tfa.metrics.CurveTurningAngleMax ==
+    tfa.metrics.curve_turning_angle_max)
+end)
+
+test("curve_turning_angle_sum sums turning angles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "cts_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "cts_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_sum(graph, x, y,
+    { length = 3, name = "curve_turning_angle_sum" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6, "curve turning angle sum")
+  assert_true(tfa.metrics.CurveTurningAngleSum ==
+    tfa.metrics.curve_turning_angle_sum)
+end)
+
+test("curve_turning_angle_variance is zero for equal angles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "ctv_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "ctv_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_variance(graph, x, y,
+    { length = 3, name = "curve_turning_angle_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve turning angle variance")
+  assert_true(tfa.metrics.CurveTurningAngleVariance ==
+    tfa.metrics.curve_turning_angle_variance)
+end)
+
+test("curve_turning_angle_std is zero for equal angles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "ctsd_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "ctsd_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_std(graph, x, y,
+    { length = 3, name = "curve_turning_angle_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve turning angle std")
+  assert_true(tfa.metrics.CurveTurningAngleStd ==
+    tfa.metrics.curve_turning_angle_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
