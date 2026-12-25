@@ -10335,4 +10335,74 @@ end
 
 Metrics.CurveCurvatureMAD = Metrics.curve_curvature_mad
 
+function Metrics.curve_slope_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_range"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, slopes, { 0 }, name .. "/stats_maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, slopes, { 0 }, name .. "/stats_minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveSlopeRange = Metrics.curve_slope_range
+
+function Metrics.curve_slope_absolute_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_absolute_mean"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local absolute = tf.abs(graph, slopes, name .. "/stats_absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSlopeAbsoluteMean = Metrics.curve_slope_absolute_mean
+
+function Metrics.curve_slope_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_energy"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, slopes,
+    name .. "/stats_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSlopeEnergy = Metrics.curve_slope_energy
+
+function Metrics.curve_slope_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_mad"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, slopes, { 0 }, name .. "/stats_mean",
+    "float32", false)
+  local difference = tf.sub(graph, slopes, mean, name .. "/stats_difference",
+    "float32")
+  local absolute = tf.abs(graph, difference, name .. "/stats_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSlopeMAD = Metrics.curve_slope_mad
+
+function Metrics.curve_slope_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_slope_cv"
+  local slopes = curve_slope_values(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, slopes, { 0 }, name .. "/stats_mean",
+    "float32", false)
+  local difference = tf.sub(graph, slopes, mean, name .. "/stats_difference",
+    "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/stats_squared", "float32"), { 0 }, name .. "/stats_variance",
+    "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance, name .. "/stats_std",
+    "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/stats_absolute_mean", "float32"), tf.constant(graph, 1e-12,
+    name .. "/stats_epsilon", "float32"), name .. "/stats_denominator",
+    "float32")
+  return tf.div(graph, standard_deviation, denominator, name, "float32")
+end
+
+Metrics.CurveSlopeCV = Metrics.curve_slope_cv
+
 return Metrics

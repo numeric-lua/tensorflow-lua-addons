@@ -749,6 +749,8 @@ and `embedding_pairwise_distance_min_loss` provide distance regularization.
 `curve_monotonicity` cover curve geometry; `curve_slope_max`,
 `curve_slope_min`, `curve_slope_variance`, `curve_curvature_mean`, and
 `curve_curvature_max` extend slope/curvature diagnostics;
+`curve_slope_range`, `curve_slope_absolute_mean`, `curve_slope_energy`,
+`curve_slope_mad`, and `curve_slope_cv` extend slope diagnostics;
 `curve_curvature_std`, `curve_chord_length`, `curve_straightness`,
 `curve_vertical_range`, and `curve_absolute_slope_max` extend curve
 properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
@@ -1055,6 +1057,8 @@ and `embedding_pairwise_distance_min_loss` provide distance regularization.
 `curve_monotonicity` cover curve geometry; `curve_slope_max`,
 `curve_slope_min`, `curve_slope_variance`, `curve_curvature_mean`, and
 `curve_curvature_max` extend slope/curvature diagnostics;
+`curve_slope_range`, `curve_slope_absolute_mean`, `curve_slope_energy`,
+`curve_slope_mad`, and `curve_slope_cv` extend slope diagnostics;
 `curve_curvature_std`, `curve_chord_length`, `curve_straightness`,
 `curve_vertical_range`, and `curve_absolute_slope_max` extend curve
 properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,
@@ -1365,6 +1369,8 @@ and `embedding_pairwise_distance_min_loss` provide distance regularization.
 `curve_monotonicity` cover curve geometry; `curve_slope_max`,
 `curve_slope_min`, `curve_slope_variance`, `curve_curvature_mean`, and
 `curve_curvature_max` extend slope/curvature diagnostics;
+`curve_slope_range`, `curve_slope_absolute_mean`, `curve_slope_energy`,
+`curve_slope_mad`, and `curve_slope_cv` extend slope diagnostics;
 `curve_curvature_std`, `curve_chord_length`, `curve_straightness`,
 `curve_vertical_range`, and `curve_absolute_slope_max` extend curve
 properties; `curve_l1_loss`, `curve_l2_loss`, `curve_rmse_loss`,

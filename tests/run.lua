@@ -17570,6 +17570,62 @@ test("curve_curvature_std_loss is zero for equal curves", function()
     tfa.losses.curve_curvature_std_loss)
 end)
 
+test("curve_slope_range measures slope span", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csrg_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csrg_y", "float32")
+  local output = tfa.metrics.curve_slope_range(graph, x, y,
+    { length = 4, name = "curve_slope_range" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "curve slope range")
+  assert_true(tfa.metrics.CurveSlopeRange == tfa.metrics.curve_slope_range)
+end)
+
+test("curve_slope_absolute_mean averages absolute slopes", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csam_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csam_y", "float32")
+  local output = tfa.metrics.curve_slope_absolute_mean(graph, x, y,
+    { length = 4, name = "curve_slope_absolute_mean" })
+  local value = run(graph, {}, output)
+  near(value, 10 / 3, 1e-6, "curve slope absolute mean")
+  assert_true(tfa.metrics.CurveSlopeAbsoluteMean ==
+    tfa.metrics.curve_slope_absolute_mean)
+end)
+
+test("curve_slope_energy averages squared slopes", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csen_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csen_y", "float32")
+  local output = tfa.metrics.curve_slope_energy(graph, x, y,
+    { length = 4, name = "curve_slope_energy" })
+  local value = run(graph, {}, output)
+  near(value, 46 / 3, 1e-6, "curve slope energy")
+  assert_true(tfa.metrics.CurveSlopeEnergy == tfa.metrics.curve_slope_energy)
+end)
+
+test("curve_slope_mad measures mean absolute slope deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csmd_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "csmd_y", "float32")
+  local output = tfa.metrics.curve_slope_mad(graph, x, y,
+    { length = 4, name = "curve_slope_mad" })
+  local value = run(graph, {}, output)
+  near(value, 16 / 9, 1e-6, "curve slope MAD")
+  assert_true(tfa.metrics.CurveSlopeMAD == tfa.metrics.curve_slope_mad)
+end)
+
+test("curve_slope_cv measures slope coefficient of variation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cscv_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 4, 10 }, "cscv_y", "float32")
+  local output = tfa.metrics.curve_slope_cv(graph, x, y,
+    { length = 4, name = "curve_slope_cv" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(38) / 10, 1e-6, "curve slope CV")
+  assert_true(tfa.metrics.CurveSlopeCV == tfa.metrics.curve_slope_cv)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
