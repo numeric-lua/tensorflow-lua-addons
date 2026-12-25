@@ -17268,6 +17268,67 @@ test("curve_segment_length_std_loss is zero for equal curves", function()
     tfa.losses.curve_segment_length_std_loss)
 end)
 
+test("curve_segment_length_l1_regularization_loss averages lengths", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "csll1_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "csll1_y", "float32")
+  local output = tfa.losses.curve_segment_length_l1_regularization_loss(graph,
+    x, y, { length = 3, name = "curve_segment_length_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, 4.5, 1e-6, "curve segment length L1 regularization")
+  assert_true(tfa.losses.CurveSegmentLengthL1RegularizationLoss ==
+    tfa.losses.curve_segment_length_l1_regularization_loss)
+end)
+
+test("curve_segment_length_l2_regularization_loss averages squared lengths", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "csll2_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "csll2_y", "float32")
+  local output = tfa.losses.curve_segment_length_l2_regularization_loss(graph,
+    x, y, { length = 3, name = "curve_segment_length_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, 20.5, 1e-6, "curve segment length L2 regularization")
+  assert_true(tfa.losses.CurveSegmentLengthL2RegularizationLoss ==
+    tfa.losses.curve_segment_length_l2_regularization_loss)
+end)
+
+test("curve_segment_length_euclidean_regularization_loss computes norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "csleu_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "csleu_y", "float32")
+  local output = tfa.losses.curve_segment_length_euclidean_regularization_loss(
+    graph, x, y, { length = 3, name = "curve_segment_length_euclidean_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(41), 1e-6,
+    "curve segment length Euclidean regularization")
+  assert_true(tfa.losses.CurveSegmentLengthEuclideanRegularizationLoss ==
+    tfa.losses.curve_segment_length_euclidean_regularization_loss)
+end)
+
+test("curve_segment_length_max_regularization_loss returns maximum length", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslmx_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslmx_y", "float32")
+  local output = tfa.losses.curve_segment_length_max_regularization_loss(graph,
+    x, y, { length = 3, name = "curve_segment_length_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, 5, 1e-6, "curve segment length max regularization")
+  assert_true(tfa.losses.CurveSegmentLengthMaxRegularizationLoss ==
+    tfa.losses.curve_segment_length_max_regularization_loss)
+end)
+
+test("curve_segment_length_range_regularization_loss measures range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 3, 3 }, "cslrg_x", "float32")
+  local y = tf.constant(graph, { 0, 4, 0 }, "cslrg_y", "float32")
+  local output = tfa.losses.curve_segment_length_range_regularization_loss(
+    graph, x, y, { length = 3, name = "curve_segment_length_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve segment length range regularization")
+  assert_true(tfa.losses.CurveSegmentLengthRangeRegularizationLoss ==
+    tfa.losses.curve_segment_length_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

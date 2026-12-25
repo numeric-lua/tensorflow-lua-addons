@@ -13,10 +13,11 @@
 - curve bounding-box width/perimeter/diagonal/aspect-ratio/center-y losses;
 - curve segment-length mean/max/min/variance/std metrics;
 - curve segment-length mean/max/min/variance/std losses;
+- curve segment-length L1/L2/euclidean/max/range regularization losses;
 
 ### Tests
 
-- 1280 graph-mode tests.
+- 1285 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 
