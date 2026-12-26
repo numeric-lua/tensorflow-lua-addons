@@ -1,3 +1,29 @@
+# tensorflow-lua-addons 0.24.0
+
+- curve geometry: signed-area, centroid-x/y/norm, and bounding-box-area
+  metrics, regularization losses, and geometry losses
+  (signed-area/centroid-y/centroid-norm/bbox-area/bbox-height); curve bounding-box
+  width/height/perimeter/diagonal/aspect-ratio metrics and
+  width/perimeter/diagonal/aspect-ratio/center-y losses;
+- curve segment length: mean/max/min/variance/std metrics and losses;
+  L1/L2/euclidean/max/range regularization losses;
+  Huber/pseudo-Huber/log-cosh/Charbonnier/pinball losses; range/ratio/CV/energy/MAD
+  metrics;
+- curve curvature: mean/max/min/variance/std losses and
+  variance/range/absolute-mean/energy/MAD metrics; L1/L2/euclidean/max/range
+  regularization losses;
+- curve slope: mean/max/min/variance/std losses and
+  range/absolute-mean/energy/MAD/CV metrics; L1/L2/euclidean/max/range
+  regularization losses;
+- curve turning angle: mean/max/sum/variance/std metrics and losses;
+  min/energy/MAD/CV/range metrics and losses;
+- curve segment angle: mean/max/min/variance/std metrics and losses;
+  range/energy/MAD/CV/absolute-mean metrics and losses;
+  L1/L2/euclidean/max/range regularization losses;
+- curve speed: mean/max/min/variance/std metrics and losses; L1/L2/euclidean/max/
+  range regularization losses;
+- 1375 graph-mode tests.
+
 # tensorflow-lua-addons 0.23.0
 
 - GAN losses: adversarial, generator, discriminator, Wasserstein, hinge,
