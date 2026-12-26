@@ -10077,4 +10077,134 @@ end
 
 Losses.CurveTurningAngleStdLoss = Losses.curve_turning_angle_std_loss
 
+local function curve_turning_angle_energy_value(graph, angles, name, suffix)
+  return tf.reduce_mean(graph, tf.square(graph, angles,
+    name .. "/" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/" .. suffix .. "_energy", "float32", false)
+end
+
+local function curve_turning_angle_mad_value(graph, angles, name, suffix)
+  local mean = tf.reduce_mean(graph, angles, { 0 },
+    name .. "/" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, angles, mean,
+    name .. "/" .. suffix .. "_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/" .. suffix .. "_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name .. "/" .. suffix .. "_mad",
+    "float32", false)
+end
+
+local function curve_turning_angle_cv_value(graph, angles, name, suffix)
+  local mean = tf.reduce_mean(graph, angles, { 0 },
+    name .. "/" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, angles, mean,
+    name .. "/" .. suffix .. "_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/" .. suffix .. "_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/" .. suffix .. "_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/" .. suffix .. "_absolute_mean", "float32"), tf.constant(graph,
+    1e-12, name .. "/" .. suffix .. "_epsilon", "float32"),
+    name .. "/" .. suffix .. "_denominator", "float32")
+  return tf.div(graph, standard_deviation, denominator,
+    name .. "/" .. suffix .. "_cv", "float32")
+end
+
+function Losses.curve_turning_angle_min_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_min_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_min = tf.reduce_min(graph, targets, { 0 },
+    name .. "/target_stat_min", "float32", false)
+  local prediction_min = tf.reduce_min(graph, predictions, { 0 },
+    name .. "/prediction_stat_min", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_min, target_min,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleMinLoss = Losses.curve_turning_angle_min_loss
+
+function Losses.curve_turning_angle_energy_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_energy_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_energy = curve_turning_angle_energy_value(graph, targets, name,
+    "target_stat")
+  local prediction_energy = curve_turning_angle_energy_value(graph,
+    predictions, name, "prediction_stat")
+  return tf.abs(graph, tf.sub(graph, prediction_energy, target_energy,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleEnergyLoss = Losses.curve_turning_angle_energy_loss
+
+function Losses.curve_turning_angle_mad_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_mad_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_mad = curve_turning_angle_mad_value(graph, targets, name,
+    "target_stat")
+  local prediction_mad = curve_turning_angle_mad_value(graph, predictions,
+    name, "prediction_stat")
+  return tf.abs(graph, tf.sub(graph, prediction_mad, target_mad,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleMADLoss = Losses.curve_turning_angle_mad_loss
+
+function Losses.curve_turning_angle_cv_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_cv_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_cv = curve_turning_angle_cv_value(graph, targets, name,
+    "target_stat")
+  local prediction_cv = curve_turning_angle_cv_value(graph, predictions, name,
+    "prediction_stat")
+  return tf.abs(graph, tf.sub(graph, prediction_cv, target_cv,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleCVLoss = Losses.curve_turning_angle_cv_loss
+
+function Losses.curve_turning_angle_range_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_range_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  local target_range = tf.sub(graph, tf.reduce_max(graph, targets, { 0 },
+    name .. "/target_stat_max", "float32", false), tf.reduce_min(graph,
+    targets, { 0 }, name .. "/target_stat_min", "float32", false),
+    name .. "/target_stat_range", "float32")
+  local prediction_range = tf.sub(graph, tf.reduce_max(graph, predictions,
+    { 0 }, name .. "/prediction_stat_max", "float32", false),
+    tf.reduce_min(graph, predictions, { 0 },
+      name .. "/prediction_stat_min", "float32", false),
+    name .. "/prediction_stat_range", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_range, target_range,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveTurningAngleRangeLoss = Losses.curve_turning_angle_range_loss
+
 return Losses

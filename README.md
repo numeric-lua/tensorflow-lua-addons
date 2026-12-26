@@ -840,6 +840,9 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_turning_angle_mean_loss`, `curve_turning_angle_max_loss`,
 `curve_turning_angle_sum_loss`, `curve_turning_angle_variance_loss`, and
 `curve_turning_angle_std_loss` compare turning-angle statistics;
+`curve_turning_angle_min_loss`, `curve_turning_angle_energy_loss`,
+`curve_turning_angle_mad_loss`, `curve_turning_angle_cv_loss`, and
+`curve_turning_angle_range_loss` extend turning-angle comparisons;
 `curve_turning_angle_min`, `curve_turning_angle_energy`,
 `curve_turning_angle_mad`, `curve_turning_angle_cv`, and
 `curve_turning_angle_range` extend turning-angle diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1160,6 +1163,9 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_turning_angle_mean_loss`, `curve_turning_angle_max_loss`,
 `curve_turning_angle_sum_loss`, `curve_turning_angle_variance_loss`, and
 `curve_turning_angle_std_loss` compare turning-angle statistics;
+`curve_turning_angle_min_loss`, `curve_turning_angle_energy_loss`,
+`curve_turning_angle_mad_loss`, `curve_turning_angle_cv_loss`, and
+`curve_turning_angle_range_loss` extend turning-angle comparisons;
 `curve_turning_angle_min`, `curve_turning_angle_energy`,
 `curve_turning_angle_mad`, `curve_turning_angle_cv`, and
 `curve_turning_angle_range` extend turning-angle diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1484,6 +1490,9 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_turning_angle_mean_loss`, `curve_turning_angle_max_loss`,
 `curve_turning_angle_sum_loss`, `curve_turning_angle_variance_loss`, and
 `curve_turning_angle_std_loss` compare turning-angle statistics;
+`curve_turning_angle_min_loss`, `curve_turning_angle_energy_loss`,
+`curve_turning_angle_mad_loss`, `curve_turning_angle_cv_loss`, and
+`curve_turning_angle_range_loss` extend turning-angle comparisons;
 `curve_turning_angle_min`, `curve_turning_angle_energy`,
 `curve_turning_angle_mad`, `curve_turning_angle_cv`, and
 `curve_turning_angle_range` extend turning-angle diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
