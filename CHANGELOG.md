@@ -26,10 +26,11 @@
 - curve turning-angle min/energy/MAD/CV/range losses;
 - curve segment-angle mean/max/min/variance/std metrics;
 - curve segment-angle mean/max/min/variance/std losses;
+- curve segment-angle range/energy/MAD/CV/absolute-mean metrics;
 
 ### Tests
 
-- 1345 graph-mode tests.
+- 1350 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 

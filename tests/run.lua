@@ -18043,6 +18043,66 @@ test("curve_segment_angle_std_loss is zero for equal curves", function()
     tfa.losses.curve_segment_angle_std_loss)
 end)
 
+test("curve_segment_angle_range measures orientation span", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csarg_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csarg_y", "float32")
+  local output = tfa.metrics.curve_segment_angle_range(graph, x, y,
+    { length = 3, name = "curve_segment_angle_range" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6, "curve segment angle range")
+  assert_true(tfa.metrics.CurveSegmentAngleRange ==
+    tfa.metrics.curve_segment_angle_range)
+end)
+
+test("curve_segment_angle_energy averages squared orientations", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaen_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaen_y", "float32")
+  local output = tfa.metrics.curve_segment_angle_energy(graph, x, y,
+    { length = 3, name = "curve_segment_angle_energy" })
+  local value = run(graph, {}, output)
+  near(value, math.pi * math.pi / 8, 1e-6, "curve segment angle energy")
+  assert_true(tfa.metrics.CurveSegmentAngleEnergy ==
+    tfa.metrics.curve_segment_angle_energy)
+end)
+
+test("curve_segment_angle_mad measures mean absolute deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csamd_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csamd_y", "float32")
+  local output = tfa.metrics.curve_segment_angle_mad(graph, x, y,
+    { length = 3, name = "curve_segment_angle_mad" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 4, 1e-6, "curve segment angle MAD")
+  assert_true(tfa.metrics.CurveSegmentAngleMAD ==
+    tfa.metrics.curve_segment_angle_mad)
+end)
+
+test("curve_segment_angle_cv measures orientation coefficient of variation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csacv_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csacv_y", "float32")
+  local output = tfa.metrics.curve_segment_angle_cv(graph, x, y,
+    { length = 3, name = "curve_segment_angle_cv" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve segment angle CV")
+  assert_true(tfa.metrics.CurveSegmentAngleCV ==
+    tfa.metrics.curve_segment_angle_cv)
+end)
+
+test("curve_segment_angle_absolute_mean averages absolute orientations", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaam_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaam_y", "float32")
+  local output = tfa.metrics.curve_segment_angle_absolute_mean(graph, x, y,
+    { length = 3, name = "curve_segment_angle_absolute_mean" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 4, 1e-6, "curve segment angle absolute mean")
+  assert_true(tfa.metrics.CurveSegmentAngleAbsoluteMean ==
+    tfa.metrics.curve_segment_angle_absolute_mean)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
