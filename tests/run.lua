@@ -18229,6 +18229,62 @@ test("curve_segment_angle_range_regularization_loss measures angle range", funct
     tfa.losses.curve_segment_angle_range_regularization_loss)
 end)
 
+test("curve_speed_mean averages segment speeds", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspm_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspm_y", "float32")
+  local output = tfa.metrics.curve_speed_mean(graph, x, y,
+    { length = 3, name = "curve_speed_mean" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "curve speed mean")
+  assert_true(tfa.metrics.CurveSpeedMean == tfa.metrics.curve_speed_mean)
+end)
+
+test("curve_speed_max returns maximum segment speed", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspx_y", "float32")
+  local output = tfa.metrics.curve_speed_max(graph, x, y,
+    { length = 3, name = "curve_speed_max" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "curve speed max")
+  assert_true(tfa.metrics.CurveSpeedMax == tfa.metrics.curve_speed_max)
+end)
+
+test("curve_speed_min returns minimum segment speed", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspn_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspn_y", "float32")
+  local output = tfa.metrics.curve_speed_min(graph, x, y,
+    { length = 3, name = "curve_speed_min" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "curve speed min")
+  assert_true(tfa.metrics.CurveSpeedMin == tfa.metrics.curve_speed_min)
+end)
+
+test("curve_speed_variance is zero for constant speed", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspv_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspv_y", "float32")
+  local output = tfa.metrics.curve_speed_variance(graph, x, y,
+    { length = 3, name = "curve_speed_variance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed variance")
+  assert_true(tfa.metrics.CurveSpeedVariance ==
+    tfa.metrics.curve_speed_variance)
+end)
+
+test("curve_speed_std is zero for constant speed", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csps_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "csps_y", "float32")
+  local output = tfa.metrics.curve_speed_std(graph, x, y,
+    { length = 3, name = "curve_speed_std" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed std")
+  assert_true(tfa.metrics.CurveSpeedStd == tfa.metrics.curve_speed_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
