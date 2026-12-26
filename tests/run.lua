@@ -18163,6 +18163,72 @@ test("curve_segment_angle_absolute_mean_loss is zero for equal curves", function
     tfa.losses.curve_segment_angle_absolute_mean_loss)
 end)
 
+test("curve_segment_angle_l1_regularization_loss averages absolute angles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csal1_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csal1_y", "float32")
+  local output = tfa.losses.curve_segment_angle_l1_regularization_loss(graph,
+    x, y, { length = 3, name = "curve_segment_angle_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 4, 1e-6,
+    "curve segment angle L1 regularization")
+  assert_true(tfa.losses.CurveSegmentAngleL1RegularizationLoss ==
+    tfa.losses.curve_segment_angle_l1_regularization_loss)
+end)
+
+test("curve_segment_angle_l2_regularization_loss averages squared angles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csal2_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csal2_y", "float32")
+  local output = tfa.losses.curve_segment_angle_l2_regularization_loss(graph,
+    x, y, { length = 3, name = "curve_segment_angle_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.pi * math.pi / 8, 1e-6,
+    "curve segment angle L2 regularization")
+  assert_true(tfa.losses.CurveSegmentAngleL2RegularizationLoss ==
+    tfa.losses.curve_segment_angle_l2_regularization_loss)
+end)
+
+test("curve_segment_angle_euclidean_regularization_loss computes norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaeu_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaeu_y", "float32")
+  local output =
+    tfa.losses.curve_segment_angle_euclidean_regularization_loss(graph, x, y,
+      { length = 3, name = "curve_segment_angle_euclidean_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6,
+    "curve segment angle Euclidean regularization")
+  assert_true(tfa.losses.CurveSegmentAngleEuclideanRegularizationLoss ==
+    tfa.losses.curve_segment_angle_euclidean_regularization_loss)
+end)
+
+test("curve_segment_angle_max_regularization_loss returns maximum absolute angle", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csamx_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csamx_y", "float32")
+  local output = tfa.losses.curve_segment_angle_max_regularization_loss(graph,
+    x, y, { length = 3, name = "curve_segment_angle_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6,
+    "curve segment angle max regularization")
+  assert_true(tfa.losses.CurveSegmentAngleMaxRegularizationLoss ==
+    tfa.losses.curve_segment_angle_max_regularization_loss)
+end)
+
+test("curve_segment_angle_range_regularization_loss measures angle range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csarg2_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csarg2_y", "float32")
+  local output = tfa.losses.curve_segment_angle_range_regularization_loss(
+    graph, x, y, { length = 3, name = "curve_segment_angle_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.pi / 2, 1e-6,
+    "curve segment angle range regularization")
+  assert_true(tfa.losses.CurveSegmentAngleRangeRegularizationLoss ==
+    tfa.losses.curve_segment_angle_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -10486,4 +10486,69 @@ end
 Losses.CurveSegmentAngleAbsoluteMeanLoss =
   Losses.curve_segment_angle_absolute_mean_loss
 
+function Losses.curve_segment_angle_l1_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_l1_regularization_loss"
+  local angles = curve_segment_angle_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.abs(graph, angles,
+    name .. "/reg_absolute", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSegmentAngleL1RegularizationLoss =
+  Losses.curve_segment_angle_l1_regularization_loss
+
+function Losses.curve_segment_angle_l2_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_l2_regularization_loss"
+  local angles = curve_segment_angle_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, angles,
+    name .. "/reg_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSegmentAngleL2RegularizationLoss =
+  Losses.curve_segment_angle_l2_regularization_loss
+
+function Losses.curve_segment_angle_euclidean_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or
+    "curve_segment_angle_euclidean_regularization_loss"
+  local angles = curve_segment_angle_values(graph, x, y, options, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, angles,
+    name .. "/reg_euclidean_squared", "float32"), { 0 },
+    name .. "/reg_squared_sum", "float32", false), name, "float32")
+end
+
+Losses.CurveSegmentAngleEuclideanRegularizationLoss =
+  Losses.curve_segment_angle_euclidean_regularization_loss
+
+function Losses.curve_segment_angle_max_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_max_regularization_loss"
+  local angles = curve_segment_angle_values(graph, x, y, options, name)
+  return tf.reduce_max(graph, tf.abs(graph, angles,
+    name .. "/reg_absolute", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSegmentAngleMaxRegularizationLoss =
+  Losses.curve_segment_angle_max_regularization_loss
+
+function Losses.curve_segment_angle_range_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_range_regularization_loss"
+  local angles = curve_segment_angle_values(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, angles, { 0 }, name .. "/reg_maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, angles, { 0 }, name .. "/reg_minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.CurveSegmentAngleRangeRegularizationLoss =
+  Losses.curve_segment_angle_range_regularization_loss
+
 return Losses

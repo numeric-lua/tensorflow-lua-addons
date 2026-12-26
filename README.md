@@ -855,7 +855,12 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_angle_range_loss`, `curve_segment_angle_energy_loss`,
 `curve_segment_angle_mad_loss`, `curve_segment_angle_cv_loss`, and
 `curve_segment_angle_absolute_mean_loss` extend segment-orientation
-comparisons;
+comparisons; `curve_segment_angle_l1_regularization_loss`,
+`curve_segment_angle_l2_regularization_loss`,
+`curve_segment_angle_euclidean_regularization_loss`,
+`curve_segment_angle_max_regularization_loss`, and
+`curve_segment_angle_range_regularization_loss` add orientation
+regularization;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1191,7 +1196,12 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_angle_range_loss`, `curve_segment_angle_energy_loss`,
 `curve_segment_angle_mad_loss`, `curve_segment_angle_cv_loss`, and
 `curve_segment_angle_absolute_mean_loss` extend segment-orientation
-comparisons;
+comparisons; `curve_segment_angle_l1_regularization_loss`,
+`curve_segment_angle_l2_regularization_loss`,
+`curve_segment_angle_euclidean_regularization_loss`,
+`curve_segment_angle_max_regularization_loss`, and
+`curve_segment_angle_range_regularization_loss` add orientation
+regularization;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1531,7 +1541,12 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_angle_range_loss`, `curve_segment_angle_energy_loss`,
 `curve_segment_angle_mad_loss`, `curve_segment_angle_cv_loss`, and
 `curve_segment_angle_absolute_mean_loss` extend segment-orientation
-comparisons;
+comparisons; `curve_segment_angle_l1_regularization_loss`,
+`curve_segment_angle_l2_regularization_loss`,
+`curve_segment_angle_euclidean_regularization_loss`,
+`curve_segment_angle_max_regularization_loss`, and
+`curve_segment_angle_range_regularization_loss` add orientation
+regularization;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
