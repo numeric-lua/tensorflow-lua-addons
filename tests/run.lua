@@ -17983,6 +17983,66 @@ test("curve_segment_angle_std measures orientation standard deviation", function
     tfa.metrics.curve_segment_angle_std)
 end)
 
+test("curve_segment_angle_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaml_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaml_y", "float32")
+  local output = tfa.losses.curve_segment_angle_mean_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle mean loss")
+  assert_true(tfa.losses.CurveSegmentAngleMeanLoss ==
+    tfa.losses.curve_segment_angle_mean_loss)
+end)
+
+test("curve_segment_angle_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaxl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaxl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_max_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle max loss")
+  assert_true(tfa.losses.CurveSegmentAngleMaxLoss ==
+    tfa.losses.curve_segment_angle_max_loss)
+end)
+
+test("curve_segment_angle_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaminl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaminl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_min_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle min loss")
+  assert_true(tfa.losses.CurveSegmentAngleMinLoss ==
+    tfa.losses.curve_segment_angle_min_loss)
+end)
+
+test("curve_segment_angle_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csavl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csavl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_variance_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle variance loss")
+  assert_true(tfa.losses.CurveSegmentAngleVarianceLoss ==
+    tfa.losses.curve_segment_angle_variance_loss)
+end)
+
+test("curve_segment_angle_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csasl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csasl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_std_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle std loss")
+  assert_true(tfa.losses.CurveSegmentAngleStdLoss ==
+    tfa.losses.curve_segment_angle_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

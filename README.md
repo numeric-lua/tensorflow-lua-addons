@@ -848,7 +848,10 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_turning_angle_range` extend turning-angle diagnostics;
 `curve_segment_angle_mean`, `curve_segment_angle_max`,
 `curve_segment_angle_min`, `curve_segment_angle_variance`, and
-`curve_segment_angle_std` cover segment orientations; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_segment_angle_std` cover segment orientations;
+`curve_segment_angle_mean_loss`, `curve_segment_angle_max_loss`,
+`curve_segment_angle_min_loss`, `curve_segment_angle_variance_loss`, and
+`curve_segment_angle_std_loss` compare segment-orientation statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1174,7 +1177,10 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_turning_angle_range` extend turning-angle diagnostics;
 `curve_segment_angle_mean`, `curve_segment_angle_max`,
 `curve_segment_angle_min`, `curve_segment_angle_variance`, and
-`curve_segment_angle_std` cover segment orientations; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_segment_angle_std` cover segment orientations;
+`curve_segment_angle_mean_loss`, `curve_segment_angle_max_loss`,
+`curve_segment_angle_min_loss`, `curve_segment_angle_variance_loss`, and
+`curve_segment_angle_std_loss` compare segment-orientation statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1504,7 +1510,10 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_turning_angle_range` extend turning-angle diagnostics;
 `curve_segment_angle_mean`, `curve_segment_angle_max`,
 `curve_segment_angle_min`, `curve_segment_angle_variance`, and
-`curve_segment_angle_std` cover segment orientations; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_segment_angle_std` cover segment orientations;
+`curve_segment_angle_mean_loss`, `curve_segment_angle_max_loss`,
+`curve_segment_angle_min_loss`, `curve_segment_angle_variance_loss`, and
+`curve_segment_angle_std_loss` compare segment-orientation statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
