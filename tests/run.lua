@@ -18103,6 +18103,66 @@ test("curve_segment_angle_absolute_mean averages absolute orientations", functio
     tfa.metrics.curve_segment_angle_absolute_mean)
 end)
 
+test("curve_segment_angle_range_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csargl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csargl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_range_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_range_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle range loss")
+  assert_true(tfa.losses.CurveSegmentAngleRangeLoss ==
+    tfa.losses.curve_segment_angle_range_loss)
+end)
+
+test("curve_segment_angle_energy_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaenl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaenl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_energy_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_energy_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle energy loss")
+  assert_true(tfa.losses.CurveSegmentAngleEnergyLoss ==
+    tfa.losses.curve_segment_angle_energy_loss)
+end)
+
+test("curve_segment_angle_mad_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csamdl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csamdl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_mad_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_mad_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle MAD loss")
+  assert_true(tfa.losses.CurveSegmentAngleMADLoss ==
+    tfa.losses.curve_segment_angle_mad_loss)
+end)
+
+test("curve_segment_angle_cv_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csacvl_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csacvl_y", "float32")
+  local output = tfa.losses.curve_segment_angle_cv_loss(graph, x, y, y,
+    { length = 3, name = "curve_segment_angle_cv_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle CV loss")
+  assert_true(tfa.losses.CurveSegmentAngleCVLoss ==
+    tfa.losses.curve_segment_angle_cv_loss)
+end)
+
+test("curve_segment_angle_absolute_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 1 }, "csaaml_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 1 }, "csaaml_y", "float32")
+  local output = tfa.losses.curve_segment_angle_absolute_mean_loss(graph, x, y,
+    y, { length = 3, name = "curve_segment_angle_absolute_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve segment angle absolute mean loss")
+  assert_true(tfa.losses.CurveSegmentAngleAbsoluteMeanLoss ==
+    tfa.losses.curve_segment_angle_absolute_mean_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

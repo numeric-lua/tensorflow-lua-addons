@@ -852,6 +852,10 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_angle_mean_loss`, `curve_segment_angle_max_loss`,
 `curve_segment_angle_min_loss`, `curve_segment_angle_variance_loss`, and
 `curve_segment_angle_std_loss` compare segment-orientation statistics;
+`curve_segment_angle_range_loss`, `curve_segment_angle_energy_loss`,
+`curve_segment_angle_mad_loss`, `curve_segment_angle_cv_loss`, and
+`curve_segment_angle_absolute_mean_loss` extend segment-orientation
+comparisons;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1184,6 +1188,10 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_angle_mean_loss`, `curve_segment_angle_max_loss`,
 `curve_segment_angle_min_loss`, `curve_segment_angle_variance_loss`, and
 `curve_segment_angle_std_loss` compare segment-orientation statistics;
+`curve_segment_angle_range_loss`, `curve_segment_angle_energy_loss`,
+`curve_segment_angle_mad_loss`, `curve_segment_angle_cv_loss`, and
+`curve_segment_angle_absolute_mean_loss` extend segment-orientation
+comparisons;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1520,6 +1528,10 @@ diagnostics; `curve_segment_length_mean`, `curve_segment_length_max`,
 `curve_segment_angle_mean_loss`, `curve_segment_angle_max_loss`,
 `curve_segment_angle_min_loss`, `curve_segment_angle_variance_loss`, and
 `curve_segment_angle_std_loss` compare segment-orientation statistics;
+`curve_segment_angle_range_loss`, `curve_segment_angle_energy_loss`,
+`curve_segment_angle_mad_loss`, `curve_segment_angle_cv_loss`, and
+`curve_segment_angle_absolute_mean_loss` extend segment-orientation
+comparisons;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
