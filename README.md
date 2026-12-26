@@ -863,6 +863,11 @@ comparisons; `curve_segment_angle_l1_regularization_loss`,
 regularization; `curve_speed_mean_loss`, `curve_speed_max_loss`,
 `curve_speed_min_loss`, `curve_speed_variance_loss`, and
 `curve_speed_std_loss` compare segment speeds;
+`curve_speed_l1_regularization_loss`,
+`curve_speed_l2_regularization_loss`,
+`curve_speed_euclidean_regularization_loss`,
+`curve_speed_max_regularization_loss`, and
+`curve_speed_range_regularization_loss` add speed regularization;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics;
@@ -1208,6 +1213,11 @@ comparisons; `curve_segment_angle_l1_regularization_loss`,
 regularization; `curve_speed_mean_loss`, `curve_speed_max_loss`,
 `curve_speed_min_loss`, `curve_speed_variance_loss`, and
 `curve_speed_std_loss` compare segment speeds;
+`curve_speed_l1_regularization_loss`,
+`curve_speed_l2_regularization_loss`,
+`curve_speed_euclidean_regularization_loss`,
+`curve_speed_max_regularization_loss`, and
+`curve_speed_range_regularization_loss` add speed regularization;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics;
@@ -1557,6 +1567,11 @@ comparisons; `curve_segment_angle_l1_regularization_loss`,
 regularization; `curve_speed_mean_loss`, `curve_speed_max_loss`,
 `curve_speed_min_loss`, `curve_speed_variance_loss`, and
 `curve_speed_std_loss` compare segment speeds;
+`curve_speed_l1_regularization_loss`,
+`curve_speed_l2_regularization_loss`,
+`curve_speed_euclidean_regularization_loss`,
+`curve_speed_max_regularization_loss`, and
+`curve_speed_range_regularization_loss` add speed regularization;
 `curve_segment_angle_range`, `curve_segment_angle_energy`,
 `curve_segment_angle_mad`, `curve_segment_angle_cv`, and
 `curve_segment_angle_absolute_mean` extend segment-orientation diagnostics;

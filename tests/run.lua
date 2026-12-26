@@ -18342,6 +18342,66 @@ test("curve_speed_std_loss is zero for equal curves", function()
   assert_true(tfa.losses.CurveSpeedStdLoss == tfa.losses.curve_speed_std_loss)
 end)
 
+test("curve_speed_l1_regularization_loss averages speeds", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspl1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspl1_y", "float32")
+  local output = tfa.losses.curve_speed_l1_regularization_loss(graph, x, y,
+    { length = 3, name = "curve_speed_l1_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "curve speed L1 regularization")
+  assert_true(tfa.losses.CurveSpeedL1RegularizationLoss ==
+    tfa.losses.curve_speed_l1_regularization_loss)
+end)
+
+test("curve_speed_l2_regularization_loss averages squared speeds", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspl2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspl2_y", "float32")
+  local output = tfa.losses.curve_speed_l2_regularization_loss(graph, x, y,
+    { length = 3, name = "curve_speed_l2_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve speed L2 regularization")
+  assert_true(tfa.losses.CurveSpeedL2RegularizationLoss ==
+    tfa.losses.curve_speed_l2_regularization_loss)
+end)
+
+test("curve_speed_euclidean_regularization_loss computes speed norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspeu_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspeu_y", "float32")
+  local output = tfa.losses.curve_speed_euclidean_regularization_loss(graph, x,
+    y, { length = 3, name = "curve_speed_euclidean_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve speed Euclidean regularization")
+  assert_true(tfa.losses.CurveSpeedEuclideanRegularizationLoss ==
+    tfa.losses.curve_speed_euclidean_regularization_loss)
+end)
+
+test("curve_speed_max_regularization_loss returns maximum speed", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspmx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspmx_y", "float32")
+  local output = tfa.losses.curve_speed_max_regularization_loss(graph, x, y,
+    { length = 3, name = "curve_speed_max_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(2), 1e-6, "curve speed max regularization")
+  assert_true(tfa.losses.CurveSpeedMaxRegularizationLoss ==
+    tfa.losses.curve_speed_max_regularization_loss)
+end)
+
+test("curve_speed_range_regularization_loss measures speed range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "csprg_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "csprg_y", "float32")
+  local output = tfa.losses.curve_speed_range_regularization_loss(graph, x, y,
+    { length = 3, name = "curve_speed_range_reg" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed range regularization")
+  assert_true(tfa.losses.CurveSpeedRangeRegularizationLoss ==
+    tfa.losses.curve_speed_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
