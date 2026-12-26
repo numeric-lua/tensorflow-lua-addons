@@ -10575,4 +10575,61 @@ end
 
 Metrics.CurveTurningAngleRange = Metrics.curve_turning_angle_range
 
+local function curve_segment_angles(graph, x, y, options, name)
+  local x_difference, y_difference = curve_values(graph, x, y, options, name)
+  return tf.atan2(graph, y_difference, x_difference,
+    name .. "/segment_angle", "float32")
+end
+
+function Metrics.curve_segment_angle_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_mean"
+  local angles = curve_segment_angles(graph, x, y, options, name)
+  return tf.reduce_mean(graph, angles, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentAngleMean = Metrics.curve_segment_angle_mean
+
+function Metrics.curve_segment_angle_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_max"
+  local angles = curve_segment_angles(graph, x, y, options, name)
+  return tf.reduce_max(graph, angles, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentAngleMax = Metrics.curve_segment_angle_max
+
+function Metrics.curve_segment_angle_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_min"
+  local angles = curve_segment_angles(graph, x, y, options, name)
+  return tf.reduce_min(graph, angles, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentAngleMin = Metrics.curve_segment_angle_min
+
+function Metrics.curve_segment_angle_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_variance"
+  local angles = curve_segment_angles(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, angles, { 0 }, name .. "/angle_stat_mean",
+    "float32", false)
+  local difference = tf.sub(graph, angles, mean,
+    name .. "/angle_stat_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/angle_stat_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSegmentAngleVariance = Metrics.curve_segment_angle_variance
+
+function Metrics.curve_segment_angle_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_angle_std"
+  local variance = Metrics.curve_segment_angle_variance(graph, x, y,
+    { length = options.length, name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveSegmentAngleStd = Metrics.curve_segment_angle_std
+
 return Metrics
