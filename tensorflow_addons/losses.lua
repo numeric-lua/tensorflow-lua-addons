@@ -10551,4 +10551,147 @@ end
 Losses.CurveSegmentAngleRangeRegularizationLoss =
   Losses.curve_segment_angle_range_regularization_loss
 
+local function curve_speed_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 2 then
+    error(name .. " requires options.length >= 2", 3)
+  end
+  local x_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, x,
+    x.dtype or "float32", "float32", name .. "/x_int"), name .. "/x",
+    "float32"), "float32", "float32", name .. "/x_flat")
+  local y_values = tf.cast(graph, Ops.flatten(graph, tf.cast(graph, y,
+    y.dtype or "float32", "float32", name .. "/y_int"), name .. "/y",
+    "float32"), "float32", "float32", name .. "/y_flat")
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 2 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices, name .. "/next_indices",
+    "int32")
+  local x_previous = tf.gather(graph, x_values, previous_index, 0,
+    name .. "/speed_x_previous", "float32", "int32")
+  local x_next = tf.gather(graph, x_values, next_index, 0,
+    name .. "/speed_x_next", "float32", "int32")
+  local y_previous = tf.gather(graph, y_values, previous_index, 0,
+    name .. "/speed_y_previous", "float32", "int32")
+  local y_next = tf.gather(graph, y_values, next_index, 0,
+    name .. "/speed_y_next", "float32", "int32")
+  local x_difference = tf.sub(graph, x_next, x_previous,
+    name .. "/speed_x_difference", "float32")
+  local y_difference = tf.sub(graph, y_next, y_previous,
+    name .. "/speed_y_difference", "float32")
+  local absolute_x = tf.abs(graph, x_difference,
+    name .. "/speed_absolute_x", "float32")
+  local safe_x = tf.where(graph, tf.greater(graph, absolute_x,
+    tf.constant(graph, 0, name .. "/speed_zero", "float32"),
+    name .. "/speed_nonzero", "float32"), absolute_x, tf.constant(graph,
+    1e-12, name .. "/speed_epsilon", "float32"), name .. "/speed_safe_x",
+    "float32")
+  local squared = tf.add(graph, tf.square(graph, x_difference,
+    name .. "/speed_x_squared", "float32"), tf.square(graph, y_difference,
+    name .. "/speed_y_squared", "float32"), name .. "/speed_squared_sum",
+    "float32")
+  local segment_length = tf.sqrt(graph, squared, name .. "/speed_length",
+    "float32")
+  return tf.div(graph, segment_length, safe_x, name .. "/speeds", "float32")
+end
+
+local function curve_speed_variance_value(graph, speeds, name, suffix)
+  local mean = tf.reduce_mean(graph, speeds, { 0 },
+    name .. "/" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, speeds, mean,
+    name .. "/" .. suffix .. "_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/" .. suffix .. "_variance", "float32", false)
+end
+
+local function curve_speed_std_value(graph, speeds, name, suffix)
+  local variance = curve_speed_variance_value(graph, speeds, name, suffix)
+  return tf.sqrt(graph, variance, name .. "/" .. suffix .. "_std", "float32")
+end
+
+function Losses.curve_speed_mean_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_speed_mean_loss"
+  local targets = curve_speed_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_mean = tf.reduce_mean(graph, targets, { 0 },
+    name .. "/target_mean", "float32", false)
+  local prediction_mean = tf.reduce_mean(graph, predictions, { 0 },
+    name .. "/prediction_mean", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_mean, target_mean,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSpeedMeanLoss = Losses.curve_speed_mean_loss
+
+function Losses.curve_speed_max_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_speed_max_loss"
+  local targets = curve_speed_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_max = tf.reduce_max(graph, targets, { 0 }, name .. "/target_max",
+    "float32", false)
+  local prediction_max = tf.reduce_max(graph, predictions, { 0 },
+    name .. "/prediction_max", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_max, target_max,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSpeedMaxLoss = Losses.curve_speed_max_loss
+
+function Losses.curve_speed_min_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_speed_min_loss"
+  local targets = curve_speed_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_min = tf.reduce_min(graph, targets, { 0 }, name .. "/target_min",
+    "float32", false)
+  local prediction_min = tf.reduce_min(graph, predictions, { 0 },
+    name .. "/prediction_min", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_min, target_min,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSpeedMinLoss = Losses.curve_speed_min_loss
+
+function Losses.curve_speed_variance_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_speed_variance_loss"
+  local targets = curve_speed_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_variance = curve_speed_variance_value(graph, targets, name,
+    "target_stat")
+  local prediction_variance = curve_speed_variance_value(graph, predictions,
+    name, "prediction_stat")
+  return tf.abs(graph, tf.sub(graph, prediction_variance, target_variance,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSpeedVarianceLoss = Losses.curve_speed_variance_loss
+
+function Losses.curve_speed_std_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_speed_std_loss"
+  local targets = curve_speed_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_std = curve_speed_std_value(graph, targets, name, "target_stat")
+  local prediction_std = curve_speed_std_value(graph, predictions, name,
+    "prediction_stat")
+  return tf.abs(graph, tf.sub(graph, prediction_std, target_std,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSpeedStdLoss = Losses.curve_speed_std_loss
+
 return Losses

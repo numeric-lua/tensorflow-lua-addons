@@ -30,10 +30,11 @@
 - curve segment-angle range/energy/MAD/CV/absolute-mean losses;
 - curve segment-angle L1/L2/euclidean/max/range regularization losses;
 - curve speed mean/max/min/variance/std metrics;
+- curve speed mean/max/min/variance/std losses;
 
 ### Tests
 
-- 1365 graph-mode tests.
+- 1370 graph-mode tests.
 
 ## [0.23.0] — 2026-12-23
 

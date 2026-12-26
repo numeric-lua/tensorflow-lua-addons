@@ -18285,6 +18285,63 @@ test("curve_speed_std is zero for constant speed", function()
   assert_true(tfa.metrics.CurveSpeedStd == tfa.metrics.curve_speed_std)
 end)
 
+test("curve_speed_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspml_y", "float32")
+  local output = tfa.losses.curve_speed_mean_loss(graph, x, y, y,
+    { length = 3, name = "curve_speed_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed mean loss")
+  assert_true(tfa.losses.CurveSpeedMeanLoss ==
+    tfa.losses.curve_speed_mean_loss)
+end)
+
+test("curve_speed_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspxl_y", "float32")
+  local output = tfa.losses.curve_speed_max_loss(graph, x, y, y,
+    { length = 3, name = "curve_speed_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed max loss")
+  assert_true(tfa.losses.CurveSpeedMaxLoss == tfa.losses.curve_speed_max_loss)
+end)
+
+test("curve_speed_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspnl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspnl_y", "float32")
+  local output = tfa.losses.curve_speed_min_loss(graph, x, y, y,
+    { length = 3, name = "curve_speed_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed min loss")
+  assert_true(tfa.losses.CurveSpeedMinLoss == tfa.losses.curve_speed_min_loss)
+end)
+
+test("curve_speed_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspvl_y", "float32")
+  local output = tfa.losses.curve_speed_variance_loss(graph, x, y, y,
+    { length = 3, name = "curve_speed_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed variance loss")
+  assert_true(tfa.losses.CurveSpeedVarianceLoss ==
+    tfa.losses.curve_speed_variance_loss)
+end)
+
+test("curve_speed_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2 }, "cspsl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2 }, "cspsl_y", "float32")
+  local output = tfa.losses.curve_speed_std_loss(graph, x, y, y,
+    { length = 3, name = "curve_speed_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed std loss")
+  assert_true(tfa.losses.CurveSpeedStdLoss == tfa.losses.curve_speed_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
