@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- curve speed range/energy/MAD/CV/ratio metrics;
+
+### Tests
+
+- 1380 graph-mode tests.
+
 ## [0.24.0] — 2026-12-26
 
 ### Added

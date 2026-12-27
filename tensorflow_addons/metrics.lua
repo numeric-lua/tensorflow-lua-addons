@@ -10772,4 +10772,79 @@ end
 
 Metrics.CurveSpeedStd = Metrics.curve_speed_std
 
+function Metrics.curve_speed_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_speed_range"
+  local speeds = curve_speeds(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, speeds, { 0 }, name .. "/speed_stat_maximum",
+    "float32", false)
+  local minimum = tf.reduce_min(graph, speeds, { 0 }, name .. "/speed_stat_minimum",
+    "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveSpeedRange = Metrics.curve_speed_range
+
+function Metrics.curve_speed_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_speed_energy"
+  local speeds = curve_speeds(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, speeds,
+    name .. "/speed_stat_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSpeedEnergy = Metrics.curve_speed_energy
+
+function Metrics.curve_speed_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_speed_mad"
+  local speeds = curve_speeds(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, speeds, { 0 }, name .. "/speed_stat_mean",
+    "float32", false)
+  local difference = tf.sub(graph, speeds, mean,
+    name .. "/speed_stat_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/speed_stat_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSpeedMAD = Metrics.curve_speed_mad
+
+function Metrics.curve_speed_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_speed_cv"
+  local speeds = curve_speeds(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, speeds, { 0 }, name .. "/speed_stat_mean",
+    "float32", false)
+  local difference = tf.sub(graph, speeds, mean,
+    name .. "/speed_stat_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/speed_stat_squared", "float32"), { 0 },
+    name .. "/speed_stat_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/speed_stat_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/speed_stat_absolute_mean", "float32"), tf.constant(graph, 1e-12,
+    name .. "/speed_stat_epsilon", "float32"),
+    name .. "/speed_stat_denominator", "float32")
+  return tf.div(graph, standard_deviation, denominator, name, "float32")
+end
+
+Metrics.CurveSpeedCV = Metrics.curve_speed_cv
+
+function Metrics.curve_speed_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_speed_ratio"
+  local speeds = curve_speeds(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, speeds, { 0 },
+    name .. "/speed_stat_maximum", "float32", false)
+  local mean = tf.add(graph, tf.reduce_mean(graph, speeds, { 0 },
+    name .. "/speed_stat_mean", "float32", false), tf.constant(graph, 1e-12,
+    name .. "/speed_stat_epsilon", "float32"), name .. "/speed_stat_safe_mean",
+    "float32")
+  return tf.div(graph, maximum, mean, name, "float32")
+end
+
+Metrics.CurveSpeedRatio = Metrics.curve_speed_ratio
+
 return Metrics
