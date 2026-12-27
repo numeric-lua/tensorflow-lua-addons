@@ -18764,6 +18764,77 @@ test("curve_acceleration_absolute_mean_loss is zero for equal curves", function(
     tfa.losses.curve_acceleration_absolute_mean_loss)
 end)
 
+test("curve_acceleration_l1_regularization_loss averages absolute accelerations", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cal1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cal1_y", "float32")
+  local output = tfa.losses.curve_acceleration_l1_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_acceleration_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6,
+    "curve acceleration L1 regularization")
+  assert_true(tfa.losses.CurveAccelerationL1RegularizationLoss ==
+    tfa.losses.curve_acceleration_l1_regularization_loss)
+end)
+
+test("curve_acceleration_l2_regularization_loss averages squared accelerations", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cal2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cal2_y", "float32")
+  local output = tfa.losses.curve_acceleration_l2_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_acceleration_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6,
+    "curve acceleration L2 regularization")
+  assert_true(tfa.losses.CurveAccelerationL2RegularizationLoss ==
+    tfa.losses.curve_acceleration_l2_regularization_loss)
+end)
+
+test("curve_acceleration_euclidean_regularization_loss computes norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "caeu_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "caeu_y", "float32")
+  local output =
+    tfa.losses.curve_acceleration_euclidean_regularization_loss(graph, x, y,
+      { length = 4, name = "curve_acceleration_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6,
+    "curve acceleration Euclidean regularization")
+  assert_true(tfa.losses.CurveAccelerationEuclideanRegularizationLoss ==
+    tfa.losses.curve_acceleration_euclidean_regularization_loss)
+end)
+
+test("curve_acceleration_max_regularization_loss returns maximum absolute acceleration", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "camx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "camx_y", "float32")
+  local output = tfa.losses.curve_acceleration_max_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_acceleration_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6,
+    "curve acceleration max regularization")
+  assert_true(tfa.losses.CurveAccelerationMaxRegularizationLoss ==
+    tfa.losses.curve_acceleration_max_regularization_loss)
+end)
+
+test("curve_acceleration_range_regularization_loss measures acceleration range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "carg2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "carg2_y", "float32")
+  local output = tfa.losses.curve_acceleration_range_regularization_loss(
+    graph, x, y, { length = 4, name = "curve_acceleration_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6,
+    "curve acceleration range regularization")
+  assert_true(tfa.losses.CurveAccelerationRangeRegularizationLoss ==
+    tfa.losses.curve_acceleration_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
