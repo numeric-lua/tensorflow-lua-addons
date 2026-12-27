@@ -18580,6 +18580,66 @@ test("curve_acceleration_std measures speed-change standard deviation", function
     tfa.metrics.curve_acceleration_std)
 end)
 
+test("curve_acceleration_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "camml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "camml_y", "float32")
+  local output = tfa.losses.curve_acceleration_mean_loss(graph, x, y, y,
+    { length = 4, name = "curve_acceleration_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve acceleration mean loss")
+  assert_true(tfa.losses.CurveAccelerationMeanLoss ==
+    tfa.losses.curve_acceleration_mean_loss)
+end)
+
+test("curve_acceleration_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "caxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "caxl_y", "float32")
+  local output = tfa.losses.curve_acceleration_max_loss(graph, x, y, y,
+    { length = 4, name = "curve_acceleration_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve acceleration max loss")
+  assert_true(tfa.losses.CurveAccelerationMaxLoss ==
+    tfa.losses.curve_acceleration_max_loss)
+end)
+
+test("curve_acceleration_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "caminl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "caminl_y", "float32")
+  local output = tfa.losses.curve_acceleration_min_loss(graph, x, y, y,
+    { length = 4, name = "curve_acceleration_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve acceleration min loss")
+  assert_true(tfa.losses.CurveAccelerationMinLoss ==
+    tfa.losses.curve_acceleration_min_loss)
+end)
+
+test("curve_acceleration_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cavl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cavl_y", "float32")
+  local output = tfa.losses.curve_acceleration_variance_loss(graph, x, y, y,
+    { length = 4, name = "curve_acceleration_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve acceleration variance loss")
+  assert_true(tfa.losses.CurveAccelerationVarianceLoss ==
+    tfa.losses.curve_acceleration_variance_loss)
+end)
+
+test("curve_acceleration_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "casl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "casl_y", "float32")
+  local output = tfa.losses.curve_acceleration_std_loss(graph, x, y, y,
+    { length = 4, name = "curve_acceleration_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve acceleration std loss")
+  assert_true(tfa.losses.CurveAccelerationStdLoss ==
+    tfa.losses.curve_acceleration_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

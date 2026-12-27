@@ -7,10 +7,11 @@
 - curve speed range/energy/MAD/CV/ratio metrics;
 - curve speed range/energy/MAD/CV/ratio losses;
 - curve acceleration mean/max/min/variance/std metrics;
+- curve acceleration mean/max/min/variance/std losses;
 
 ### Tests
 
-- 1390 graph-mode tests.
+- 1395 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
