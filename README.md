@@ -876,7 +876,10 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_speed_mean`, `curve_speed_max`, `curve_speed_min`,
 `curve_speed_variance`, and `curve_speed_std` measure segment speeds;
 `curve_speed_range`, `curve_speed_energy`, `curve_speed_mad`,
-`curve_speed_cv`, and `curve_speed_ratio` extend speed diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_speed_cv`, and `curve_speed_ratio` extend speed diagnostics;
+`curve_acceleration_mean`, `curve_acceleration_max`,
+`curve_acceleration_min`, `curve_acceleration_variance`, and
+`curve_acceleration_std` measure speed changes; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1230,7 +1233,10 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_speed_mean`, `curve_speed_max`, `curve_speed_min`,
 `curve_speed_variance`, and `curve_speed_std` measure segment speeds;
 `curve_speed_range`, `curve_speed_energy`, `curve_speed_mad`,
-`curve_speed_cv`, and `curve_speed_ratio` extend speed diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_speed_cv`, and `curve_speed_ratio` extend speed diagnostics;
+`curve_acceleration_mean`, `curve_acceleration_max`,
+`curve_acceleration_min`, `curve_acceleration_variance`, and
+`curve_acceleration_std` measure speed changes; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1588,7 +1594,10 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_speed_mean`, `curve_speed_max`, `curve_speed_min`,
 `curve_speed_variance`, and `curve_speed_std` measure segment speeds;
 `curve_speed_range`, `curve_speed_energy`, `curve_speed_mad`,
-`curve_speed_cv`, and `curve_speed_ratio` extend speed diagnostics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_speed_cv`, and `curve_speed_ratio` extend speed diagnostics;
+`curve_acceleration_mean`, `curve_acceleration_max`,
+`curve_acceleration_min`, `curve_acceleration_variance`, and
+`curve_acceleration_std` measure speed changes; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;

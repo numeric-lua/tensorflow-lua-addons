@@ -18516,6 +18516,70 @@ test("curve_speed_ratio_loss is zero for equal curves", function()
     tfa.losses.curve_speed_ratio_loss)
 end)
 
+test("curve_acceleration_mean averages speed changes", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cam_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cam_y", "float32")
+  local output = tfa.metrics.curve_acceleration_mean(graph, x, y,
+    { length = 4, name = "curve_acceleration_mean" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve acceleration mean")
+  assert_true(tfa.metrics.CurveAccelerationMean ==
+    tfa.metrics.curve_acceleration_mean)
+end)
+
+test("curve_acceleration_max returns maximum speed change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cax_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cax_y", "float32")
+  local output = tfa.metrics.curve_acceleration_max(graph, x, y,
+    { length = 4, name = "curve_acceleration_max" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve acceleration max")
+  assert_true(tfa.metrics.CurveAccelerationMax ==
+    tfa.metrics.curve_acceleration_max)
+end)
+
+test("curve_acceleration_min returns minimum speed change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "camin_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "camin_y", "float32")
+  local output = tfa.metrics.curve_acceleration_min(graph, x, y,
+    { length = 4, name = "curve_acceleration_min" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve acceleration min")
+  assert_true(tfa.metrics.CurveAccelerationMin ==
+    tfa.metrics.curve_acceleration_min)
+end)
+
+test("curve_acceleration_variance measures speed-change spread", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cav_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cav_y", "float32")
+  local output = tfa.metrics.curve_acceleration_variance(graph, x, y,
+    { length = 4, name = "curve_acceleration_variance" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 4, 1e-6, "curve acceleration variance")
+  assert_true(tfa.metrics.CurveAccelerationVariance ==
+    tfa.metrics.curve_acceleration_variance)
+end)
+
+test("curve_acceleration_std measures speed-change standard deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cas_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 4 }, "cas_y", "float32")
+  local output = tfa.metrics.curve_acceleration_std(graph, x, y,
+    { length = 4, name = "curve_acceleration_std" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve acceleration std")
+  assert_true(tfa.metrics.CurveAccelerationStd ==
+    tfa.metrics.curve_acceleration_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
