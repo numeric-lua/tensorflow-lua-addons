@@ -885,7 +885,10 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
-`curve_acceleration_std_loss` compare acceleration statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_acceleration_std_loss` compare acceleration statistics;
+`curve_acceleration_range_loss`, `curve_acceleration_energy_loss`,
+`curve_acceleration_mad_loss`, `curve_acceleration_cv_loss`, and
+`curve_acceleration_absolute_mean_loss` extend acceleration comparisons; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1248,7 +1251,10 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
-`curve_acceleration_std_loss` compare acceleration statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_acceleration_std_loss` compare acceleration statistics;
+`curve_acceleration_range_loss`, `curve_acceleration_energy_loss`,
+`curve_acceleration_mad_loss`, `curve_acceleration_cv_loss`, and
+`curve_acceleration_absolute_mean_loss` extend acceleration comparisons; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;
@@ -1615,7 +1621,10 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
-`curve_acceleration_std_loss` compare acceleration statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
+`curve_acceleration_std_loss` compare acceleration statistics;
+`curve_acceleration_range_loss`, `curve_acceleration_energy_loss`,
+`curve_acceleration_mad_loss`, `curve_acceleration_cv_loss`, and
+`curve_acceleration_absolute_mean_loss` extend acceleration comparisons; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
 `vector_cosine_similarity`, and `vector_cosine_distance` cover vector
 geometry; `vector_l1_loss`, `vector_l2_loss`, `vector_rmse_loss`,
 `vector_max_error`, and `vector_cosine_loss` provide vector objectives;

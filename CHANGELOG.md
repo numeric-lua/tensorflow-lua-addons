@@ -9,10 +9,11 @@
 - curve acceleration mean/max/min/variance/std metrics;
 - curve acceleration mean/max/min/variance/std losses;
 - curve acceleration range/energy/MAD/CV/absolute-mean metrics;
+- curve acceleration range/energy/MAD/CV/absolute-mean losses;
 
 ### Tests
 
-- 1400 graph-mode tests.
+- 1405 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
