@@ -885,6 +885,9 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_jerk_mean`, `curve_jerk_max`, `curve_jerk_min`,
 `curve_jerk_variance`, and `curve_jerk_std` measure acceleration changes;
+`curve_jerk_mean_loss`, `curve_jerk_max_loss`, `curve_jerk_min_loss`,
+`curve_jerk_variance_loss`, and `curve_jerk_std_loss` compare jerk
+statistics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics;
@@ -1259,6 +1262,9 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_jerk_mean`, `curve_jerk_max`, `curve_jerk_min`,
 `curve_jerk_variance`, and `curve_jerk_std` measure acceleration changes;
+`curve_jerk_mean_loss`, `curve_jerk_max_loss`, `curve_jerk_min_loss`,
+`curve_jerk_variance_loss`, and `curve_jerk_std_loss` compare jerk
+statistics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics;
@@ -1637,6 +1643,9 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_jerk_mean`, `curve_jerk_max`, `curve_jerk_min`,
 `curve_jerk_variance`, and `curve_jerk_std` measure acceleration changes;
+`curve_jerk_mean_loss`, `curve_jerk_max_loss`, `curve_jerk_min_loss`,
+`curve_jerk_variance_loss`, and `curve_jerk_std_loss` compare jerk
+statistics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics;
