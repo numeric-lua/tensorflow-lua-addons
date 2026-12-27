@@ -880,6 +880,9 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_mean`, `curve_acceleration_max`,
 `curve_acceleration_min`, `curve_acceleration_variance`, and
 `curve_acceleration_std` measure speed changes;
+`curve_acceleration_range`, `curve_acceleration_energy`,
+`curve_acceleration_mad`, `curve_acceleration_cv`, and
+`curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1240,6 +1243,9 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_mean`, `curve_acceleration_max`,
 `curve_acceleration_min`, `curve_acceleration_variance`, and
 `curve_acceleration_std` measure speed changes;
+`curve_acceleration_range`, `curve_acceleration_energy`,
+`curve_acceleration_mad`, `curve_acceleration_cv`, and
+`curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
@@ -1604,6 +1610,9 @@ and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_acceleration_mean`, `curve_acceleration_max`,
 `curve_acceleration_min`, `curve_acceleration_variance`, and
 `curve_acceleration_std` measure speed changes;
+`curve_acceleration_range`, `curve_acceleration_energy`,
+`curve_acceleration_mad`, `curve_acceleration_cv`, and
+`curve_acceleration_absolute_mean` extend acceleration diagnostics;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics; `vector_l1_norm`, `vector_l2_norm`, `vector_linf_norm`,
