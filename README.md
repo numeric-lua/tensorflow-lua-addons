@@ -862,7 +862,9 @@ comparisons; `curve_segment_angle_l1_regularization_loss`,
 `curve_segment_angle_range_regularization_loss` add orientation
 regularization; `curve_speed_mean_loss`, `curve_speed_max_loss`,
 `curve_speed_min_loss`, `curve_speed_variance_loss`, and
-`curve_speed_std_loss` compare segment speeds;
+`curve_speed_std_loss` compare segment speeds; `curve_speed_range_loss`,
+`curve_speed_energy_loss`, `curve_speed_mad_loss`, `curve_speed_cv_loss`,
+and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_speed_l1_regularization_loss`,
 `curve_speed_l2_regularization_loss`,
 `curve_speed_euclidean_regularization_loss`,
@@ -1214,7 +1216,9 @@ comparisons; `curve_segment_angle_l1_regularization_loss`,
 `curve_segment_angle_range_regularization_loss` add orientation
 regularization; `curve_speed_mean_loss`, `curve_speed_max_loss`,
 `curve_speed_min_loss`, `curve_speed_variance_loss`, and
-`curve_speed_std_loss` compare segment speeds;
+`curve_speed_std_loss` compare segment speeds; `curve_speed_range_loss`,
+`curve_speed_energy_loss`, `curve_speed_mad_loss`, `curve_speed_cv_loss`,
+and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_speed_l1_regularization_loss`,
 `curve_speed_l2_regularization_loss`,
 `curve_speed_euclidean_regularization_loss`,
@@ -1570,7 +1574,9 @@ comparisons; `curve_segment_angle_l1_regularization_loss`,
 `curve_segment_angle_range_regularization_loss` add orientation
 regularization; `curve_speed_mean_loss`, `curve_speed_max_loss`,
 `curve_speed_min_loss`, `curve_speed_variance_loss`, and
-`curve_speed_std_loss` compare segment speeds;
+`curve_speed_std_loss` compare segment speeds; `curve_speed_range_loss`,
+`curve_speed_energy_loss`, `curve_speed_mad_loss`, `curve_speed_cv_loss`,
+and `curve_speed_ratio_loss` extend speed comparisons;
 `curve_speed_l1_regularization_loss`,
 `curve_speed_l2_regularization_loss`,
 `curve_speed_euclidean_regularization_loss`,

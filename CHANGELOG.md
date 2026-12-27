@@ -5,10 +5,11 @@
 ### Added
 
 - curve speed range/energy/MAD/CV/ratio metrics;
+- curve speed range/energy/MAD/CV/ratio losses;
 
 ### Tests
 
-- 1380 graph-mode tests.
+- 1385 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
