@@ -11066,4 +11066,75 @@ end
 
 Metrics.CurveJerkStd = Metrics.curve_jerk_std
 
+function Metrics.curve_jerk_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_range"
+  local values = curve_jerks(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 },
+    name .. "/jerk_metric_maximum", "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 },
+    name .. "/jerk_metric_minimum", "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveJerkRange = Metrics.curve_jerk_range
+
+function Metrics.curve_jerk_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_energy"
+  local values = curve_jerks(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/jerk_metric_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkEnergy = Metrics.curve_jerk_energy
+
+function Metrics.curve_jerk_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_mad"
+  local values = curve_jerks(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/jerk_metric_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/jerk_metric_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/jerk_metric_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkMAD = Metrics.curve_jerk_mad
+
+function Metrics.curve_jerk_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_cv"
+  local values = curve_jerks(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/jerk_metric_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/jerk_metric_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/jerk_metric_squared", "float32"), { 0 },
+    name .. "/jerk_metric_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/jerk_metric_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/jerk_metric_absolute_mean", "float32"), tf.constant(graph,
+    1e-12, name .. "/jerk_metric_epsilon", "float32"),
+    name .. "/jerk_metric_denominator", "float32")
+  return tf.div(graph, standard_deviation, denominator, name, "float32")
+end
+
+Metrics.CurveJerkCV = Metrics.curve_jerk_cv
+
+function Metrics.curve_jerk_absolute_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_absolute_mean"
+  local values = curve_jerks(graph, x, y, options, name)
+  local absolute = tf.abs(graph, values, name .. "/jerk_metric_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkAbsoluteMean = Metrics.curve_jerk_absolute_mean
+
 return Metrics
