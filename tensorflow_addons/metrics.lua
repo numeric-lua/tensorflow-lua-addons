@@ -10993,4 +10993,77 @@ end
 Metrics.CurveAccelerationAbsoluteMean =
   Metrics.curve_acceleration_absolute_mean
 
+local function curve_jerks(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 4 then
+    error(name .. " requires options.length >= 4", 3)
+  end
+  local accelerations = curve_accelerations(graph, x, y, options, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 4 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/jerk_previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices,
+    name .. "/jerk_next_indices", "int32")
+  local previous = tf.gather(graph, accelerations, previous_index, 0,
+    name .. "/jerk_previous_acceleration", "float32", "int32")
+  local following = tf.gather(graph, accelerations, next_index, 0,
+    name .. "/jerk_next_acceleration", "float32", "int32")
+  return tf.sub(graph, following, previous, name .. "/jerks", "float32")
+end
+
+function Metrics.curve_jerk_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_mean"
+  local values = curve_jerks(graph, x, y, options, name)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkMean = Metrics.curve_jerk_mean
+
+function Metrics.curve_jerk_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_max"
+  local values = curve_jerks(graph, x, y, options, name)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkMax = Metrics.curve_jerk_max
+
+function Metrics.curve_jerk_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_min"
+  local values = curve_jerks(graph, x, y, options, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkMin = Metrics.curve_jerk_min
+
+function Metrics.curve_jerk_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_variance"
+  local values = curve_jerks(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/jerk_stat_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/jerk_stat_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/jerk_stat_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveJerkVariance = Metrics.curve_jerk_variance
+
+function Metrics.curve_jerk_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_jerk_std"
+  local variance = Metrics.curve_jerk_variance(graph, x, y,
+    { length = options.length, name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveJerkStd = Metrics.curve_jerk_std
+
 return Metrics

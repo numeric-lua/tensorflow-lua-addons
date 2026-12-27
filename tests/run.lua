@@ -18835,6 +18835,66 @@ test("curve_acceleration_range_regularization_loss measures acceleration range",
     tfa.losses.curve_acceleration_range_regularization_loss)
 end)
 
+test("curve_jerk_mean averages acceleration changes", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjm_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjm_y", "float32")
+  local output = tfa.metrics.curve_jerk_mean(graph, x, y,
+    { length = 5, name = "curve_jerk_mean" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve jerk mean")
+  assert_true(tfa.metrics.CurveJerkMean == tfa.metrics.curve_jerk_mean)
+end)
+
+test("curve_jerk_max returns maximum acceleration change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjx_y", "float32")
+  local output = tfa.metrics.curve_jerk_max(graph, x, y,
+    { length = 5, name = "curve_jerk_max" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve jerk max")
+  assert_true(tfa.metrics.CurveJerkMax == tfa.metrics.curve_jerk_max)
+end)
+
+test("curve_jerk_min returns minimum acceleration change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjn_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjn_y", "float32")
+  local output = tfa.metrics.curve_jerk_min(graph, x, y,
+    { length = 5, name = "curve_jerk_min" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve jerk min")
+  assert_true(tfa.metrics.CurveJerkMin == tfa.metrics.curve_jerk_min)
+end)
+
+test("curve_jerk_variance measures jerk spread", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjv_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjv_y", "float32")
+  local output = tfa.metrics.curve_jerk_variance(graph, x, y,
+    { length = 5, name = "curve_jerk_variance" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 4, 1e-6, "curve jerk variance")
+  assert_true(tfa.metrics.CurveJerkVariance ==
+    tfa.metrics.curve_jerk_variance)
+end)
+
+test("curve_jerk_std measures jerk standard deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjs_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjs_y", "float32")
+  local output = tfa.metrics.curve_jerk_std(graph, x, y,
+    { length = 5, name = "curve_jerk_std" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve jerk std")
+  assert_true(tfa.metrics.CurveJerkStd == tfa.metrics.curve_jerk_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
