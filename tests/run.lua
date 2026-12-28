@@ -19368,6 +19368,71 @@ test("curve_snap_absolute_mean_loss is zero for equal curves", function()
     tfa.losses.curve_snap_absolute_mean_loss)
 end)
 
+test("curve_snap_l1_regularization_loss averages absolute snaps", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csl1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csl1_y", "float32")
+  local output = tfa.losses.curve_snap_l1_regularization_loss(graph, x, y,
+    { length = 6, name = "curve_snap_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve snap L1 regularization")
+  assert_true(tfa.losses.CurveSnapL1RegularizationLoss ==
+    tfa.losses.curve_snap_l1_regularization_loss)
+end)
+
+test("curve_snap_l2_regularization_loss averages squared snaps", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csl2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csl2_y", "float32")
+  local output = tfa.losses.curve_snap_l2_regularization_loss(graph, x, y,
+    { length = 6, name = "curve_snap_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6, "curve snap L2 regularization")
+  assert_true(tfa.losses.CurveSnapL2RegularizationLoss ==
+    tfa.losses.curve_snap_l2_regularization_loss)
+end)
+
+test("curve_snap_euclidean_regularization_loss computes snap norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "cseu_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "cseu_y", "float32")
+  local output = tfa.losses.curve_snap_euclidean_regularization_loss(graph, x,
+    y, { length = 6, name = "curve_snap_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve snap Euclidean regularization")
+  assert_true(tfa.losses.CurveSnapEuclideanRegularizationLoss ==
+    tfa.losses.curve_snap_euclidean_regularization_loss)
+end)
+
+test("curve_snap_max_regularization_loss returns maximum absolute snap", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csmx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csmx_y", "float32")
+  local output = tfa.losses.curve_snap_max_regularization_loss(graph, x, y,
+    { length = 6, name = "curve_snap_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve snap max regularization")
+  assert_true(tfa.losses.CurveSnapMaxRegularizationLoss ==
+    tfa.losses.curve_snap_max_regularization_loss)
+end)
+
+test("curve_snap_range_regularization_loss measures snap range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csrng2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csrng2_y", "float32")
+  local output = tfa.losses.curve_snap_range_regularization_loss(graph, x, y,
+    { length = 6, name = "curve_snap_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve snap range regularization")
+  assert_true(tfa.losses.CurveSnapRangeRegularizationLoss ==
+    tfa.losses.curve_snap_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

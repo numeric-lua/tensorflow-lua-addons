@@ -11768,4 +11768,64 @@ end
 Losses.CurveSnapAbsoluteMeanLoss =
   Losses.curve_snap_absolute_mean_loss
 
+function Losses.curve_snap_l1_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_l1_regularization_loss"
+  local values = curve_snap_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values,
+    name .. "/snap_reg_absolute", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSnapL1RegularizationLoss =
+  Losses.curve_snap_l1_regularization_loss
+
+function Losses.curve_snap_l2_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_l2_regularization_loss"
+  local values = curve_snap_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/snap_reg_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSnapL2RegularizationLoss =
+  Losses.curve_snap_l2_regularization_loss
+
+function Losses.curve_snap_euclidean_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_snap_euclidean_regularization_loss"
+  local values = curve_snap_values(graph, x, y, options, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/snap_reg_euclidean_squared", "float32"), { 0 },
+    name .. "/snap_reg_squared_sum", "float32", false), name, "float32")
+end
+
+Losses.CurveSnapEuclideanRegularizationLoss =
+  Losses.curve_snap_euclidean_regularization_loss
+
+function Losses.curve_snap_max_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_max_regularization_loss"
+  local values = curve_snap_values(graph, x, y, options, name)
+  return tf.reduce_max(graph, tf.abs(graph, values,
+    name .. "/snap_reg_absolute", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveSnapMaxRegularizationLoss =
+  Losses.curve_snap_max_regularization_loss
+
+function Losses.curve_snap_range_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_range_regularization_loss"
+  local values = curve_snap_values(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 },
+    name .. "/snap_reg_maximum", "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 },
+    name .. "/snap_reg_minimum", "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.CurveSnapRangeRegularizationLoss =
+  Losses.curve_snap_range_regularization_loss
+
 return Losses
