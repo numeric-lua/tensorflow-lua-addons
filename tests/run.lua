@@ -19069,6 +19069,71 @@ test("curve_jerk_absolute_mean_loss is zero for equal curves", function()
     tfa.losses.curve_jerk_absolute_mean_loss)
 end)
 
+test("curve_jerk_l1_regularization_loss averages absolute jerks", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjl1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjl1_y", "float32")
+  local output = tfa.losses.curve_jerk_l1_regularization_loss(graph, x, y,
+    { length = 5, name = "curve_jerk_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve jerk L1 regularization")
+  assert_true(tfa.losses.CurveJerkL1RegularizationLoss ==
+    tfa.losses.curve_jerk_l1_regularization_loss)
+end)
+
+test("curve_jerk_l2_regularization_loss averages squared jerks", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjl2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjl2_y", "float32")
+  local output = tfa.losses.curve_jerk_l2_regularization_loss(graph, x, y,
+    { length = 5, name = "curve_jerk_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6, "curve jerk L2 regularization")
+  assert_true(tfa.losses.CurveJerkL2RegularizationLoss ==
+    tfa.losses.curve_jerk_l2_regularization_loss)
+end)
+
+test("curve_jerk_euclidean_regularization_loss computes jerk norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjeu_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjeu_y", "float32")
+  local output = tfa.losses.curve_jerk_euclidean_regularization_loss(graph, x,
+    y, { length = 5, name = "curve_jerk_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve jerk Euclidean regularization")
+  assert_true(tfa.losses.CurveJerkEuclideanRegularizationLoss ==
+    tfa.losses.curve_jerk_euclidean_regularization_loss)
+end)
+
+test("curve_jerk_max_regularization_loss returns maximum absolute jerk", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjmx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjmx_y", "float32")
+  local output = tfa.losses.curve_jerk_max_regularization_loss(graph, x, y,
+    { length = 5, name = "curve_jerk_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve jerk max regularization")
+  assert_true(tfa.losses.CurveJerkMaxRegularizationLoss ==
+    tfa.losses.curve_jerk_max_regularization_loss)
+end)
+
+test("curve_jerk_range_regularization_loss measures jerk range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjrg2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjrg2_y", "float32")
+  local output = tfa.losses.curve_jerk_range_regularization_loss(graph, x, y,
+    { length = 5, name = "curve_jerk_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve jerk range regularization")
+  assert_true(tfa.losses.CurveJerkRangeRegularizationLoss ==
+    tfa.losses.curve_jerk_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

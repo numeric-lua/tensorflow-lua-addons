@@ -891,7 +891,11 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_jerk_cv`, and `curve_jerk_absolute_mean` extend jerk diagnostics;
 `curve_jerk_range_loss`, `curve_jerk_energy_loss`, `curve_jerk_mad_loss`,
 `curve_jerk_cv_loss`, and `curve_jerk_absolute_mean_loss` extend jerk
-comparisons;
+comparisons; `curve_jerk_l1_regularization_loss`,
+`curve_jerk_l2_regularization_loss`,
+`curve_jerk_euclidean_regularization_loss`,
+`curve_jerk_max_regularization_loss`, and
+`curve_jerk_range_regularization_loss` add jerk regularization;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics;
@@ -1272,7 +1276,11 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_jerk_cv`, and `curve_jerk_absolute_mean` extend jerk diagnostics;
 `curve_jerk_range_loss`, `curve_jerk_energy_loss`, `curve_jerk_mad_loss`,
 `curve_jerk_cv_loss`, and `curve_jerk_absolute_mean_loss` extend jerk
-comparisons;
+comparisons; `curve_jerk_l1_regularization_loss`,
+`curve_jerk_l2_regularization_loss`,
+`curve_jerk_euclidean_regularization_loss`,
+`curve_jerk_max_regularization_loss`, and
+`curve_jerk_range_regularization_loss` add jerk regularization;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics;
@@ -1657,7 +1665,11 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_jerk_cv`, and `curve_jerk_absolute_mean` extend jerk diagnostics;
 `curve_jerk_range_loss`, `curve_jerk_energy_loss`, `curve_jerk_mad_loss`,
 `curve_jerk_cv_loss`, and `curve_jerk_absolute_mean_loss` extend jerk
-comparisons;
+comparisons; `curve_jerk_l1_regularization_loss`,
+`curve_jerk_l2_regularization_loss`,
+`curve_jerk_euclidean_regularization_loss`,
+`curve_jerk_max_regularization_loss`, and
+`curve_jerk_range_regularization_loss` add jerk regularization;
 `curve_acceleration_mean_loss`, `curve_acceleration_max_loss`,
 `curve_acceleration_min_loss`, `curve_acceleration_variance_loss`, and
 `curve_acceleration_std_loss` compare acceleration statistics;

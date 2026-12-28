@@ -15,10 +15,11 @@
 - curve jerk mean/max/min/variance/std losses;
 - curve jerk range/energy/MAD/CV/absolute-mean metrics;
 - curve jerk range/energy/MAD/CV/absolute-mean losses;
+- curve jerk L1/L2/euclidean/max/range regularization losses;
 
 ### Tests
 
-- 1430 graph-mode tests.
+- 1435 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
