@@ -11137,4 +11137,77 @@ end
 
 Metrics.CurveJerkAbsoluteMean = Metrics.curve_jerk_absolute_mean
 
+local function curve_snaps(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 5 then
+    error(name .. " requires options.length >= 5", 3)
+  end
+  local jerks = curve_jerks(graph, x, y, options, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 5 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/snap_previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices,
+    name .. "/snap_next_indices", "int32")
+  local previous = tf.gather(graph, jerks, previous_index, 0,
+    name .. "/snap_previous_jerk", "float32", "int32")
+  local following = tf.gather(graph, jerks, next_index, 0,
+    name .. "/snap_next_jerk", "float32", "int32")
+  return tf.sub(graph, following, previous, name .. "/snaps", "float32")
+end
+
+function Metrics.curve_snap_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_mean"
+  local values = curve_snaps(graph, x, y, options, name)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSnapMean = Metrics.curve_snap_mean
+
+function Metrics.curve_snap_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_max"
+  local values = curve_snaps(graph, x, y, options, name)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSnapMax = Metrics.curve_snap_max
+
+function Metrics.curve_snap_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_min"
+  local values = curve_snaps(graph, x, y, options, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSnapMin = Metrics.curve_snap_min
+
+function Metrics.curve_snap_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_variance"
+  local values = curve_snaps(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/snap_stat_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/snap_stat_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/snap_stat_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveSnapVariance = Metrics.curve_snap_variance
+
+function Metrics.curve_snap_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_snap_std"
+  local variance = Metrics.curve_snap_variance(graph, x, y,
+    { length = options.length, name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveSnapStd = Metrics.curve_snap_std
+
 return Metrics
