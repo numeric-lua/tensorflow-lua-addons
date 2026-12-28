@@ -11828,4 +11828,131 @@ end
 Losses.CurveSnapRangeRegularizationLoss =
   Losses.curve_snap_range_regularization_loss
 
+local function curve_crackle_values(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 6 then
+    error(name .. " requires options.length >= 6", 3)
+  end
+  local snaps = curve_snap_values(graph, x, y, options, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 6 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/crackle_previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices,
+    name .. "/crackle_next_indices", "int32")
+  local previous = tf.gather(graph, snaps, previous_index, 0,
+    name .. "/crackle_previous_snap", "float32", "int32")
+  local following = tf.gather(graph, snaps, next_index, 0,
+    name .. "/crackle_next_snap", "float32", "int32")
+  return tf.sub(graph, following, previous, name .. "/crackles", "float32")
+end
+
+local function curve_crackle_variance_value(graph, values, name, suffix)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/crackle_stat_" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/crackle_stat_" .. suffix .. "_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/crackle_stat_" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/crackle_stat_" .. suffix .. "_variance", "float32", false)
+end
+
+local function curve_crackle_std_value(graph, values, name, suffix)
+  local variance = curve_crackle_variance_value(graph, values, name, suffix)
+  return tf.sqrt(graph, variance,
+    name .. "/crackle_stat_" .. suffix .. "_std", "float32")
+end
+
+function Losses.curve_crackle_mean_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_crackle_mean_loss"
+  local targets = curve_crackle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_crackle_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_mean = tf.reduce_mean(graph, targets, { 0 },
+    name .. "/target_mean", "float32", false)
+  local prediction_mean = tf.reduce_mean(graph, predictions, { 0 },
+    name .. "/prediction_mean", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_mean, target_mean,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCrackleMeanLoss = Losses.curve_crackle_mean_loss
+
+function Losses.curve_crackle_max_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_crackle_max_loss"
+  local targets = curve_crackle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_crackle_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_max = tf.reduce_max(graph, targets, { 0 },
+    name .. "/target_max", "float32", false)
+  local prediction_max = tf.reduce_max(graph, predictions, { 0 },
+    name .. "/prediction_max", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_max, target_max,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCrackleMaxLoss = Losses.curve_crackle_max_loss
+
+function Losses.curve_crackle_min_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_crackle_min_loss"
+  local targets = curve_crackle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_crackle_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_min = tf.reduce_min(graph, targets, { 0 },
+    name .. "/target_min", "float32", false)
+  local prediction_min = tf.reduce_min(graph, predictions, { 0 },
+    name .. "/prediction_min", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_min, target_min,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCrackleMinLoss = Losses.curve_crackle_min_loss
+
+function Losses.curve_crackle_variance_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_crackle_variance_loss"
+  local targets = curve_crackle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_crackle_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_variance = curve_crackle_variance_value(graph, targets, name,
+    "target")
+  local prediction_variance = curve_crackle_variance_value(graph, predictions,
+    name, "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_variance, target_variance,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCrackleVarianceLoss = Losses.curve_crackle_variance_loss
+
+function Losses.curve_crackle_std_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_crackle_std_loss"
+  local targets = curve_crackle_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_crackle_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_std = curve_crackle_std_value(graph, targets, name, "target")
+  local prediction_std = curve_crackle_std_value(graph, predictions, name,
+    "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_std, target_std,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveCrackleStdLoss = Losses.curve_crackle_std_loss
+
 return Losses

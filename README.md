@@ -893,6 +893,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_snap_variance`, and `curve_snap_std` measure jerk changes;
 `curve_crackle_mean`, `curve_crackle_max`, `curve_crackle_min`,
 `curve_crackle_variance`, and `curve_crackle_std` measure snap changes;
+`curve_crackle_mean_loss`, `curve_crackle_max_loss`,
+`curve_crackle_min_loss`, `curve_crackle_variance_loss`, and
+`curve_crackle_std_loss` compare crackle statistics;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
@@ -1293,6 +1296,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_snap_variance`, and `curve_snap_std` measure jerk changes;
 `curve_crackle_mean`, `curve_crackle_max`, `curve_crackle_min`,
 `curve_crackle_variance`, and `curve_crackle_std` measure snap changes;
+`curve_crackle_mean_loss`, `curve_crackle_max_loss`,
+`curve_crackle_min_loss`, `curve_crackle_variance_loss`, and
+`curve_crackle_std_loss` compare crackle statistics;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
@@ -1697,6 +1703,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_snap_variance`, and `curve_snap_std` measure jerk changes;
 `curve_crackle_mean`, `curve_crackle_max`, `curve_crackle_min`,
 `curve_crackle_variance`, and `curve_crackle_std` measure snap changes;
+`curve_crackle_mean_loss`, `curve_crackle_max_loss`,
+`curve_crackle_min_loss`, `curve_crackle_variance_loss`, and
+`curve_crackle_std_loss` compare crackle statistics;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,

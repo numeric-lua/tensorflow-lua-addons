@@ -19493,6 +19493,66 @@ test("curve_crackle_std measures crackle standard deviation", function()
   assert_true(tfa.metrics.CurveCrackleStd == tfa.metrics.curve_crackle_std)
 end)
 
+test("curve_crackle_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccml2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccml2_y", "float32")
+  local output = tfa.losses.curve_crackle_mean_loss(graph, x, y, y,
+    { length = 7, name = "curve_crackle_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve crackle mean loss")
+  assert_true(tfa.losses.CurveCrackleMeanLoss ==
+    tfa.losses.curve_crackle_mean_loss)
+end)
+
+test("curve_crackle_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccxl_y", "float32")
+  local output = tfa.losses.curve_crackle_max_loss(graph, x, y, y,
+    { length = 7, name = "curve_crackle_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve crackle max loss")
+  assert_true(tfa.losses.CurveCrackleMaxLoss ==
+    tfa.losses.curve_crackle_max_loss)
+end)
+
+test("curve_crackle_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccnl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccnl_y", "float32")
+  local output = tfa.losses.curve_crackle_min_loss(graph, x, y, y,
+    { length = 7, name = "curve_crackle_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve crackle min loss")
+  assert_true(tfa.losses.CurveCrackleMinLoss ==
+    tfa.losses.curve_crackle_min_loss)
+end)
+
+test("curve_crackle_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccvl_y", "float32")
+  local output = tfa.losses.curve_crackle_variance_loss(graph, x, y, y,
+    { length = 7, name = "curve_crackle_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve crackle variance loss")
+  assert_true(tfa.losses.CurveCrackleVarianceLoss ==
+    tfa.losses.curve_crackle_variance_loss)
+end)
+
+test("curve_crackle_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccsl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccsl_y", "float32")
+  local output = tfa.losses.curve_crackle_std_loss(graph, x, y, y,
+    { length = 7, name = "curve_crackle_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve crackle std loss")
+  assert_true(tfa.losses.CurveCrackleStdLoss ==
+    tfa.losses.curve_crackle_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
