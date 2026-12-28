@@ -19011,6 +19011,64 @@ test("curve_jerk_absolute_mean averages absolute jerks", function()
     tfa.metrics.curve_jerk_absolute_mean)
 end)
 
+test("curve_jerk_range_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjrl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjrl_y", "float32")
+  local output = tfa.losses.curve_jerk_range_loss(graph, x, y, y,
+    { length = 5, name = "curve_jerk_range_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve jerk range loss")
+  assert_true(tfa.losses.CurveJerkRangeLoss ==
+    tfa.losses.curve_jerk_range_loss)
+end)
+
+test("curve_jerk_energy_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjenl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjenl_y", "float32")
+  local output = tfa.losses.curve_jerk_energy_loss(graph, x, y, y,
+    { length = 5, name = "curve_jerk_energy_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve jerk energy loss")
+  assert_true(tfa.losses.CurveJerkEnergyLoss ==
+    tfa.losses.curve_jerk_energy_loss)
+end)
+
+test("curve_jerk_mad_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjmdl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjmdl_y", "float32")
+  local output = tfa.losses.curve_jerk_mad_loss(graph, x, y, y,
+    { length = 5, name = "curve_jerk_mad_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve jerk MAD loss")
+  assert_true(tfa.losses.CurveJerkMADLoss == tfa.losses.curve_jerk_mad_loss)
+end)
+
+test("curve_jerk_cv_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjcvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjcvl_y", "float32")
+  local output = tfa.losses.curve_jerk_cv_loss(graph, x, y, y,
+    { length = 5, name = "curve_jerk_cv_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve jerk CV loss")
+  assert_true(tfa.losses.CurveJerkCVLoss == tfa.losses.curve_jerk_cv_loss)
+end)
+
+test("curve_jerk_absolute_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 5 }, "cjam_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 7 }, "cjam_y", "float32")
+  local output = tfa.losses.curve_jerk_absolute_mean_loss(graph, x, y, y,
+    { length = 5, name = "curve_jerk_absolute_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve jerk absolute mean loss")
+  assert_true(tfa.losses.CurveJerkAbsoluteMeanLoss ==
+    tfa.losses.curve_jerk_absolute_mean_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
