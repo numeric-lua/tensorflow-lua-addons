@@ -18,10 +18,11 @@
 - curve jerk L1/L2/euclidean/max/range regularization losses;
 - curve snap mean/max/min/variance/std metrics;
 - curve snap mean/max/min/variance/std losses;
+- curve snap range/energy/MAD/CV/absolute-mean metrics;
 
 ### Tests
 
-- 1445 graph-mode tests.
+- 1450 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
