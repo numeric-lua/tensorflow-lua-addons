@@ -19,10 +19,11 @@
 - curve snap mean/max/min/variance/std metrics;
 - curve snap mean/max/min/variance/std losses;
 - curve snap range/energy/MAD/CV/absolute-mean metrics;
+- curve snap range/energy/MAD/CV/absolute-mean losses;
 
 ### Tests
 
-- 1450 graph-mode tests.
+- 1455 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

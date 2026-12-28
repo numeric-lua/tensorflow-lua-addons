@@ -11643,4 +11643,129 @@ end
 
 Losses.CurveSnapStdLoss = Losses.curve_snap_std_loss
 
+local function curve_snap_energy_value(graph, values, name, suffix)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/snap_metric_" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/snap_metric_" .. suffix .. "_energy", "float32", false)
+end
+
+local function curve_snap_mad_value(graph, values, name, suffix)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/snap_metric_" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/snap_metric_" .. suffix .. "_difference", "float32")
+  local absolute = tf.abs(graph, difference,
+    name .. "/snap_metric_" .. suffix .. "_absolute", "float32")
+  return tf.reduce_mean(graph, absolute, { 0 },
+    name .. "/snap_metric_" .. suffix .. "_mad", "float32", false)
+end
+
+local function curve_snap_cv_value(graph, values, name, suffix)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/snap_metric_" .. suffix .. "_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/snap_metric_" .. suffix .. "_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/snap_metric_" .. suffix .. "_squared", "float32"), { 0 },
+    name .. "/snap_metric_" .. suffix .. "_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/snap_metric_" .. suffix .. "_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/snap_metric_" .. suffix .. "_absolute_mean", "float32"),
+    tf.constant(graph, 1e-12,
+      name .. "/snap_metric_" .. suffix .. "_epsilon", "float32"),
+    name .. "/snap_metric_" .. suffix .. "_denominator", "float32")
+  return tf.div(graph, standard_deviation, denominator,
+    name .. "/snap_metric_" .. suffix .. "_cv", "float32")
+end
+
+function Losses.curve_snap_range_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_snap_range_loss"
+  local targets = curve_snap_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_snap_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_range = tf.sub(graph, tf.reduce_max(graph, targets, { 0 },
+    name .. "/target_maximum", "float32", false), tf.reduce_min(graph,
+    targets, { 0 }, name .. "/target_minimum", "float32", false),
+    name .. "/target_range", "float32")
+  local prediction_range = tf.sub(graph, tf.reduce_max(graph, predictions,
+    { 0 }, name .. "/prediction_maximum", "float32", false),
+    tf.reduce_min(graph, predictions, { 0 },
+      name .. "/prediction_minimum", "float32", false),
+    name .. "/prediction_range", "float32")
+  return tf.abs(graph, tf.sub(graph, prediction_range, target_range,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSnapRangeLoss = Losses.curve_snap_range_loss
+
+function Losses.curve_snap_energy_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_snap_energy_loss"
+  local targets = curve_snap_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_snap_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_energy = curve_snap_energy_value(graph, targets, name, "target")
+  local prediction_energy = curve_snap_energy_value(graph, predictions, name,
+    "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_energy, target_energy,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSnapEnergyLoss = Losses.curve_snap_energy_loss
+
+function Losses.curve_snap_mad_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_snap_mad_loss"
+  local targets = curve_snap_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_snap_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_mad = curve_snap_mad_value(graph, targets, name, "target")
+  local prediction_mad = curve_snap_mad_value(graph, predictions, name,
+    "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_mad, target_mad,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSnapMADLoss = Losses.curve_snap_mad_loss
+
+function Losses.curve_snap_cv_loss(graph, x, y_true, y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_snap_cv_loss"
+  local targets = curve_snap_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_snap_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_cv = curve_snap_cv_value(graph, targets, name, "target")
+  local prediction_cv = curve_snap_cv_value(graph, predictions, name,
+    "prediction")
+  return tf.abs(graph, tf.sub(graph, prediction_cv, target_cv,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSnapCVLoss = Losses.curve_snap_cv_loss
+
+function Losses.curve_snap_absolute_mean_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_snap_absolute_mean_loss"
+  local targets = curve_snap_values(graph, x, y_true, options, name .. "/target")
+  local predictions = curve_snap_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  local target_absolute = tf.abs(graph, targets,
+    name .. "/target_absolute", "float32")
+  local prediction_absolute = tf.abs(graph, predictions,
+    name .. "/prediction_absolute", "float32")
+  local target_mean = tf.reduce_mean(graph, target_absolute, { 0 },
+    name .. "/target_absolute_mean", "float32", false)
+  local prediction_mean = tf.reduce_mean(graph, prediction_absolute, { 0 },
+    name .. "/prediction_absolute_mean", "float32", false)
+  return tf.abs(graph, tf.sub(graph, prediction_mean, target_mean,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+Losses.CurveSnapAbsoluteMeanLoss =
+  Losses.curve_snap_absolute_mean_loss
+
 return Losses

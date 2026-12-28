@@ -19310,6 +19310,64 @@ test("curve_snap_absolute_mean averages absolute snaps", function()
     tfa.metrics.curve_snap_absolute_mean)
 end)
 
+test("curve_snap_range_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csrl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csrl_y", "float32")
+  local output = tfa.losses.curve_snap_range_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_range_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap range loss")
+  assert_true(tfa.losses.CurveSnapRangeLoss ==
+    tfa.losses.curve_snap_range_loss)
+end)
+
+test("curve_snap_energy_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csenl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csenl_y", "float32")
+  local output = tfa.losses.curve_snap_energy_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_energy_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap energy loss")
+  assert_true(tfa.losses.CurveSnapEnergyLoss ==
+    tfa.losses.curve_snap_energy_loss)
+end)
+
+test("curve_snap_mad_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csmdl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csmdl_y", "float32")
+  local output = tfa.losses.curve_snap_mad_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_mad_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap MAD loss")
+  assert_true(tfa.losses.CurveSnapMADLoss == tfa.losses.curve_snap_mad_loss)
+end)
+
+test("curve_snap_cv_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "cscvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "cscvl_y", "float32")
+  local output = tfa.losses.curve_snap_cv_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_cv_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap CV loss")
+  assert_true(tfa.losses.CurveSnapCVLoss == tfa.losses.curve_snap_cv_loss)
+end)
+
+test("curve_snap_absolute_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csaml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csaml_y", "float32")
+  local output = tfa.losses.curve_snap_absolute_mean_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_absolute_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap absolute mean loss")
+  assert_true(tfa.losses.CurveSnapAbsoluteMeanLoss ==
+    tfa.losses.curve_snap_absolute_mean_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
