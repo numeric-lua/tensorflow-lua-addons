@@ -19194,6 +19194,62 @@ test("curve_snap_std measures snap standard deviation", function()
   assert_true(tfa.metrics.CurveSnapStd == tfa.metrics.curve_snap_std)
 end)
 
+test("curve_snap_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csml_y", "float32")
+  local output = tfa.losses.curve_snap_mean_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap mean loss")
+  assert_true(tfa.losses.CurveSnapMeanLoss == tfa.losses.curve_snap_mean_loss)
+end)
+
+test("curve_snap_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csxl_y", "float32")
+  local output = tfa.losses.curve_snap_max_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap max loss")
+  assert_true(tfa.losses.CurveSnapMaxLoss == tfa.losses.curve_snap_max_loss)
+end)
+
+test("curve_snap_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csnl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csnl_y", "float32")
+  local output = tfa.losses.curve_snap_min_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap min loss")
+  assert_true(tfa.losses.CurveSnapMinLoss == tfa.losses.curve_snap_min_loss)
+end)
+
+test("curve_snap_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "csvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "csvl_y", "float32")
+  local output = tfa.losses.curve_snap_variance_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap variance loss")
+  assert_true(tfa.losses.CurveSnapVarianceLoss ==
+    tfa.losses.curve_snap_variance_loss)
+end)
+
+test("curve_snap_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 6 }, "cssl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 8 }, "cssl_y", "float32")
+  local output = tfa.losses.curve_snap_std_loss(graph, x, y, y,
+    { length = 6, name = "curve_snap_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve snap std loss")
+  assert_true(tfa.losses.CurveSnapStdLoss == tfa.losses.curve_snap_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

@@ -891,6 +891,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_jerk_cv`, and `curve_jerk_absolute_mean` extend jerk diagnostics;
 `curve_snap_mean`, `curve_snap_max`, `curve_snap_min`,
 `curve_snap_variance`, and `curve_snap_std` measure jerk changes;
+`curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
+`curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
+statistics;
 `curve_jerk_range_loss`, `curve_jerk_energy_loss`, `curve_jerk_mad_loss`,
 `curve_jerk_cv_loss`, and `curve_jerk_absolute_mean_loss` extend jerk
 comparisons; `curve_jerk_l1_regularization_loss`,
@@ -1278,6 +1281,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_jerk_cv`, and `curve_jerk_absolute_mean` extend jerk diagnostics;
 `curve_snap_mean`, `curve_snap_max`, `curve_snap_min`,
 `curve_snap_variance`, and `curve_snap_std` measure jerk changes;
+`curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
+`curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
+statistics;
 `curve_jerk_range_loss`, `curve_jerk_energy_loss`, `curve_jerk_mad_loss`,
 `curve_jerk_cv_loss`, and `curve_jerk_absolute_mean_loss` extend jerk
 comparisons; `curve_jerk_l1_regularization_loss`,
@@ -1669,6 +1675,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_jerk_cv`, and `curve_jerk_absolute_mean` extend jerk diagnostics;
 `curve_snap_mean`, `curve_snap_max`, `curve_snap_min`,
 `curve_snap_variance`, and `curve_snap_std` measure jerk changes;
+`curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
+`curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
+statistics;
 `curve_jerk_range_loss`, `curve_jerk_energy_loss`, `curve_jerk_mad_loss`,
 `curve_jerk_cv_loss`, and `curve_jerk_absolute_mean_loss` extend jerk
 comparisons; `curve_jerk_l1_regularization_loss`,
