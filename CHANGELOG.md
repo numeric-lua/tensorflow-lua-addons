@@ -28,10 +28,11 @@
 - curve crackle L1/L2/euclidean/max/range regularization losses;
 - curve pop mean/max/min/variance/std metrics;
 - curve pop mean/max/min/variance/std losses;
+- curve pop range/energy/MAD/CV/absolute-mean metrics;
 
 ### Tests
 
-- 1495 graph-mode tests.
+- 1500 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

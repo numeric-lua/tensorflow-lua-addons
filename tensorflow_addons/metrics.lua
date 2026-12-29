@@ -11499,4 +11499,75 @@ end
 
 Metrics.CurvePopStd = Metrics.curve_pop_std
 
+function Metrics.curve_pop_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_pop_range"
+  local values = curve_pops(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 },
+    name .. "/pop_metric_maximum", "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 },
+    name .. "/pop_metric_minimum", "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurvePopRange = Metrics.curve_pop_range
+
+function Metrics.curve_pop_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_pop_energy"
+  local values = curve_pops(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/pop_metric_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurvePopEnergy = Metrics.curve_pop_energy
+
+function Metrics.curve_pop_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_pop_mad"
+  local values = curve_pops(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/pop_metric_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/pop_metric_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/pop_metric_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurvePopMAD = Metrics.curve_pop_mad
+
+function Metrics.curve_pop_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_pop_cv"
+  local values = curve_pops(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/pop_metric_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/pop_metric_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/pop_metric_squared", "float32"), { 0 },
+    name .. "/pop_metric_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/pop_metric_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/pop_metric_absolute_mean", "float32"), tf.constant(graph,
+    1e-12, name .. "/pop_metric_epsilon", "float32"),
+    name .. "/pop_metric_denominator", "float32")
+  return tf.div(graph, standard_deviation, denominator, name, "float32")
+end
+
+Metrics.CurvePopCV = Metrics.curve_pop_cv
+
+function Metrics.curve_pop_absolute_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_pop_absolute_mean"
+  local values = curve_pops(graph, x, y, options, name)
+  local absolute = tf.abs(graph, values, name .. "/pop_metric_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurvePopAbsoluteMean = Metrics.curve_pop_absolute_mean
+
 return Metrics
