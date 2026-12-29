@@ -19799,6 +19799,62 @@ test("curve_pop_std measures pop standard deviation", function()
   assert_true(tfa.metrics.CurvePopStd == tfa.metrics.curve_pop_std)
 end)
 
+test("curve_pop_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpml_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpml_y", "float32")
+  local output = tfa.losses.curve_pop_mean_loss(graph, x, y, y,
+    { length = 8, name = "curve_pop_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pop mean loss")
+  assert_true(tfa.losses.CurvePopMeanLoss == tfa.losses.curve_pop_mean_loss)
+end)
+
+test("curve_pop_max_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpxl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpxl_y", "float32")
+  local output = tfa.losses.curve_pop_max_loss(graph, x, y, y,
+    { length = 8, name = "curve_pop_max_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pop max loss")
+  assert_true(tfa.losses.CurvePopMaxLoss == tfa.losses.curve_pop_max_loss)
+end)
+
+test("curve_pop_min_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpnl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpnl_y", "float32")
+  local output = tfa.losses.curve_pop_min_loss(graph, x, y, y,
+    { length = 8, name = "curve_pop_min_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pop min loss")
+  assert_true(tfa.losses.CurvePopMinLoss == tfa.losses.curve_pop_min_loss)
+end)
+
+test("curve_pop_variance_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpvl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpvl_y", "float32")
+  local output = tfa.losses.curve_pop_variance_loss(graph, x, y, y,
+    { length = 8, name = "curve_pop_variance_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pop variance loss")
+  assert_true(tfa.losses.CurvePopVarianceLoss ==
+    tfa.losses.curve_pop_variance_loss)
+end)
+
+test("curve_pop_std_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpsl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpsl_y", "float32")
+  local output = tfa.losses.curve_pop_std_loss(graph, x, y, y,
+    { length = 8, name = "curve_pop_std_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve pop std loss")
+  assert_true(tfa.losses.CurvePopStdLoss == tfa.losses.curve_pop_std_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
