@@ -898,7 +898,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_crackle_std_loss` compare crackle statistics;
 `curve_crackle_range`, `curve_crackle_energy`, `curve_crackle_mad`,
 `curve_crackle_cv`, and `curve_crackle_absolute_mean` extend crackle
-diagnostics;
+diagnostics; `curve_crackle_range_loss`, `curve_crackle_energy_loss`,
+`curve_crackle_mad_loss`, `curve_crackle_cv_loss`, and
+`curve_crackle_absolute_mean_loss` extend crackle comparisons;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
@@ -1304,7 +1306,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_crackle_std_loss` compare crackle statistics;
 `curve_crackle_range`, `curve_crackle_energy`, `curve_crackle_mad`,
 `curve_crackle_cv`, and `curve_crackle_absolute_mean` extend crackle
-diagnostics;
+diagnostics; `curve_crackle_range_loss`, `curve_crackle_energy_loss`,
+`curve_crackle_mad_loss`, `curve_crackle_cv_loss`, and
+`curve_crackle_absolute_mean_loss` extend crackle comparisons;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
@@ -1714,7 +1718,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_crackle_std_loss` compare crackle statistics;
 `curve_crackle_range`, `curve_crackle_energy`, `curve_crackle_mad`,
 `curve_crackle_cv`, and `curve_crackle_absolute_mean` extend crackle
-diagnostics;
+diagnostics; `curve_crackle_range_loss`, `curve_crackle_energy_loss`,
+`curve_crackle_mad_loss`, `curve_crackle_cv_loss`, and
+`curve_crackle_absolute_mean_loss` extend crackle comparisons;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
