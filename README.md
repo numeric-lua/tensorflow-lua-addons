@@ -901,6 +901,11 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 diagnostics; `curve_crackle_range_loss`, `curve_crackle_energy_loss`,
 `curve_crackle_mad_loss`, `curve_crackle_cv_loss`, and
 `curve_crackle_absolute_mean_loss` extend crackle comparisons;
+`curve_crackle_l1_regularization_loss`,
+`curve_crackle_l2_regularization_loss`,
+`curve_crackle_euclidean_regularization_loss`,
+`curve_crackle_max_regularization_loss`, and
+`curve_crackle_range_regularization_loss` add crackle regularization;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
@@ -1309,6 +1314,11 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 diagnostics; `curve_crackle_range_loss`, `curve_crackle_energy_loss`,
 `curve_crackle_mad_loss`, `curve_crackle_cv_loss`, and
 `curve_crackle_absolute_mean_loss` extend crackle comparisons;
+`curve_crackle_l1_regularization_loss`,
+`curve_crackle_l2_regularization_loss`,
+`curve_crackle_euclidean_regularization_loss`,
+`curve_crackle_max_regularization_loss`, and
+`curve_crackle_range_regularization_loss` add crackle regularization;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,
@@ -1721,6 +1731,11 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 diagnostics; `curve_crackle_range_loss`, `curve_crackle_energy_loss`,
 `curve_crackle_mad_loss`, `curve_crackle_cv_loss`, and
 `curve_crackle_absolute_mean_loss` extend crackle comparisons;
+`curve_crackle_l1_regularization_loss`,
+`curve_crackle_l2_regularization_loss`,
+`curve_crackle_euclidean_regularization_loss`,
+`curve_crackle_max_regularization_loss`, and
+`curve_crackle_range_regularization_loss` add crackle regularization;
 `curve_snap_mean_loss`, `curve_snap_max_loss`, `curve_snap_min_loss`,
 `curve_snap_variance_loss`, and `curve_snap_std_loss` compare snap
 statistics; `curve_snap_range`, `curve_snap_energy`, `curve_snap_mad`,

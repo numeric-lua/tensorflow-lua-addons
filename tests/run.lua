@@ -19675,6 +19675,71 @@ test("curve_crackle_absolute_mean_loss is zero for equal curves", function()
     tfa.losses.curve_crackle_absolute_mean_loss)
 end)
 
+test("curve_crackle_l1_regularization_loss averages absolute crackles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccl1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccl1_y", "float32")
+  local output = tfa.losses.curve_crackle_l1_regularization_loss(graph, x, y,
+    { length = 7, name = "curve_crackle_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve crackle L1 regularization")
+  assert_true(tfa.losses.CurveCrackleL1RegularizationLoss ==
+    tfa.losses.curve_crackle_l1_regularization_loss)
+end)
+
+test("curve_crackle_l2_regularization_loss averages squared crackles", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccl2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccl2_y", "float32")
+  local output = tfa.losses.curve_crackle_l2_regularization_loss(graph, x, y,
+    { length = 7, name = "curve_crackle_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6, "curve crackle L2 regularization")
+  assert_true(tfa.losses.CurveCrackleL2RegularizationLoss ==
+    tfa.losses.curve_crackle_l2_regularization_loss)
+end)
+
+test("curve_crackle_euclidean_regularization_loss computes crackle norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "cceu_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "cceu_y", "float32")
+  local output = tfa.losses.curve_crackle_euclidean_regularization_loss(
+    graph, x, y, { length = 7, name = "curve_crackle_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve crackle Euclidean regularization")
+  assert_true(tfa.losses.CurveCrackleEuclideanRegularizationLoss ==
+    tfa.losses.curve_crackle_euclidean_regularization_loss)
+end)
+
+test("curve_crackle_max_regularization_loss returns maximum absolute crackle", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccmx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccmx_y", "float32")
+  local output = tfa.losses.curve_crackle_max_regularization_loss(graph, x, y,
+    { length = 7, name = "curve_crackle_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve crackle max regularization")
+  assert_true(tfa.losses.CurveCrackleMaxRegularizationLoss ==
+    tfa.losses.curve_crackle_max_regularization_loss)
+end)
+
+test("curve_crackle_range_regularization_loss measures crackle range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 7 }, "ccrg3_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 9 }, "ccrg3_y", "float32")
+  local output = tfa.losses.curve_crackle_range_regularization_loss(graph, x,
+    y, { length = 7, name = "curve_crackle_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve crackle range regularization")
+  assert_true(tfa.losses.CurveCrackleRangeRegularizationLoss ==
+    tfa.losses.curve_crackle_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

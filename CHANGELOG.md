@@ -25,10 +25,11 @@
 - curve crackle mean/max/min/variance/std losses;
 - curve crackle range/energy/MAD/CV/absolute-mean metrics;
 - curve crackle range/energy/MAD/CV/absolute-mean losses;
+- curve crackle L1/L2/euclidean/max/range regularization losses;
 
 ### Tests
 
-- 1480 graph-mode tests.
+- 1485 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

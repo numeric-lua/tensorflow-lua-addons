@@ -12089,4 +12089,64 @@ end
 Losses.CurveCrackleAbsoluteMeanLoss =
   Losses.curve_crackle_absolute_mean_loss
 
+function Losses.curve_crackle_l1_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_crackle_l1_regularization_loss"
+  local values = curve_crackle_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.abs(graph, values,
+    name .. "/crackle_reg_absolute", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveCrackleL1RegularizationLoss =
+  Losses.curve_crackle_l1_regularization_loss
+
+function Losses.curve_crackle_l2_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_crackle_l2_regularization_loss"
+  local values = curve_crackle_values(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/crackle_reg_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveCrackleL2RegularizationLoss =
+  Losses.curve_crackle_l2_regularization_loss
+
+function Losses.curve_crackle_euclidean_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_crackle_euclidean_regularization_loss"
+  local values = curve_crackle_values(graph, x, y, options, name)
+  return tf.sqrt(graph, tf.reduce_sum(graph, tf.square(graph, values,
+    name .. "/crackle_reg_euclidean_squared", "float32"), { 0 },
+    name .. "/crackle_reg_squared_sum", "float32", false), name, "float32")
+end
+
+Losses.CurveCrackleEuclideanRegularizationLoss =
+  Losses.curve_crackle_euclidean_regularization_loss
+
+function Losses.curve_crackle_max_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_crackle_max_regularization_loss"
+  local values = curve_crackle_values(graph, x, y, options, name)
+  return tf.reduce_max(graph, tf.abs(graph, values,
+    name .. "/crackle_reg_absolute", "float32"), { 0 }, name, "float32", false)
+end
+
+Losses.CurveCrackleMaxRegularizationLoss =
+  Losses.curve_crackle_max_regularization_loss
+
+function Losses.curve_crackle_range_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_crackle_range_regularization_loss"
+  local values = curve_crackle_values(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 },
+    name .. "/crackle_reg_maximum", "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 },
+    name .. "/crackle_reg_minimum", "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Losses.CurveCrackleRangeRegularizationLoss =
+  Losses.curve_crackle_range_regularization_loss
+
 return Losses
