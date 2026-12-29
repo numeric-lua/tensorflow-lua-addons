@@ -899,6 +899,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
 `curve_pop_cv`, and `curve_pop_absolute_mean` extend pop diagnostics;
+`curve_pop_range_loss`, `curve_pop_energy_loss`, `curve_pop_mad_loss`,
+`curve_pop_cv_loss`, and `curve_pop_absolute_mean_loss` extend pop
+comparisons;
 `curve_crackle_mean_loss`, `curve_crackle_max_loss`,
 `curve_crackle_min_loss`, `curve_crackle_variance_loss`, and
 `curve_crackle_std_loss` compare crackle statistics;
@@ -1318,6 +1321,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
 `curve_pop_cv`, and `curve_pop_absolute_mean` extend pop diagnostics;
+`curve_pop_range_loss`, `curve_pop_energy_loss`, `curve_pop_mad_loss`,
+`curve_pop_cv_loss`, and `curve_pop_absolute_mean_loss` extend pop
+comparisons;
 `curve_crackle_mean_loss`, `curve_crackle_max_loss`,
 `curve_crackle_min_loss`, `curve_crackle_variance_loss`, and
 `curve_crackle_std_loss` compare crackle statistics;
@@ -1741,6 +1747,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
 `curve_pop_cv`, and `curve_pop_absolute_mean` extend pop diagnostics;
+`curve_pop_range_loss`, `curve_pop_energy_loss`, `curve_pop_mad_loss`,
+`curve_pop_cv_loss`, and `curve_pop_absolute_mean_loss` extend pop
+comparisons;
 `curve_crackle_mean_loss`, `curve_crackle_max_loss`,
 `curve_crackle_min_loss`, `curve_crackle_variance_loss`, and
 `curve_crackle_std_loss` compare crackle statistics;

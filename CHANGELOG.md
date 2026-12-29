@@ -29,10 +29,11 @@
 - curve pop mean/max/min/variance/std metrics;
 - curve pop mean/max/min/variance/std losses;
 - curve pop range/energy/MAD/CV/absolute-mean metrics;
+- curve pop range/energy/MAD/CV/absolute-mean losses;
 
 ### Tests
 
-- 1500 graph-mode tests.
+- 1505 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
