@@ -20036,6 +20036,75 @@ test("curve_pop_range_regularization_loss measures pop range", function()
     tfa.losses.curve_pop_range_regularization_loss)
 end)
 
+test("curve_drop_mean averages pop changes", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdm_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdm_y",
+    "float32")
+  local output = tfa.metrics.curve_drop_mean(graph, x, y,
+    { length = 9, name = "curve_drop_mean" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve drop mean")
+  assert_true(tfa.metrics.CurveDropMean == tfa.metrics.curve_drop_mean)
+end)
+
+test("curve_drop_max returns maximum pop change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdx_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdx_y",
+    "float32")
+  local output = tfa.metrics.curve_drop_max(graph, x, y,
+    { length = 9, name = "curve_drop_max" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve drop max")
+  assert_true(tfa.metrics.CurveDropMax == tfa.metrics.curve_drop_max)
+end)
+
+test("curve_drop_min returns minimum pop change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdn_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdn_y",
+    "float32")
+  local output = tfa.metrics.curve_drop_min(graph, x, y,
+    { length = 9, name = "curve_drop_min" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve drop min")
+  assert_true(tfa.metrics.CurveDropMin == tfa.metrics.curve_drop_min)
+end)
+
+test("curve_drop_variance measures drop spread", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdv_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdv_y",
+    "float32")
+  local output = tfa.metrics.curve_drop_variance(graph, x, y,
+    { length = 9, name = "curve_drop_variance" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 4, 1e-6, "curve drop variance")
+  assert_true(tfa.metrics.CurveDropVariance == tfa.metrics.curve_drop_variance)
+end)
+
+test("curve_drop_std measures drop standard deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cds_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cds_y",
+    "float32")
+  local output = tfa.metrics.curve_drop_std(graph, x, y,
+    { length = 9, name = "curve_drop_std" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve drop std")
+  assert_true(tfa.metrics.CurveDropStd == tfa.metrics.curve_drop_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
