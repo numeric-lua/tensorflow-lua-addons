@@ -19971,6 +19971,71 @@ test("curve_pop_absolute_mean_loss is zero for equal curves", function()
     tfa.losses.curve_pop_absolute_mean_loss)
 end)
 
+test("curve_pop_l1_regularization_loss averages absolute pops", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpl1_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpl1_y", "float32")
+  local output = tfa.losses.curve_pop_l1_regularization_loss(graph, x, y,
+    { length = 8, name = "curve_pop_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve pop L1 regularization")
+  assert_true(tfa.losses.CurvePopL1RegularizationLoss ==
+    tfa.losses.curve_pop_l1_regularization_loss)
+end)
+
+test("curve_pop_l2_regularization_loss averages squared pops", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpl2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpl2_y", "float32")
+  local output = tfa.losses.curve_pop_l2_regularization_loss(graph, x, y,
+    { length = 8, name = "curve_pop_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6, "curve pop L2 regularization")
+  assert_true(tfa.losses.CurvePopL2RegularizationLoss ==
+    tfa.losses.curve_pop_l2_regularization_loss)
+end)
+
+test("curve_pop_euclidean_regularization_loss computes pop norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpeu_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpeu_y", "float32")
+  local output = tfa.losses.curve_pop_euclidean_regularization_loss(graph, x,
+    y, { length = 8, name = "curve_pop_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve pop Euclidean regularization")
+  assert_true(tfa.losses.CurvePopEuclideanRegularizationLoss ==
+    tfa.losses.curve_pop_euclidean_regularization_loss)
+end)
+
+test("curve_pop_max_regularization_loss returns maximum absolute pop", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cpmx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cpmx_y", "float32")
+  local output = tfa.losses.curve_pop_max_regularization_loss(graph, x, y,
+    { length = 8, name = "curve_pop_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve pop max regularization")
+  assert_true(tfa.losses.CurvePopMaxRegularizationLoss ==
+    tfa.losses.curve_pop_max_regularization_loss)
+end)
+
+test("curve_pop_range_regularization_loss measures pop range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 8 }, "cprg4_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 10 }, "cprg4_y", "float32")
+  local output = tfa.losses.curve_pop_range_regularization_loss(graph, x, y,
+    { length = 8, name = "curve_pop_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve pop range regularization")
+  assert_true(tfa.losses.CurvePopRangeRegularizationLoss ==
+    tfa.losses.curve_pop_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
