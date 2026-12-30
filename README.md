@@ -903,7 +903,11 @@ statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
 `curve_drop_cv`, and `curve_drop_absolute_mean` extend drop diagnostics;
 `curve_drop_range_loss`, `curve_drop_energy_loss`, `curve_drop_mad_loss`,
 `curve_drop_cv_loss`, and `curve_drop_absolute_mean_loss` extend drop
-comparisons;
+comparisons; `curve_drop_l1_regularization_loss`,
+`curve_drop_l2_regularization_loss`,
+`curve_drop_euclidean_regularization_loss`,
+`curve_drop_max_regularization_loss`, and
+`curve_drop_range_regularization_loss` add drop regularization;
 `curve_pop_mean_loss`, `curve_pop_max_loss`, `curve_pop_min_loss`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
@@ -1338,7 +1342,11 @@ statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
 `curve_drop_cv`, and `curve_drop_absolute_mean` extend drop diagnostics;
 `curve_drop_range_loss`, `curve_drop_energy_loss`, `curve_drop_mad_loss`,
 `curve_drop_cv_loss`, and `curve_drop_absolute_mean_loss` extend drop
-comparisons;
+comparisons; `curve_drop_l1_regularization_loss`,
+`curve_drop_l2_regularization_loss`,
+`curve_drop_euclidean_regularization_loss`,
+`curve_drop_max_regularization_loss`, and
+`curve_drop_range_regularization_loss` add drop regularization;
 `curve_pop_mean_loss`, `curve_pop_max_loss`, `curve_pop_min_loss`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
@@ -1777,7 +1785,11 @@ statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
 `curve_drop_cv`, and `curve_drop_absolute_mean` extend drop diagnostics;
 `curve_drop_range_loss`, `curve_drop_energy_loss`, `curve_drop_mad_loss`,
 `curve_drop_cv_loss`, and `curve_drop_absolute_mean_loss` extend drop
-comparisons;
+comparisons; `curve_drop_l1_regularization_loss`,
+`curve_drop_l2_regularization_loss`,
+`curve_drop_euclidean_regularization_loss`,
+`curve_drop_max_regularization_loss`, and
+`curve_drop_range_regularization_loss` add drop regularization;
 `curve_pop_mean_loss`, `curve_pop_max_loss`, `curve_pop_min_loss`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,

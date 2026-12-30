@@ -20308,6 +20308,81 @@ test("curve_drop_absolute_mean_loss is zero for equal curves", function()
     tfa.losses.curve_drop_absolute_mean_loss)
 end)
 
+test("curve_drop_l1_regularization_loss averages absolute drops", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdl1_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdl1_y",
+    "float32")
+  local output = tfa.losses.curve_drop_l1_regularization_loss(graph, x, y,
+    { length = 9, name = "curve_drop_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve drop L1 regularization")
+  assert_true(tfa.losses.CurveDropL1RegularizationLoss ==
+    tfa.losses.curve_drop_l1_regularization_loss)
+end)
+
+test("curve_drop_l2_regularization_loss averages squared drops", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdl2_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdl2_y",
+    "float32")
+  local output = tfa.losses.curve_drop_l2_regularization_loss(graph, x, y,
+    { length = 9, name = "curve_drop_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6, "curve drop L2 regularization")
+  assert_true(tfa.losses.CurveDropL2RegularizationLoss ==
+    tfa.losses.curve_drop_l2_regularization_loss)
+end)
+
+test("curve_drop_euclidean_regularization_loss computes drop norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdeu_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdeu_y",
+    "float32")
+  local output = tfa.losses.curve_drop_euclidean_regularization_loss(graph, x,
+    y, { length = 9, name = "curve_drop_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve drop Euclidean regularization")
+  assert_true(tfa.losses.CurveDropEuclideanRegularizationLoss ==
+    tfa.losses.curve_drop_euclidean_regularization_loss)
+end)
+
+test("curve_drop_max_regularization_loss returns maximum absolute drop", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdmx_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdmx_y",
+    "float32")
+  local output = tfa.losses.curve_drop_max_regularization_loss(graph, x, y,
+    { length = 9, name = "curve_drop_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve drop max regularization")
+  assert_true(tfa.losses.CurveDropMaxRegularizationLoss ==
+    tfa.losses.curve_drop_max_regularization_loss)
+end)
+
+test("curve_drop_range_regularization_loss measures drop range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdrg5_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdrg5_y",
+    "float32")
+  local output = tfa.losses.curve_drop_range_regularization_loss(graph, x, y,
+    { length = 9, name = "curve_drop_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve drop range regularization")
+  assert_true(tfa.losses.CurveDropRangeRegularizationLoss ==
+    tfa.losses.curve_drop_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
