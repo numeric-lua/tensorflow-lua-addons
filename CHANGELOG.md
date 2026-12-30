@@ -34,10 +34,11 @@
 - curve drop mean/max/min/variance/std metrics;
 - curve drop mean/max/min/variance/std losses;
 - curve drop range/energy/MAD/CV/absolute-mean metrics;
+- curve drop range/energy/MAD/CV/absolute-mean losses;
 
 ### Tests
 
-- 1525 graph-mode tests.
+- 1530 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

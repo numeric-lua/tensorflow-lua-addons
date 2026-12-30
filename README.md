@@ -901,6 +901,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_drop_variance_loss`, and `curve_drop_std_loss` compare drop
 statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
 `curve_drop_cv`, and `curve_drop_absolute_mean` extend drop diagnostics;
+`curve_drop_range_loss`, `curve_drop_energy_loss`, `curve_drop_mad_loss`,
+`curve_drop_cv_loss`, and `curve_drop_absolute_mean_loss` extend drop
+comparisons;
 `curve_pop_mean_loss`, `curve_pop_max_loss`, `curve_pop_min_loss`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
@@ -1333,6 +1336,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_drop_variance_loss`, and `curve_drop_std_loss` compare drop
 statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
 `curve_drop_cv`, and `curve_drop_absolute_mean` extend drop diagnostics;
+`curve_drop_range_loss`, `curve_drop_energy_loss`, `curve_drop_mad_loss`,
+`curve_drop_cv_loss`, and `curve_drop_absolute_mean_loss` extend drop
+comparisons;
 `curve_pop_mean_loss`, `curve_pop_max_loss`, `curve_pop_min_loss`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,
@@ -1769,6 +1775,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_drop_variance_loss`, and `curve_drop_std_loss` compare drop
 statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
 `curve_drop_cv`, and `curve_drop_absolute_mean` extend drop diagnostics;
+`curve_drop_range_loss`, `curve_drop_energy_loss`, `curve_drop_mad_loss`,
+`curve_drop_cv_loss`, and `curve_drop_absolute_mean_loss` extend drop
+comparisons;
 `curve_pop_mean_loss`, `curve_pop_max_loss`, `curve_pop_min_loss`,
 `curve_pop_variance_loss`, and `curve_pop_std_loss` compare pop
 statistics; `curve_pop_range`, `curve_pop_energy`, `curve_pop_mad`,

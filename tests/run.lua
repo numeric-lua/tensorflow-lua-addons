@@ -20241,6 +20241,73 @@ test("curve_drop_absolute_mean averages absolute drops", function()
     tfa.metrics.curve_drop_absolute_mean)
 end)
 
+test("curve_drop_range_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdrl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdrl_y",
+    "float32")
+  local output = tfa.losses.curve_drop_range_loss(graph, x, y, y,
+    { length = 9, name = "curve_drop_range_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve drop range loss")
+  assert_true(tfa.losses.CurveDropRangeLoss == tfa.losses.curve_drop_range_loss)
+end)
+
+test("curve_drop_energy_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdenl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdenl_y",
+    "float32")
+  local output = tfa.losses.curve_drop_energy_loss(graph, x, y, y,
+    { length = 9, name = "curve_drop_energy_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve drop energy loss")
+  assert_true(tfa.losses.CurveDropEnergyLoss ==
+    tfa.losses.curve_drop_energy_loss)
+end)
+
+test("curve_drop_mad_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdmdl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdmdl_y",
+    "float32")
+  local output = tfa.losses.curve_drop_mad_loss(graph, x, y, y,
+    { length = 9, name = "curve_drop_mad_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve drop MAD loss")
+  assert_true(tfa.losses.CurveDropMADLoss == tfa.losses.curve_drop_mad_loss)
+end)
+
+test("curve_drop_cv_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdcvl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdcvl_y",
+    "float32")
+  local output = tfa.losses.curve_drop_cv_loss(graph, x, y, y,
+    { length = 9, name = "curve_drop_cv_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve drop CV loss")
+  assert_true(tfa.losses.CurveDropCVLoss == tfa.losses.curve_drop_cv_loss)
+end)
+
+test("curve_drop_absolute_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 9 }, "cdaml_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 11 }, "cdaml_y",
+    "float32")
+  local output = tfa.losses.curve_drop_absolute_mean_loss(graph, x, y, y,
+    { length = 9, name = "curve_drop_absolute_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve drop absolute mean loss")
+  assert_true(tfa.losses.CurveDropAbsoluteMeanLoss ==
+    tfa.losses.curve_drop_absolute_mean_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
