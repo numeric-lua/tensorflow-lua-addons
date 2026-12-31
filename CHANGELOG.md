@@ -39,10 +39,11 @@
 - curve lock mean/max/min/variance/std metrics;
 - curve lock mean/max/min/variance/std losses;
 - curve lock range/energy/MAD/CV/absolute-mean metrics;
+- curve lock range/energy/MAD/CV/absolute-mean losses;
 
 ### Tests
 
-- 1550 graph-mode tests.
+- 1555 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

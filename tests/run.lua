@@ -20588,6 +20588,73 @@ test("curve_lock_absolute_mean averages absolute locks", function()
     tfa.metrics.curve_lock_absolute_mean)
 end)
 
+test("curve_lock_range_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clrl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clrl_y",
+    "float32")
+  local output = tfa.losses.curve_lock_range_loss(graph, x, y, y,
+    { length = 10, name = "curve_lock_range_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve lock range loss")
+  assert_true(tfa.losses.CurveLockRangeLoss == tfa.losses.curve_lock_range_loss)
+end)
+
+test("curve_lock_energy_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clenl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clenl_y",
+    "float32")
+  local output = tfa.losses.curve_lock_energy_loss(graph, x, y, y,
+    { length = 10, name = "curve_lock_energy_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve lock energy loss")
+  assert_true(tfa.losses.CurveLockEnergyLoss ==
+    tfa.losses.curve_lock_energy_loss)
+end)
+
+test("curve_lock_mad_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clmdl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clmdl_y",
+    "float32")
+  local output = tfa.losses.curve_lock_mad_loss(graph, x, y, y,
+    { length = 10, name = "curve_lock_mad_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve lock MAD loss")
+  assert_true(tfa.losses.CurveLockMADLoss == tfa.losses.curve_lock_mad_loss)
+end)
+
+test("curve_lock_cv_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clcvl_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clcvl_y",
+    "float32")
+  local output = tfa.losses.curve_lock_cv_loss(graph, x, y, y,
+    { length = 10, name = "curve_lock_cv_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve lock CV loss")
+  assert_true(tfa.losses.CurveLockCVLoss == tfa.losses.curve_lock_cv_loss)
+end)
+
+test("curve_lock_absolute_mean_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "claml_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "claml_y",
+    "float32")
+  local output = tfa.losses.curve_lock_absolute_mean_loss(graph, x, y, y,
+    { length = 10, name = "curve_lock_absolute_mean_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve lock absolute mean loss")
+  assert_true(tfa.losses.CurveLockAbsoluteMeanLoss ==
+    tfa.losses.curve_lock_absolute_mean_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
