@@ -11787,4 +11787,75 @@ end
 
 Metrics.CurveLockStd = Metrics.curve_lock_std
 
+function Metrics.curve_lock_range(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_range"
+  local values = curve_locks(graph, x, y, options, name)
+  local maximum = tf.reduce_max(graph, values, { 0 },
+    name .. "/lock_metric_maximum", "float32", false)
+  local minimum = tf.reduce_min(graph, values, { 0 },
+    name .. "/lock_metric_minimum", "float32", false)
+  return tf.sub(graph, maximum, minimum, name, "float32")
+end
+
+Metrics.CurveLockRange = Metrics.curve_lock_range
+
+function Metrics.curve_lock_energy(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_energy"
+  local values = curve_locks(graph, x, y, options, name)
+  return tf.reduce_mean(graph, tf.square(graph, values,
+    name .. "/lock_metric_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockEnergy = Metrics.curve_lock_energy
+
+function Metrics.curve_lock_mad(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_mad"
+  local values = curve_locks(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/lock_metric_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/lock_metric_difference", "float32")
+  local absolute = tf.abs(graph, difference, name .. "/lock_metric_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockMAD = Metrics.curve_lock_mad
+
+function Metrics.curve_lock_cv(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_cv"
+  local values = curve_locks(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/lock_metric_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/lock_metric_difference", "float32")
+  local variance = tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/lock_metric_squared", "float32"), { 0 },
+    name .. "/lock_metric_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance,
+    name .. "/lock_metric_std", "float32")
+  local denominator = tf.add(graph, tf.abs(graph, mean,
+    name .. "/lock_metric_absolute_mean", "float32"), tf.constant(graph,
+    1e-12, name .. "/lock_metric_epsilon", "float32"),
+    name .. "/lock_metric_denominator", "float32")
+  return tf.div(graph, standard_deviation, denominator, name, "float32")
+end
+
+Metrics.CurveLockCV = Metrics.curve_lock_cv
+
+function Metrics.curve_lock_absolute_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_absolute_mean"
+  local values = curve_locks(graph, x, y, options, name)
+  local absolute = tf.abs(graph, values, name .. "/lock_metric_absolute",
+    "float32")
+  return tf.reduce_mean(graph, absolute, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockAbsoluteMean = Metrics.curve_lock_absolute_mean
+
 return Metrics
