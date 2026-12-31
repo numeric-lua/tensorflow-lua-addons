@@ -37,10 +37,11 @@
 - curve drop range/energy/MAD/CV/absolute-mean losses;
 - curve drop L1/L2/euclidean/max/range regularization losses;
 - curve lock mean/max/min/variance/std metrics;
+- curve lock mean/max/min/variance/std losses;
 
 ### Tests
 
-- 1540 graph-mode tests.
+- 1545 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
