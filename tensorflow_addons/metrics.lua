@@ -11714,4 +11714,77 @@ end
 
 Metrics.CurveDropAbsoluteMean = Metrics.curve_drop_absolute_mean
 
+local function curve_locks(graph, x, y, options, name)
+  local length = options.length
+  if type(length) ~= "number" or length < 9 then
+    error(name .. " requires options.length >= 9", 3)
+  end
+  local drops = curve_drops(graph, x, y, options, name)
+  local previous_indices, next_indices = {}, {}
+  for index = 0, length - 9 do
+    previous_indices[#previous_indices + 1] = index
+    next_indices[#next_indices + 1] = index + 1
+  end
+  local previous_index = tf.constant(graph, previous_indices,
+    name .. "/lock_previous_indices", "int32")
+  local next_index = tf.constant(graph, next_indices,
+    name .. "/lock_next_indices", "int32")
+  local previous = tf.gather(graph, drops, previous_index, 0,
+    name .. "/lock_previous_drop", "float32", "int32")
+  local following = tf.gather(graph, drops, next_index, 0,
+    name .. "/lock_next_drop", "float32", "int32")
+  return tf.sub(graph, following, previous, name .. "/locks", "float32")
+end
+
+function Metrics.curve_lock_mean(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_mean"
+  local values = curve_locks(graph, x, y, options, name)
+  return tf.reduce_mean(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockMean = Metrics.curve_lock_mean
+
+function Metrics.curve_lock_max(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_max"
+  local values = curve_locks(graph, x, y, options, name)
+  return tf.reduce_max(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockMax = Metrics.curve_lock_max
+
+function Metrics.curve_lock_min(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_min"
+  local values = curve_locks(graph, x, y, options, name)
+  return tf.reduce_min(graph, values, { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockMin = Metrics.curve_lock_min
+
+function Metrics.curve_lock_variance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_variance"
+  local values = curve_locks(graph, x, y, options, name)
+  local mean = tf.reduce_mean(graph, values, { 0 },
+    name .. "/lock_stat_mean", "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/lock_stat_difference", "float32")
+  return tf.reduce_mean(graph, tf.square(graph, difference,
+    name .. "/lock_stat_squared", "float32"), { 0 }, name, "float32", false)
+end
+
+Metrics.CurveLockVariance = Metrics.curve_lock_variance
+
+function Metrics.curve_lock_std(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_lock_std"
+  local variance = Metrics.curve_lock_variance(graph, x, y,
+    { length = options.length, name = name .. "/variance" })
+  return tf.sqrt(graph, variance, name, "float32")
+end
+
+Metrics.CurveLockStd = Metrics.curve_lock_std
+
 return Metrics

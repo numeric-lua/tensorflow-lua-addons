@@ -20383,6 +20383,75 @@ test("curve_drop_range_regularization_loss measures drop range", function()
     tfa.losses.curve_drop_range_regularization_loss)
 end)
 
+test("curve_lock_mean averages drop changes", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clm_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clm_y",
+    "float32")
+  local output = tfa.metrics.curve_lock_mean(graph, x, y,
+    { length = 10, name = "curve_lock_mean" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve lock mean")
+  assert_true(tfa.metrics.CurveLockMean == tfa.metrics.curve_lock_mean)
+end)
+
+test("curve_lock_max returns maximum drop change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clx_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clx_y",
+    "float32")
+  local output = tfa.metrics.curve_lock_max(graph, x, y,
+    { length = 10, name = "curve_lock_max" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve lock max")
+  assert_true(tfa.metrics.CurveLockMax == tfa.metrics.curve_lock_max)
+end)
+
+test("curve_lock_min returns minimum drop change", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "cln_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "cln_y",
+    "float32")
+  local output = tfa.metrics.curve_lock_min(graph, x, y,
+    { length = 10, name = "curve_lock_min" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve lock min")
+  assert_true(tfa.metrics.CurveLockMin == tfa.metrics.curve_lock_min)
+end)
+
+test("curve_lock_variance measures lock spread", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clv_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clv_y",
+    "float32")
+  local output = tfa.metrics.curve_lock_variance(graph, x, y,
+    { length = 10, name = "curve_lock_variance" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 4, 1e-6, "curve lock variance")
+  assert_true(tfa.metrics.CurveLockVariance == tfa.metrics.curve_lock_variance)
+end)
+
+test("curve_lock_std measures lock standard deviation", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "cls_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "cls_y",
+    "float32")
+  local output = tfa.metrics.curve_lock_std(graph, x, y,
+    { length = 10, name = "curve_lock_std" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve lock std")
+  assert_true(tfa.metrics.CurveLockStd == tfa.metrics.curve_lock_std)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
