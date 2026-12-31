@@ -20655,6 +20655,81 @@ test("curve_lock_absolute_mean_loss is zero for equal curves", function()
     tfa.losses.curve_lock_absolute_mean_loss)
 end)
 
+test("curve_lock_l1_regularization_loss averages absolute locks", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "cll1_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "cll1_y",
+    "float32")
+  local output = tfa.losses.curve_lock_l1_regularization_loss(graph, x, y,
+    { length = 10, name = "curve_lock_l1_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change / 2, 1e-6, "curve lock L1 regularization")
+  assert_true(tfa.losses.CurveLockL1RegularizationLoss ==
+    tfa.losses.curve_lock_l1_regularization_loss)
+end)
+
+test("curve_lock_l2_regularization_loss averages squared locks", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "cll2_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "cll2_y",
+    "float32")
+  local output = tfa.losses.curve_lock_l2_regularization_loss(graph, x, y,
+    { length = 10, name = "curve_lock_l2_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change * change / 2, 1e-6, "curve lock L2 regularization")
+  assert_true(tfa.losses.CurveLockL2RegularizationLoss ==
+    tfa.losses.curve_lock_l2_regularization_loss)
+end)
+
+test("curve_lock_euclidean_regularization_loss computes lock norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "cleu_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "cleu_y",
+    "float32")
+  local output = tfa.losses.curve_lock_euclidean_regularization_loss(graph, x,
+    y, { length = 10, name = "curve_lock_euclidean_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve lock Euclidean regularization")
+  assert_true(tfa.losses.CurveLockEuclideanRegularizationLoss ==
+    tfa.losses.curve_lock_euclidean_regularization_loss)
+end)
+
+test("curve_lock_max_regularization_loss returns maximum absolute lock", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clmx_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clmx_y",
+    "float32")
+  local output = tfa.losses.curve_lock_max_regularization_loss(graph, x, y,
+    { length = 10, name = "curve_lock_max_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve lock max regularization")
+  assert_true(tfa.losses.CurveLockMaxRegularizationLoss ==
+    tfa.losses.curve_lock_max_regularization_loss)
+end)
+
+test("curve_lock_range_regularization_loss measures lock range", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10 }, "clrg2_x",
+    "float32")
+  local y = tf.constant(graph, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 12 }, "clrg2_y",
+    "float32")
+  local output = tfa.losses.curve_lock_range_regularization_loss(graph, x, y,
+    { length = 10, name = "curve_lock_range_reg" })
+  local value = run(graph, {}, output)
+  local change = math.sqrt(5) - math.sqrt(2)
+  near(value, change, 1e-6, "curve lock range regularization")
+  assert_true(tfa.losses.CurveLockRangeRegularizationLoss ==
+    tfa.losses.curve_lock_range_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

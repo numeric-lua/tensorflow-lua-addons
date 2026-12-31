@@ -905,7 +905,11 @@ statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
-comparisons;
+comparisons; `curve_lock_l1_regularization_loss`,
+`curve_lock_l2_regularization_loss`,
+`curve_lock_euclidean_regularization_loss`,
+`curve_lock_max_regularization_loss`, and
+`curve_lock_range_regularization_loss` add lock regularization;
 `curve_drop_mean_loss`, `curve_drop_max_loss`, `curve_drop_min_loss`,
 `curve_drop_variance_loss`, and `curve_drop_std_loss` compare drop
 statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
@@ -1353,7 +1357,11 @@ statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
-comparisons;
+comparisons; `curve_lock_l1_regularization_loss`,
+`curve_lock_l2_regularization_loss`,
+`curve_lock_euclidean_regularization_loss`,
+`curve_lock_max_regularization_loss`, and
+`curve_lock_range_regularization_loss` add lock regularization;
 `curve_drop_mean_loss`, `curve_drop_max_loss`, `curve_drop_min_loss`,
 `curve_drop_variance_loss`, and `curve_drop_std_loss` compare drop
 statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
@@ -1805,7 +1813,11 @@ statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
-comparisons;
+comparisons; `curve_lock_l1_regularization_loss`,
+`curve_lock_l2_regularization_loss`,
+`curve_lock_euclidean_regularization_loss`,
+`curve_lock_max_regularization_loss`, and
+`curve_lock_range_regularization_loss` add lock regularization;
 `curve_drop_mean_loss`, `curve_drop_max_loss`, `curve_drop_min_loss`,
 `curve_drop_variance_loss`, and `curve_drop_std_loss` compare drop
 statistics; `curve_drop_range`, `curve_drop_energy`, `curve_drop_mad`,
