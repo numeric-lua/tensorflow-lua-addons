@@ -11858,4 +11858,70 @@ end
 
 Metrics.CurveLockAbsoluteMean = Metrics.curve_lock_absolute_mean
 
+function Metrics.curve_absolute_area(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_absolute_area"
+  local signed = Metrics.curve_signed_area(graph, x, y,
+    { length = options.length, name = name .. "/signed_area" })
+  return tf.abs(graph, signed, name, "float32")
+end
+
+Metrics.CurveAbsoluteArea = Metrics.curve_absolute_area
+
+function Metrics.curve_bbox_fill_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_fill_ratio"
+  local area = Metrics.curve_absolute_area(graph, x, y,
+    { length = options.length, name = name .. "/absolute_area" })
+  local bbox = Metrics.curve_bbox_area(graph, x, y,
+    { length = options.length, name = name .. "/bbox_area" })
+  bbox = tf.maximum(graph, bbox, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_bbox", "float32")
+  return tf.div(graph, area, bbox, name, "float32")
+end
+
+Metrics.CurveBBoxFillRatio = Metrics.curve_bbox_fill_ratio
+
+function Metrics.curve_chord_diagonal_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_chord_diagonal_ratio"
+  local chord = Metrics.curve_chord_length(graph, x, y,
+    { length = options.length, name = name .. "/chord_length" })
+  local diagonal = Metrics.curve_bbox_diagonal(graph, x, y,
+    { length = options.length, name = name .. "/bbox_diagonal" })
+  diagonal = tf.maximum(graph, diagonal, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_diagonal", "float32")
+  return tf.div(graph, chord, diagonal, name, "float32")
+end
+
+Metrics.CurveChordDiagonalRatio = Metrics.curve_chord_diagonal_ratio
+
+function Metrics.curve_length_perimeter_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_length_perimeter_ratio"
+  local length = Metrics.curve_length(graph, x, y,
+    { length = options.length, name = name .. "/curve_length" })
+  local perimeter = Metrics.curve_bbox_perimeter(graph, x, y,
+    { length = options.length, name = name .. "/bbox_perimeter" })
+  perimeter = tf.maximum(graph, perimeter, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_perimeter", "float32")
+  return tf.div(graph, length, perimeter, name, "float32")
+end
+
+Metrics.CurveLengthPerimeterRatio = Metrics.curve_length_perimeter_ratio
+
+function Metrics.curve_length_diagonal_ratio(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_length_diagonal_ratio"
+  local length = Metrics.curve_length(graph, x, y,
+    { length = options.length, name = name .. "/curve_length" })
+  local diagonal = Metrics.curve_bbox_diagonal(graph, x, y,
+    { length = options.length, name = name .. "/bbox_diagonal" })
+  diagonal = tf.maximum(graph, diagonal, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_diagonal", "float32")
+  return tf.div(graph, length, diagonal, name, "float32")
+end
+
+Metrics.CurveLengthDiagonalRatio = Metrics.curve_length_diagonal_ratio
+
 return Metrics

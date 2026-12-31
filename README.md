@@ -903,6 +903,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_lock_variance_loss`, and `curve_lock_std_loss` compare lock
 statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
+`curve_absolute_area`, `curve_bbox_fill_ratio`, `curve_chord_diagonal_ratio`,
+`curve_length_perimeter_ratio`, and `curve_length_diagonal_ratio` add
+curve geometry ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1355,6 +1358,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_lock_variance_loss`, and `curve_lock_std_loss` compare lock
 statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
+`curve_absolute_area`, `curve_bbox_fill_ratio`, `curve_chord_diagonal_ratio`,
+`curve_length_perimeter_ratio`, and `curve_length_diagonal_ratio` add
+curve geometry ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1811,6 +1817,9 @@ statistics; `curve_jerk_range`, `curve_jerk_energy`, `curve_jerk_mad`,
 `curve_lock_variance_loss`, and `curve_lock_std_loss` compare lock
 statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
+`curve_absolute_area`, `curve_bbox_fill_ratio`, `curve_chord_diagonal_ratio`,
+`curve_length_perimeter_ratio`, and `curve_length_diagonal_ratio` add
+curve geometry ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,

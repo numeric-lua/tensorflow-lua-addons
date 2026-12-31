@@ -20730,6 +20730,66 @@ test("curve_lock_range_regularization_loss measures lock range", function()
     tfa.losses.curve_lock_range_regularization_loss)
 end)
 
+test("curve_absolute_area returns absolute polygon area", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "caa_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "caa_y", "float32")
+  local output = tfa.metrics.curve_absolute_area(graph, x, y,
+    { length = 4, name = "curve_absolute_area" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve absolute area")
+  assert_true(tfa.metrics.CurveAbsoluteArea ==
+    tfa.metrics.curve_absolute_area)
+end)
+
+test("curve_bbox_fill_ratio measures area over bounding box", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "cbfr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbfr_y", "float32")
+  local output = tfa.metrics.curve_bbox_fill_ratio(graph, x, y,
+    { length = 4, name = "curve_bbox_fill_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox fill ratio")
+  assert_true(tfa.metrics.CurveBBoxFillRatio ==
+    tfa.metrics.curve_bbox_fill_ratio)
+end)
+
+test("curve_chord_diagonal_ratio measures chord over bbox diagonal", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "ccdr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "ccdr_y", "float32")
+  local output = tfa.metrics.curve_chord_diagonal_ratio(graph, x, y,
+    { length = 4, name = "curve_chord_diagonal_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 1 / math.sqrt(2), 1e-6, "curve chord diagonal ratio")
+  assert_true(tfa.metrics.CurveChordDiagonalRatio ==
+    tfa.metrics.curve_chord_diagonal_ratio)
+end)
+
+test("curve_length_perimeter_ratio measures length over bbox perimeter", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "clpr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "clpr_y", "float32")
+  local output = tfa.metrics.curve_length_perimeter_ratio(graph, x, y,
+    { length = 4, name = "curve_length_perimeter_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6, "curve length perimeter ratio")
+  assert_true(tfa.metrics.CurveLengthPerimeterRatio ==
+    tfa.metrics.curve_length_perimeter_ratio)
+end)
+
+test("curve_length_diagonal_ratio measures length over bbox diagonal", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "cldr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cldr_y", "float32")
+  local output = tfa.metrics.curve_length_diagonal_ratio(graph, x, y,
+    { length = 4, name = "curve_length_diagonal_ratio" })
+  local value = run(graph, {}, output)
+  near(value, 3 / math.sqrt(2), 1e-6, "curve length diagonal ratio")
+  assert_true(tfa.metrics.CurveLengthDiagonalRatio ==
+    tfa.metrics.curve_length_diagonal_ratio)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
