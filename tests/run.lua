@@ -20790,6 +20790,66 @@ test("curve_length_diagonal_ratio measures length over bbox diagonal", function(
     tfa.metrics.curve_length_diagonal_ratio)
 end)
 
+test("curve_absolute_area_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "caal_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "caal_y", "float32")
+  local output = tfa.losses.curve_absolute_area_loss(graph, x, y, y,
+    { length = 4, name = "curve_absolute_area_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve absolute area loss")
+  assert_true(tfa.losses.CurveAbsoluteAreaLoss ==
+    tfa.losses.curve_absolute_area_loss)
+end)
+
+test("curve_bbox_fill_ratio_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "cbfrl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbfrl_y", "float32")
+  local output = tfa.losses.curve_bbox_fill_ratio_loss(graph, x, y, y,
+    { length = 4, name = "curve_bbox_fill_ratio_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve bbox fill ratio loss")
+  assert_true(tfa.losses.CurveBBoxFillRatioLoss ==
+    tfa.losses.curve_bbox_fill_ratio_loss)
+end)
+
+test("curve_chord_diagonal_ratio_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "ccdrl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "ccdrl_y", "float32")
+  local output = tfa.losses.curve_chord_diagonal_ratio_loss(graph, x, y, y,
+    { length = 4, name = "curve_chord_diagonal_ratio_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve chord diagonal ratio loss")
+  assert_true(tfa.losses.CurveChordDiagonalRatioLoss ==
+    tfa.losses.curve_chord_diagonal_ratio_loss)
+end)
+
+test("curve_length_perimeter_ratio_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "clprl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "clprl_y", "float32")
+  local output = tfa.losses.curve_length_perimeter_ratio_loss(graph, x, y, y,
+    { length = 4, name = "curve_length_perimeter_ratio_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve length perimeter ratio loss")
+  assert_true(tfa.losses.CurveLengthPerimeterRatioLoss ==
+    tfa.losses.curve_length_perimeter_ratio_loss)
+end)
+
+test("curve_length_diagonal_ratio_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "cldrl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cldrl_y", "float32")
+  local output = tfa.losses.curve_length_diagonal_ratio_loss(graph, x, y, y,
+    { length = 4, name = "curve_length_diagonal_ratio_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve length diagonal ratio loss")
+  assert_true(tfa.losses.CurveLengthDiagonalRatioLoss ==
+    tfa.losses.curve_length_diagonal_ratio_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

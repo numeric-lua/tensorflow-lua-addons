@@ -905,7 +905,10 @@ statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
 `curve_absolute_area`, `curve_bbox_fill_ratio`, `curve_chord_diagonal_ratio`,
 `curve_length_perimeter_ratio`, and `curve_length_diagonal_ratio` add
-curve geometry ratios;
+curve geometry ratios; `curve_absolute_area_loss`,
+`curve_bbox_fill_ratio_loss`, `curve_chord_diagonal_ratio_loss`,
+`curve_length_perimeter_ratio_loss`, and
+`curve_length_diagonal_ratio_loss` compare curve geometry ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1360,7 +1363,10 @@ statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
 `curve_absolute_area`, `curve_bbox_fill_ratio`, `curve_chord_diagonal_ratio`,
 `curve_length_perimeter_ratio`, and `curve_length_diagonal_ratio` add
-curve geometry ratios;
+curve geometry ratios; `curve_absolute_area_loss`,
+`curve_bbox_fill_ratio_loss`, `curve_chord_diagonal_ratio_loss`,
+`curve_length_perimeter_ratio_loss`, and
+`curve_length_diagonal_ratio_loss` compare curve geometry ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1819,7 +1825,10 @@ statistics; `curve_lock_range`, `curve_lock_energy`, `curve_lock_mad`,
 `curve_lock_cv`, and `curve_lock_absolute_mean` extend lock diagnostics;
 `curve_absolute_area`, `curve_bbox_fill_ratio`, `curve_chord_diagonal_ratio`,
 `curve_length_perimeter_ratio`, and `curve_length_diagonal_ratio` add
-curve geometry ratios;
+curve geometry ratios; `curve_absolute_area_loss`,
+`curve_bbox_fill_ratio_loss`, `curve_chord_diagonal_ratio_loss`,
+`curve_length_perimeter_ratio_loss`, and
+`curve_length_diagonal_ratio_loss` compare curve geometry ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,

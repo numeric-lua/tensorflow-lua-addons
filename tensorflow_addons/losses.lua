@@ -13047,4 +13047,142 @@ end
 Losses.CurveLockRangeRegularizationLoss =
   Losses.curve_lock_range_regularization_loss
 
+local function curve_geometry_metric_values(graph, x, y, options, name)
+  local x_previous, x_next, y_previous, y_next, x_values, y_values =
+    curve_polygon_loss_values(graph, x, y, options, name .. "/polygon")
+  local polygon = {
+    x_previous = x_previous,
+    x_next = x_next,
+    y_previous = y_previous,
+    y_next = y_next,
+    x = x_values,
+    y = y_values,
+  }
+  local signed = curve_polygon_signed_area_value(graph, polygon, name, "signed")
+  local absolute_area = tf.abs(graph, signed, name .. "/absolute_area",
+    "float32")
+  local x_extent = tf.sub(graph, tf.reduce_max(graph, x_values, { 0 },
+    name .. "/x_maximum", "float32", false), tf.reduce_min(graph, x_values,
+    { 0 }, name .. "/x_minimum", "float32", false),
+    name .. "/x_extent", "float32")
+  local y_extent = tf.sub(graph, tf.reduce_max(graph, y_values, { 0 },
+    name .. "/y_maximum", "float32", false), tf.reduce_min(graph, y_values,
+    { 0 }, name .. "/y_minimum", "float32", false),
+    name .. "/y_extent", "float32")
+  local bbox_area = tf.mul(graph, x_extent, y_extent, name .. "/bbox_area",
+    "float32")
+  local bbox_perimeter = tf.mul(graph, tf.add(graph, x_extent, y_extent,
+    name .. "/extent_sum", "float32"), tf.constant(graph, 2,
+    name .. "/two", "float32"), name .. "/bbox_perimeter", "float32")
+  local diagonal = tf.sqrt(graph, tf.add(graph, tf.square(graph, x_extent,
+    name .. "/x_squared", "float32"), tf.square(graph, y_extent,
+    name .. "/y_squared", "float32"), name .. "/extent_squared_sum",
+    "float32"), name .. "/bbox_diagonal", "float32")
+  local first_index = tf.constant(graph, { 0 }, name .. "/first_index",
+    "int32")
+  local last_index = tf.constant(graph, { options.length - 1 },
+    name .. "/last_index", "int32")
+  local x_first = tf.gather(graph, x_values, first_index, 0,
+    name .. "/x_first", "float32", "int32")
+  local x_last = tf.gather(graph, x_values, last_index, 0,
+    name .. "/x_last", "float32", "int32")
+  local y_first = tf.gather(graph, y_values, first_index, 0,
+    name .. "/y_first", "float32", "int32")
+  local y_last = tf.gather(graph, y_values, last_index, 0,
+    name .. "/y_last", "float32", "int32")
+  local chord_x = tf.sub(graph, x_last, x_first, name .. "/chord_x",
+    "float32")
+  local chord_y = tf.sub(graph, y_last, y_first, name .. "/chord_y",
+    "float32")
+  local chord = tf.reduce_sum(graph, tf.sqrt(graph, tf.add(graph,
+    tf.square(graph, chord_x, name .. "/chord_x_squared", "float32"),
+    tf.square(graph, chord_y, name .. "/chord_y_squared", "float32"),
+    name .. "/chord_squared_sum", "float32"), name .. "/chord", "float32"),
+    { 0 }, name .. "/chord_length", "float32", false)
+  local segment_lengths = curve_segment_length_values(graph, x, y, options,
+    name .. "/segments")
+  local curve_length = tf.reduce_sum(graph, segment_lengths, { 0 },
+    name .. "/curve_length", "float32", false)
+  local epsilon = tf.constant(graph, 1e-12, name .. "/epsilon", "float32")
+  local safe_bbox = tf.maximum(graph, bbox_area, epsilon,
+    name .. "/safe_bbox", "float32")
+  local safe_perimeter = tf.maximum(graph, bbox_perimeter, epsilon,
+    name .. "/safe_perimeter", "float32")
+  local safe_diagonal = tf.maximum(graph, diagonal, epsilon,
+    name .. "/safe_diagonal", "float32")
+  return {
+    absolute_area = absolute_area,
+    bbox_fill_ratio = tf.div(graph, absolute_area, safe_bbox,
+      name .. "/bbox_fill_ratio", "float32"),
+    chord_diagonal_ratio = tf.div(graph, chord, safe_diagonal,
+      name .. "/chord_diagonal_ratio", "float32"),
+    length_perimeter_ratio = tf.div(graph, curve_length, safe_perimeter,
+      name .. "/length_perimeter_ratio", "float32"),
+    length_diagonal_ratio = tf.div(graph, curve_length, safe_diagonal,
+      name .. "/length_diagonal_ratio", "float32"),
+  }
+end
+
+local function curve_geometry_difference(graph, x, y_true, y_prediction,
+    options, name, key)
+  local targets = curve_geometry_metric_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_geometry_metric_values(graph, x, y_prediction,
+    options, name .. "/prediction")
+  return tf.abs(graph, tf.sub(graph, predictions[key], targets[key],
+    name .. "/difference", "float32"), name, "float32")
+end
+
+function Losses.curve_absolute_area_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_absolute_area_loss"
+  return curve_geometry_difference(graph, x, y_true, y_prediction, options,
+    name, "absolute_area")
+end
+
+Losses.CurveAbsoluteAreaLoss = Losses.curve_absolute_area_loss
+
+function Losses.curve_bbox_fill_ratio_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_fill_ratio_loss"
+  return curve_geometry_difference(graph, x, y_true, y_prediction, options,
+    name, "bbox_fill_ratio")
+end
+
+Losses.CurveBBoxFillRatioLoss = Losses.curve_bbox_fill_ratio_loss
+
+function Losses.curve_chord_diagonal_ratio_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_chord_diagonal_ratio_loss"
+  return curve_geometry_difference(graph, x, y_true, y_prediction, options,
+    name, "chord_diagonal_ratio")
+end
+
+Losses.CurveChordDiagonalRatioLoss = Losses.curve_chord_diagonal_ratio_loss
+
+function Losses.curve_length_perimeter_ratio_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_length_perimeter_ratio_loss"
+  return curve_geometry_difference(graph, x, y_true, y_prediction, options,
+    name, "length_perimeter_ratio")
+end
+
+Losses.CurveLengthPerimeterRatioLoss =
+  Losses.curve_length_perimeter_ratio_loss
+
+function Losses.curve_length_diagonal_ratio_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_length_diagonal_ratio_loss"
+  return curve_geometry_difference(graph, x, y_true, y_prediction, options,
+    name, "length_diagonal_ratio")
+end
+
+Losses.CurveLengthDiagonalRatioLoss =
+  Losses.curve_length_diagonal_ratio_loss
+
 return Losses
