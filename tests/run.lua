@@ -20913,6 +20913,64 @@ test("curve_length_diagonal_ratio_regularization_loss returns ratio", function()
     tfa.losses.curve_length_diagonal_ratio_regularization_loss)
 end)
 
+test("curve_bbox_center_x returns horizontal bounding-box center", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbcx_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbcx_y", "float32")
+  local output = tfa.metrics.curve_bbox_center_x(graph, x, y,
+    { length = 4, name = "curve_bbox_center_x" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox center x")
+  assert_true(tfa.metrics.CurveBBoxCenterX == tfa.metrics.curve_bbox_center_x)
+end)
+
+test("curve_bbox_center_y returns vertical bounding-box center", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbcy_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbcy_y", "float32")
+  local output = tfa.metrics.curve_bbox_center_y(graph, x, y,
+    { length = 4, name = "curve_bbox_center_y" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve bbox center y")
+  assert_true(tfa.metrics.CurveBBoxCenterY == tfa.metrics.curve_bbox_center_y)
+end)
+
+test("curve_bbox_center_norm returns bounding-box center norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbcn_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbcn_y", "float32")
+  local output = tfa.metrics.curve_bbox_center_norm(graph, x, y,
+    { length = 4, name = "curve_bbox_center_norm" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "curve bbox center norm")
+  assert_true(tfa.metrics.CurveBBoxCenterNorm ==
+    tfa.metrics.curve_bbox_center_norm)
+end)
+
+test("curve_centroid_bbox_center_distance returns centroid offset", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "ccbc_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "ccbc_y", "float32")
+  local output = tfa.metrics.curve_centroid_bbox_center_distance(graph, x, y,
+    { length = 4, name = "curve_centroid_bbox_center_distance" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve centroid bbox center distance")
+  assert_true(tfa.metrics.CurveCentroidBBoxCenterDistance ==
+    tfa.metrics.curve_centroid_bbox_center_distance)
+end)
+
+test("curve_bbox_eccentricity returns bounding-box eccentricity", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbce_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbce_y", "float32")
+  local output = tfa.metrics.curve_bbox_eccentricity(graph, x, y,
+    { length = 4, name = "curve_bbox_eccentricity" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.75), 1e-6, "curve bbox eccentricity")
+  assert_true(tfa.metrics.CurveBBoxEccentricity ==
+    tfa.metrics.curve_bbox_eccentricity)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

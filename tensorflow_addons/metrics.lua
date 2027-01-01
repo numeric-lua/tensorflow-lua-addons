@@ -11924,4 +11924,107 @@ end
 
 Metrics.CurveLengthDiagonalRatio = Metrics.curve_length_diagonal_ratio
 
+local function curve_bbox_bounds_values(graph, x, y, options, name)
+  local _, _, _, _, x_values, y_values = curve_polygon_values(graph, x, y,
+    options, name)
+  local x_minimum = tf.reduce_min(graph, x_values, { 0 },
+    name .. "/x_minimum", "float32", false)
+  local x_maximum = tf.reduce_max(graph, x_values, { 0 },
+    name .. "/x_maximum", "float32", false)
+  local y_minimum = tf.reduce_min(graph, y_values, { 0 },
+    name .. "/y_minimum", "float32", false)
+  local y_maximum = tf.reduce_max(graph, y_values, { 0 },
+    name .. "/y_maximum", "float32", false)
+  return x_minimum, x_maximum, y_minimum, y_maximum
+end
+
+function Metrics.curve_bbox_center_x(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_x"
+  local x_minimum, x_maximum = curve_bbox_bounds_values(graph, x, y, options,
+    name)
+  local total = tf.add(graph, x_minimum, x_maximum, name .. "/sum", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.CurveBBoxCenterX = Metrics.curve_bbox_center_x
+
+function Metrics.curve_bbox_center_y(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_y"
+  local _, _, y_minimum, y_maximum = curve_bbox_bounds_values(graph, x, y,
+    options, name)
+  local total = tf.add(graph, y_minimum, y_maximum, name .. "/sum", "float32")
+  return tf.mul(graph, total, tf.constant(graph, 0.5, name .. "/half",
+    "float32"), name, "float32")
+end
+
+Metrics.CurveBBoxCenterY = Metrics.curve_bbox_center_y
+
+function Metrics.curve_bbox_center_norm(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_norm"
+  local center_x = Metrics.curve_bbox_center_x(graph, x, y,
+    { length = options.length, name = name .. "/center_x" })
+  local center_y = Metrics.curve_bbox_center_y(graph, x, y,
+    { length = options.length, name = name .. "/center_y" })
+  local squared = tf.add(graph, tf.square(graph, center_x,
+    name .. "/x_squared", "float32"), tf.square(graph, center_y,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32")
+  return tf.sqrt(graph, squared, name, "float32")
+end
+
+Metrics.CurveBBoxCenterNorm = Metrics.curve_bbox_center_norm
+
+function Metrics.curve_centroid_bbox_center_distance(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_bbox_center_distance"
+  local centroid_x = Metrics.curve_centroid_x(graph, x, y,
+    { length = options.length, name = name .. "/centroid_x" })
+  local centroid_y = Metrics.curve_centroid_y(graph, x, y,
+    { length = options.length, name = name .. "/centroid_y" })
+  local center_x = Metrics.curve_bbox_center_x(graph, x, y,
+    { length = options.length, name = name .. "/center_x" })
+  local center_y = Metrics.curve_bbox_center_y(graph, x, y,
+    { length = options.length, name = name .. "/center_y" })
+  local x_difference = tf.sub(graph, centroid_x, center_x,
+    name .. "/x_difference", "float32")
+  local y_difference = tf.sub(graph, centroid_y, center_y,
+    name .. "/y_difference", "float32")
+  local squared = tf.add(graph, tf.square(graph, x_difference,
+    name .. "/x_squared", "float32"), tf.square(graph, y_difference,
+    name .. "/y_squared", "float32"), name .. "/squared_sum", "float32")
+  return tf.sqrt(graph, squared, name, "float32")
+end
+
+Metrics.CurveCentroidBBoxCenterDistance =
+  Metrics.curve_centroid_bbox_center_distance
+
+function Metrics.curve_bbox_eccentricity(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_eccentricity"
+  local x_minimum, x_maximum, y_minimum, y_maximum =
+    curve_bbox_bounds_values(graph, x, y, options, name)
+  local x_extent = tf.sub(graph, x_maximum, x_minimum,
+    name .. "/x_extent", "float32")
+  local y_extent = tf.sub(graph, y_maximum, y_minimum,
+    name .. "/y_extent", "float32")
+  local maximum = tf.maximum(graph, x_extent, y_extent, name .. "/maximum",
+    "float32")
+  local minimum = tf.minimum(graph, x_extent, y_extent, name .. "/minimum",
+    "float32")
+  maximum = tf.maximum(graph, maximum, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_maximum", "float32")
+  local ratio = tf.div(graph, minimum, maximum, name .. "/ratio", "float32")
+  local complement = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), tf.square(graph, ratio, name .. "/ratio_squared", "float32"),
+    name .. "/complement", "float32")
+  complement = tf.maximum(graph, complement, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/safe_complement", "float32")
+  return tf.sqrt(graph, complement, name, "float32")
+end
+
+Metrics.CurveBBoxEccentricity = Metrics.curve_bbox_eccentricity
+
 return Metrics
