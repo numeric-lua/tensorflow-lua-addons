@@ -45,10 +45,11 @@
 - curve absolute-area/bbox-fill/chord-diagonal/length-perimeter/length-diagonal losses;
 - curve absolute-area/bbox-fill/chord-diagonal/length-perimeter/length-diagonal regularization losses;
 - curve bbox center x/y/norm, centroid-center distance, and bbox eccentricity metrics;
+- curve bbox center x/norm, centroid-center distance, bbox eccentricity losses and bbox center x regularization;
 
 ### Tests
 
-- 1580 graph-mode tests.
+- 1585 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

@@ -13246,4 +13246,126 @@ end
 Losses.CurveLengthDiagonalRatioRegularizationLoss =
   Losses.curve_length_diagonal_ratio_regularization_loss
 
+local function curve_bbox_metric_values(graph, x, y, options, name)
+  local _, _, _, _, x_values, y_values = curve_polygon_loss_values(graph, x,
+    y, options, name .. "/polygon")
+  local x_minimum = tf.reduce_min(graph, x_values, { 0 },
+    name .. "/x_minimum", "float32", false)
+  local x_maximum = tf.reduce_max(graph, x_values, { 0 },
+    name .. "/x_maximum", "float32", false)
+  local y_minimum = tf.reduce_min(graph, y_values, { 0 },
+    name .. "/y_minimum", "float32", false)
+  local y_maximum = tf.reduce_max(graph, y_values, { 0 },
+    name .. "/y_maximum", "float32", false)
+  local half = tf.constant(graph, 0.5, name .. "/half", "float32")
+  local center_x = tf.mul(graph, tf.add(graph, x_minimum, x_maximum,
+    name .. "/x_center_sum", "float32"), half, name .. "/center_x", "float32")
+  local center_y = tf.mul(graph, tf.add(graph, y_minimum, y_maximum,
+    name .. "/y_center_sum", "float32"), half, name .. "/center_y", "float32")
+  local center_norm = tf.sqrt(graph, tf.add(graph, tf.square(graph, center_x,
+    name .. "/center_x_squared", "float32"), tf.square(graph, center_y,
+    name .. "/center_y_squared", "float32"), name .. "/center_squared_sum",
+    "float32"), name .. "/center_norm", "float32")
+  local centroid_x = tf.reduce_mean(graph, x_values, { 0 },
+    name .. "/centroid_x", "float32", false)
+  local centroid_y = tf.reduce_mean(graph, y_values, { 0 },
+    name .. "/centroid_y", "float32", false)
+  local centroid_x_from_center = tf.sub(graph, centroid_x, center_x,
+    name .. "/centroid_x_difference", "float32")
+  local centroid_y_from_center = tf.sub(graph, centroid_y, center_y,
+    name .. "/centroid_y_difference", "float32")
+  local centroid_bbox_center_distance = tf.sqrt(graph, tf.add(graph,
+    tf.square(graph, centroid_x_from_center,
+      name .. "/centroid_x_squared", "float32"), tf.square(graph,
+      centroid_y_from_center, name .. "/centroid_y_squared", "float32"),
+    name .. "/centroid_squared_sum", "float32"),
+    name .. "/centroid_bbox_center_distance", "float32")
+  local x_extent = tf.sub(graph, x_maximum, x_minimum,
+    name .. "/x_extent", "float32")
+  local y_extent = tf.sub(graph, y_maximum, y_minimum,
+    name .. "/y_extent", "float32")
+  local maximum = tf.maximum(graph, x_extent, y_extent, name .. "/maximum",
+    "float32")
+  local minimum = tf.minimum(graph, x_extent, y_extent, name .. "/minimum",
+    "float32")
+  maximum = tf.maximum(graph, maximum, tf.constant(graph, 1e-12,
+    name .. "/epsilon", "float32"), name .. "/safe_maximum", "float32")
+  local ratio = tf.div(graph, minimum, maximum, name .. "/ratio", "float32")
+  local complement = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
+    "float32"), tf.square(graph, ratio, name .. "/ratio_squared", "float32"),
+    name .. "/complement", "float32")
+  complement = tf.maximum(graph, complement, tf.constant(graph, 0,
+    name .. "/zero", "float32"), name .. "/safe_complement", "float32")
+  local eccentricity = tf.sqrt(graph, complement, name .. "/eccentricity",
+    "float32")
+  return {
+    center_x = center_x,
+    center_y = center_y,
+    center_norm = center_norm,
+    centroid_bbox_center_distance = centroid_bbox_center_distance,
+    eccentricity = eccentricity,
+  }
+end
+
+local function curve_bbox_metric_difference(graph, x, y_true, y_prediction,
+    options, name, key)
+  local targets = curve_bbox_metric_values(graph, x, y_true, options,
+    name .. "/target")
+  local predictions = curve_bbox_metric_values(graph, x, y_prediction, options,
+    name .. "/prediction")
+  return tf.abs(graph, tf.sub(graph, predictions[key], targets[key],
+    name .. "/difference", "float32"), name, "float32")
+end
+
+function Losses.curve_bbox_center_x_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_x_loss"
+  return curve_bbox_metric_difference(graph, x, y_true, y_prediction, options,
+    name, "center_x")
+end
+
+Losses.CurveBBoxCenterXLoss = Losses.curve_bbox_center_x_loss
+
+function Losses.curve_bbox_center_norm_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_norm_loss"
+  return curve_bbox_metric_difference(graph, x, y_true, y_prediction, options,
+    name, "center_norm")
+end
+
+Losses.CurveBBoxCenterNormLoss = Losses.curve_bbox_center_norm_loss
+
+function Losses.curve_centroid_bbox_center_distance_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_centroid_bbox_center_distance_loss"
+  return curve_bbox_metric_difference(graph, x, y_true, y_prediction, options,
+    name, "centroid_bbox_center_distance")
+end
+
+Losses.CurveCentroidBBoxCenterDistanceLoss =
+  Losses.curve_centroid_bbox_center_distance_loss
+
+function Losses.curve_bbox_eccentricity_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_eccentricity_loss"
+  return curve_bbox_metric_difference(graph, x, y_true, y_prediction, options,
+    name, "eccentricity")
+end
+
+Losses.CurveBBoxEccentricityLoss = Losses.curve_bbox_eccentricity_loss
+
+function Losses.curve_bbox_center_x_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_x_regularization_loss"
+  local values = curve_bbox_metric_values(graph, x, y, options, name)
+  return tf.abs(graph, values.center_x, name, "float32")
+end
+
+Losses.CurveBBoxCenterXRegularizationLoss =
+  Losses.curve_bbox_center_x_regularization_loss
+
 return Losses

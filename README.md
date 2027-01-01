@@ -917,6 +917,10 @@ curve geometry ratios; `curve_absolute_area_loss`,
 ratios; `curve_bbox_center_x`, `curve_bbox_center_y`,
 `curve_bbox_center_norm`, `curve_centroid_bbox_center_distance`, and
 `curve_bbox_eccentricity` add bounding-box geometry metrics;
+`curve_bbox_center_x_loss`, `curve_bbox_center_norm_loss`,
+`curve_centroid_bbox_center_distance_loss`, and
+`curve_bbox_eccentricity_loss` compare center/eccentricity geometry, and
+`curve_bbox_center_x_regularization_loss` regularizes the horizontal center;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1383,6 +1387,10 @@ curve geometry ratios; `curve_absolute_area_loss`,
 ratios; `curve_bbox_center_x`, `curve_bbox_center_y`,
 `curve_bbox_center_norm`, `curve_centroid_bbox_center_distance`, and
 `curve_bbox_eccentricity` add bounding-box geometry metrics;
+`curve_bbox_center_x_loss`, `curve_bbox_center_norm_loss`,
+`curve_centroid_bbox_center_distance_loss`, and
+`curve_bbox_eccentricity_loss` compare center/eccentricity geometry, and
+`curve_bbox_center_x_regularization_loss` regularizes the horizontal center;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1853,6 +1861,10 @@ curve geometry ratios; `curve_absolute_area_loss`,
 ratios; `curve_bbox_center_x`, `curve_bbox_center_y`,
 `curve_bbox_center_norm`, `curve_centroid_bbox_center_distance`, and
 `curve_bbox_eccentricity` add bounding-box geometry metrics;
+`curve_bbox_center_x_loss`, `curve_bbox_center_norm_loss`,
+`curve_centroid_bbox_center_distance_loss`, and
+`curve_bbox_eccentricity_loss` compare center/eccentricity geometry, and
+`curve_bbox_center_x_regularization_loss` regularizes the horizontal center;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
