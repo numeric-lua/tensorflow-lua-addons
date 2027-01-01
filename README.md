@@ -926,7 +926,9 @@ ratios; `curve_bbox_center_x`, `curve_bbox_center_y`,
 `curve_centroid_bbox_center_distance_regularization_loss`,
 `curve_bbox_eccentricity_regularization_loss`, and
 `curve_bbox_aspect_ratio_regularization_loss` regularize bounding-box
-geometry;
+geometry; `curve_slope_skewness`, `curve_slope_kurtosis`,
+`curve_speed_skewness`, `curve_speed_kurtosis`, and
+`curve_curvature_skewness` add distribution-shape diagnostics;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1402,7 +1404,9 @@ ratios; `curve_bbox_center_x`, `curve_bbox_center_y`,
 `curve_centroid_bbox_center_distance_regularization_loss`,
 `curve_bbox_eccentricity_regularization_loss`, and
 `curve_bbox_aspect_ratio_regularization_loss` regularize bounding-box
-geometry;
+geometry; `curve_slope_skewness`, `curve_slope_kurtosis`,
+`curve_speed_skewness`, `curve_speed_kurtosis`, and
+`curve_curvature_skewness` add distribution-shape diagnostics;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1882,7 +1886,9 @@ ratios; `curve_bbox_center_x`, `curve_bbox_center_y`,
 `curve_centroid_bbox_center_distance_regularization_loss`,
 `curve_bbox_eccentricity_regularization_loss`, and
 `curve_bbox_aspect_ratio_regularization_loss` regularize bounding-box
-geometry;
+geometry; `curve_slope_skewness`, `curve_slope_kurtosis`,
+`curve_speed_skewness`, `curve_speed_kurtosis`, and
+`curve_curvature_skewness` add distribution-shape diagnostics;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,

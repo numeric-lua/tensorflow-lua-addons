@@ -21092,6 +21092,76 @@ test("curve_bbox_aspect_ratio_regularization_loss returns aspect ratio", functio
     tfa.losses.curve_bbox_aspect_ratio_regularization_loss)
 end)
 
+test("curve_slope_skewness measures slope asymmetry", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cssk_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cssk_y", "float32")
+  local output = tfa.metrics.curve_slope_skewness(graph, x, y,
+    { length = 4, name = "curve_slope_skewness" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope skewness")
+  assert_true(tfa.metrics.CurveSlopeSkewness ==
+    tfa.metrics.curve_slope_skewness)
+end)
+
+test("curve_slope_kurtosis measures slope excess kurtosis", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "csku_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "csku_y", "float32")
+  local output = tfa.metrics.curve_slope_kurtosis(graph, x, y,
+    { length = 4, name = "curve_slope_kurtosis" })
+  local value = run(graph, {}, output)
+  near(value, -1.5, 1e-5, "curve slope kurtosis")
+  assert_true(tfa.metrics.CurveSlopeKurtosis ==
+    tfa.metrics.curve_slope_kurtosis)
+end)
+
+test("curve_speed_skewness measures speed asymmetry", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cpsk_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cpsk_y", "float32")
+  local output = tfa.metrics.curve_speed_skewness(graph, x, y,
+    { length = 4, name = "curve_speed_skewness" })
+  local value = run(graph, {}, output)
+  local s1, s2, s3 = math.sqrt(2), math.sqrt(5), math.sqrt(10)
+  local mean = (s1 + s2 + s3) / 3
+  local variance = ((s1 - mean) ^ 2 + (s2 - mean) ^ 2 + (s3 - mean) ^ 2) / 3
+  local third = ((s1 - mean) ^ 3 + (s2 - mean) ^ 3 + (s3 - mean) ^ 3) / 3
+  near(value, third / (math.sqrt(variance) ^ 3), 1e-5,
+    "curve speed skewness")
+  assert_true(tfa.metrics.CurveSpeedSkewness ==
+    tfa.metrics.curve_speed_skewness)
+end)
+
+test("curve_speed_kurtosis measures speed excess kurtosis", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cpku_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cpku_y", "float32")
+  local output = tfa.metrics.curve_speed_kurtosis(graph, x, y,
+    { length = 4, name = "curve_speed_kurtosis" })
+  local value = run(graph, {}, output)
+  local s1, s2, s3 = math.sqrt(2), math.sqrt(5), math.sqrt(10)
+  local mean = (s1 + s2 + s3) / 3
+  local variance = ((s1 - mean) ^ 2 + (s2 - mean) ^ 2 + (s3 - mean) ^ 2) / 3
+  local fourth = ((s1 - mean) ^ 4 + (s2 - mean) ^ 4 + (s3 - mean) ^ 4) / 3
+  near(value, fourth / (variance * variance) - 3, 1e-5,
+    "curve speed kurtosis")
+  assert_true(tfa.metrics.CurveSpeedKurtosis ==
+    tfa.metrics.curve_speed_kurtosis)
+end)
+
+test("curve_curvature_skewness measures curvature asymmetry", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4 }, "ccsk_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6, 11 }, "ccsk_y", "float32")
+  local output = tfa.metrics.curve_curvature_skewness(graph, x, y,
+    { length = 5, name = "curve_curvature_skewness" })
+  local value = run(graph, {}, output)
+  near(value, 1 / math.sqrt(2), 1e-5, "curve curvature skewness")
+  assert_true(tfa.metrics.CurveCurvatureSkewness ==
+    tfa.metrics.curve_curvature_skewness)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")
