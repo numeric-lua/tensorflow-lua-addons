@@ -21162,6 +21162,66 @@ test("curve_curvature_skewness measures curvature asymmetry", function()
     tfa.metrics.curve_curvature_skewness)
 end)
 
+test("curve_curvature_kurtosis measures curvature excess kurtosis", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3, 4 }, "ccku_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6, 11 }, "ccku_y", "float32")
+  local output = tfa.metrics.curve_curvature_kurtosis(graph, x, y,
+    { length = 5, name = "curve_curvature_kurtosis" })
+  local value = run(graph, {}, output)
+  near(value, -1.5, 1e-5, "curve curvature kurtosis")
+  assert_true(tfa.metrics.CurveCurvatureKurtosis ==
+    tfa.metrics.curve_curvature_kurtosis)
+end)
+
+test("curve_segment_length_skewness measures length asymmetry", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 3, 6 }, "cslsk_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cslsk_y", "float32")
+  local output = tfa.metrics.curve_segment_length_skewness(graph, x, y,
+    { length = 4, name = "curve_segment_length_skewness" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-5, "curve segment length skewness")
+  assert_true(tfa.metrics.CurveSegmentLengthSkewness ==
+    tfa.metrics.curve_segment_length_skewness)
+end)
+
+test("curve_segment_length_kurtosis measures length excess kurtosis", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 3, 6 }, "cslku_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cslku_y", "float32")
+  local output = tfa.metrics.curve_segment_length_kurtosis(graph, x, y,
+    { length = 4, name = "curve_segment_length_kurtosis" })
+  local value = run(graph, {}, output)
+  near(value, -1.5, 1e-5, "curve segment length kurtosis")
+  assert_true(tfa.metrics.CurveSegmentLengthKurtosis ==
+    tfa.metrics.curve_segment_length_kurtosis)
+end)
+
+test("curve_turning_angle_skewness measures angle asymmetry", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 2, 1 }, "ctask_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 0, 1, 1 }, "ctask_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_skewness(graph, x, y,
+    { length = 5, name = "curve_turning_angle_skewness" })
+  local value = run(graph, {}, output)
+  near(value, -1 / math.sqrt(2), 1e-5, "curve turning angle skewness")
+  assert_true(tfa.metrics.CurveTurningAngleSkewness ==
+    tfa.metrics.curve_turning_angle_skewness)
+end)
+
+test("curve_turning_angle_kurtosis measures angle excess kurtosis", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 2, 1 }, "ctaku_x", "float32")
+  local y = tf.constant(graph, { 0, 0, 0, 1, 1 }, "ctaku_y", "float32")
+  local output = tfa.metrics.curve_turning_angle_kurtosis(graph, x, y,
+    { length = 5, name = "curve_turning_angle_kurtosis" })
+  local value = run(graph, {}, output)
+  near(value, -1.5, 1e-5, "curve turning angle kurtosis")
+  assert_true(tfa.metrics.CurveTurningAngleKurtosis ==
+    tfa.metrics.curve_turning_angle_kurtosis)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

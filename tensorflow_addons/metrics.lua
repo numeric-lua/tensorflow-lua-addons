@@ -12117,4 +12117,49 @@ end
 
 Metrics.CurveCurvatureSkewness = Metrics.curve_curvature_skewness
 
+function Metrics.curve_curvature_kurtosis(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_curvature_kurtosis"
+  local values = curve_curvature_values(graph, x, y, options, name)
+  return curve_kurtosis_metric(graph, values, name)
+end
+
+Metrics.CurveCurvatureKurtosis = Metrics.curve_curvature_kurtosis
+
+function Metrics.curve_segment_length_skewness(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_skewness"
+  local values = curve_segment_lengths(graph, x, y, options, name)
+  return curve_skewness_metric(graph, values, name)
+end
+
+Metrics.CurveSegmentLengthSkewness = Metrics.curve_segment_length_skewness
+
+function Metrics.curve_segment_length_kurtosis(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_kurtosis"
+  local values = curve_segment_lengths(graph, x, y, options, name)
+  return curve_kurtosis_metric(graph, values, name)
+end
+
+Metrics.CurveSegmentLengthKurtosis = Metrics.curve_segment_length_kurtosis
+
+function Metrics.curve_turning_angle_skewness(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_skewness"
+  local values = curve_turning_angles(graph, x, y, options, name)
+  return curve_skewness_metric(graph, values, name)
+end
+
+Metrics.CurveTurningAngleSkewness = Metrics.curve_turning_angle_skewness
+
+function Metrics.curve_turning_angle_kurtosis(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_kurtosis"
+  local values = curve_turning_angles(graph, x, y, options, name)
+  return curve_kurtosis_metric(graph, values, name)
+end
+
+Metrics.CurveTurningAngleKurtosis = Metrics.curve_turning_angle_kurtosis
+
 return Metrics
