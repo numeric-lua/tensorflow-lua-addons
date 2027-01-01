@@ -909,6 +909,12 @@ curve geometry ratios; `curve_absolute_area_loss`,
 `curve_bbox_fill_ratio_loss`, `curve_chord_diagonal_ratio_loss`,
 `curve_length_perimeter_ratio_loss`, and
 `curve_length_diagonal_ratio_loss` compare curve geometry ratios;
+`curve_absolute_area_regularization_loss`,
+`curve_bbox_fill_ratio_regularization_loss`,
+`curve_chord_diagonal_ratio_regularization_loss`,
+`curve_length_perimeter_ratio_regularization_loss`, and
+`curve_length_diagonal_ratio_regularization_loss` regularize curve geometry
+ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1367,6 +1373,12 @@ curve geometry ratios; `curve_absolute_area_loss`,
 `curve_bbox_fill_ratio_loss`, `curve_chord_diagonal_ratio_loss`,
 `curve_length_perimeter_ratio_loss`, and
 `curve_length_diagonal_ratio_loss` compare curve geometry ratios;
+`curve_absolute_area_regularization_loss`,
+`curve_bbox_fill_ratio_regularization_loss`,
+`curve_chord_diagonal_ratio_regularization_loss`,
+`curve_length_perimeter_ratio_regularization_loss`, and
+`curve_length_diagonal_ratio_regularization_loss` regularize curve geometry
+ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1829,6 +1841,12 @@ curve geometry ratios; `curve_absolute_area_loss`,
 `curve_bbox_fill_ratio_loss`, `curve_chord_diagonal_ratio_loss`,
 `curve_length_perimeter_ratio_loss`, and
 `curve_length_diagonal_ratio_loss` compare curve geometry ratios;
+`curve_absolute_area_regularization_loss`,
+`curve_bbox_fill_ratio_regularization_loss`,
+`curve_chord_diagonal_ratio_regularization_loss`,
+`curve_length_perimeter_ratio_regularization_loss`, and
+`curve_length_diagonal_ratio_regularization_loss` regularize curve geometry
+ratios;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,

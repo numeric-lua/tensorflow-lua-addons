@@ -13185,4 +13185,65 @@ end
 Losses.CurveLengthDiagonalRatioLoss =
   Losses.curve_length_diagonal_ratio_loss
 
+local function curve_geometry_regularization(graph, x, y, options, name, key)
+  local values = curve_geometry_metric_values(graph, x, y, options, name)
+  return tf.abs(graph, values[key], name, "float32")
+end
+
+function Losses.curve_absolute_area_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_absolute_area_regularization_loss"
+  return curve_geometry_regularization(graph, x, y, options, name,
+    "absolute_area")
+end
+
+Losses.CurveAbsoluteAreaRegularizationLoss =
+  Losses.curve_absolute_area_regularization_loss
+
+function Losses.curve_bbox_fill_ratio_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_fill_ratio_regularization_loss"
+  return curve_geometry_regularization(graph, x, y, options, name,
+    "bbox_fill_ratio")
+end
+
+Losses.CurveBBoxFillRatioRegularizationLoss =
+  Losses.curve_bbox_fill_ratio_regularization_loss
+
+function Losses.curve_chord_diagonal_ratio_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or
+    "curve_chord_diagonal_ratio_regularization_loss"
+  return curve_geometry_regularization(graph, x, y, options, name,
+    "chord_diagonal_ratio")
+end
+
+Losses.CurveChordDiagonalRatioRegularizationLoss =
+  Losses.curve_chord_diagonal_ratio_regularization_loss
+
+function Losses.curve_length_perimeter_ratio_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or
+    "curve_length_perimeter_ratio_regularization_loss"
+  return curve_geometry_regularization(graph, x, y, options, name,
+    "length_perimeter_ratio")
+end
+
+Losses.CurveLengthPerimeterRatioRegularizationLoss =
+  Losses.curve_length_perimeter_ratio_regularization_loss
+
+function Losses.curve_length_diagonal_ratio_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or
+    "curve_length_diagonal_ratio_regularization_loss"
+  return curve_geometry_regularization(graph, x, y, options, name,
+    "length_diagonal_ratio")
+end
+
+Losses.CurveLengthDiagonalRatioRegularizationLoss =
+  Losses.curve_length_diagonal_ratio_regularization_loss
+
 return Losses

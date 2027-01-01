@@ -20850,6 +20850,69 @@ test("curve_length_diagonal_ratio_loss is zero for equal curves", function()
     tfa.losses.curve_length_diagonal_ratio_loss)
 end)
 
+test("curve_absolute_area_regularization_loss returns absolute area", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "caar_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "caar_y", "float32")
+  local output = tfa.losses.curve_absolute_area_regularization_loss(graph, x,
+    y, { length = 4, name = "curve_absolute_area_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve absolute area regularization")
+  assert_true(tfa.losses.CurveAbsoluteAreaRegularizationLoss ==
+    tfa.losses.curve_absolute_area_regularization_loss)
+end)
+
+test("curve_bbox_fill_ratio_regularization_loss returns fill ratio", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "cbfr2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbfr2_y", "float32")
+  local output = tfa.losses.curve_bbox_fill_ratio_regularization_loss(graph, x,
+    y, { length = 4, name = "curve_bbox_fill_ratio_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1, 1e-6, "curve bbox fill ratio regularization")
+  assert_true(tfa.losses.CurveBBoxFillRatioRegularizationLoss ==
+    tfa.losses.curve_bbox_fill_ratio_regularization_loss)
+end)
+
+test("curve_chord_diagonal_ratio_regularization_loss returns ratio", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "ccdr2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "ccdr2_y", "float32")
+  local output = tfa.losses.curve_chord_diagonal_ratio_regularization_loss(
+    graph, x, y, { length = 4, name = "curve_chord_diagonal_ratio_reg" })
+  local value = run(graph, {}, output)
+  near(value, 1 / math.sqrt(2), 1e-6,
+    "curve chord diagonal ratio regularization")
+  assert_true(tfa.losses.CurveChordDiagonalRatioRegularizationLoss ==
+    tfa.losses.curve_chord_diagonal_ratio_regularization_loss)
+end)
+
+test("curve_length_perimeter_ratio_regularization_loss returns ratio", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "clpr2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "clpr2_y", "float32")
+  local output = tfa.losses.curve_length_perimeter_ratio_regularization_loss(
+    graph, x, y, { length = 4, name = "curve_length_perimeter_ratio_reg" })
+  local value = run(graph, {}, output)
+  near(value, 0.75, 1e-6,
+    "curve length perimeter ratio regularization")
+  assert_true(tfa.losses.CurveLengthPerimeterRatioRegularizationLoss ==
+    tfa.losses.curve_length_perimeter_ratio_regularization_loss)
+end)
+
+test("curve_length_diagonal_ratio_regularization_loss returns ratio", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 1, 1 }, "cldr2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cldr2_y", "float32")
+  local output = tfa.losses.curve_length_diagonal_ratio_regularization_loss(
+    graph, x, y, { length = 4, name = "curve_length_diagonal_ratio_reg" })
+  local value = run(graph, {}, output)
+  near(value, 3 / math.sqrt(2), 1e-6,
+    "curve length diagonal ratio regularization")
+  assert_true(tfa.losses.CurveLengthDiagonalRatioRegularizationLoss ==
+    tfa.losses.curve_length_diagonal_ratio_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

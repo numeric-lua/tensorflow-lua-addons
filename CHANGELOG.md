@@ -43,10 +43,11 @@
 - curve lock L1/L2/euclidean/max/range regularization losses;
 - curve absolute-area/bbox-fill/chord-diagonal/length-perimeter/length-diagonal metrics;
 - curve absolute-area/bbox-fill/chord-diagonal/length-perimeter/length-diagonal losses;
+- curve absolute-area/bbox-fill/chord-diagonal/length-perimeter/length-diagonal regularization losses;
 
 ### Tests
 
-- 1570 graph-mode tests.
+- 1575 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
