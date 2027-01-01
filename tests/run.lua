@@ -21031,6 +21031,67 @@ test("curve_bbox_center_x_regularization_loss returns center magnitude", functio
     tfa.losses.curve_bbox_center_x_regularization_loss)
 end)
 
+test("curve_bbox_center_y_regularization_loss returns vertical center", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbcyr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbcyr_y", "float32")
+  local output = tfa.losses.curve_bbox_center_y_regularization_loss(graph, x,
+    y, { length = 4, name = "curve_bbox_center_y_reg" })
+  local value = run(graph, {}, output)
+  near(value, 0.5, 1e-6, "curve bbox center y regularization")
+  assert_true(tfa.losses.CurveBBoxCenterYRegularizationLoss ==
+    tfa.losses.curve_bbox_center_y_regularization_loss)
+end)
+
+test("curve_bbox_center_norm_regularization_loss returns center norm", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbcnr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbcnr_y", "float32")
+  local output = tfa.losses.curve_bbox_center_norm_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_bbox_center_norm_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(1.25), 1e-6, "curve bbox center norm regularization")
+  assert_true(tfa.losses.CurveBBoxCenterNormRegularizationLoss ==
+    tfa.losses.curve_bbox_center_norm_regularization_loss)
+end)
+
+test("curve_centroid_bbox_center_distance_regularization_loss returns offset", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "ccbcr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "ccbcr_y", "float32")
+  local output =
+    tfa.losses.curve_centroid_bbox_center_distance_regularization_loss(graph,
+      x, y, { length = 4, name = "curve_centroid_bbox_center_dist_reg" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve centroid bbox center distance regularization")
+  assert_true(tfa.losses.CurveCentroidBBoxCenterDistanceRegularizationLoss ==
+    tfa.losses.curve_centroid_bbox_center_distance_regularization_loss)
+end)
+
+test("curve_bbox_eccentricity_regularization_loss returns eccentricity", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbcer_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbcer_y", "float32")
+  local output = tfa.losses.curve_bbox_eccentricity_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_bbox_eccentricity_reg" })
+  local value = run(graph, {}, output)
+  near(value, math.sqrt(0.75), 1e-6, "curve bbox eccentricity regularization")
+  assert_true(tfa.losses.CurveBBoxEccentricityRegularizationLoss ==
+    tfa.losses.curve_bbox_eccentricity_regularization_loss)
+end)
+
+test("curve_bbox_aspect_ratio_regularization_loss returns aspect ratio", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 0, 2, 2 }, "cbarr_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 1, 0 }, "cbarr_y", "float32")
+  local output = tfa.losses.curve_bbox_aspect_ratio_regularization_loss(graph,
+    x, y, { length = 4, name = "curve_bbox_aspect_ratio_reg" })
+  local value = run(graph, {}, output)
+  near(value, 2, 1e-6, "curve bbox aspect ratio regularization")
+  assert_true(tfa.losses.CurveBBoxAspectRatioRegularizationLoss ==
+    tfa.losses.curve_bbox_aspect_ratio_regularization_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

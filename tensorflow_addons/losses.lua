@@ -13288,8 +13288,13 @@ local function curve_bbox_metric_values(graph, x, y, options, name)
     "float32")
   local minimum = tf.minimum(graph, x_extent, y_extent, name .. "/minimum",
     "float32")
-  maximum = tf.maximum(graph, maximum, tf.constant(graph, 1e-12,
-    name .. "/epsilon", "float32"), name .. "/safe_maximum", "float32")
+  local epsilon = tf.constant(graph, 1e-12, name .. "/epsilon", "float32")
+  maximum = tf.maximum(graph, maximum, epsilon, name .. "/safe_maximum",
+    "float32")
+  local safe_minimum = tf.maximum(graph, minimum, epsilon,
+    name .. "/safe_minimum", "float32")
+  local aspect_ratio = tf.div(graph, maximum, safe_minimum,
+    name .. "/aspect_ratio", "float32")
   local ratio = tf.div(graph, minimum, maximum, name .. "/ratio", "float32")
   local complement = tf.sub(graph, tf.constant(graph, 1, name .. "/one",
     "float32"), tf.square(graph, ratio, name .. "/ratio_squared", "float32"),
@@ -13304,6 +13309,7 @@ local function curve_bbox_metric_values(graph, x, y, options, name)
     center_norm = center_norm,
     centroid_bbox_center_distance = centroid_bbox_center_distance,
     eccentricity = eccentricity,
+    aspect_ratio = aspect_ratio,
   }
 end
 
@@ -13367,5 +13373,61 @@ end
 
 Losses.CurveBBoxCenterXRegularizationLoss =
   Losses.curve_bbox_center_x_regularization_loss
+
+local function curve_bbox_regularization(graph, x, y, options, name, key)
+  local values = curve_bbox_metric_values(graph, x, y, options, name)
+  return tf.abs(graph, values[key], name, "float32")
+end
+
+function Losses.curve_bbox_center_y_regularization_loss(graph, x, y, options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_y_regularization_loss"
+  return curve_bbox_regularization(graph, x, y, options, name, "center_y")
+end
+
+Losses.CurveBBoxCenterYRegularizationLoss =
+  Losses.curve_bbox_center_y_regularization_loss
+
+function Losses.curve_bbox_center_norm_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_center_norm_regularization_loss"
+  return curve_bbox_regularization(graph, x, y, options, name, "center_norm")
+end
+
+Losses.CurveBBoxCenterNormRegularizationLoss =
+  Losses.curve_bbox_center_norm_regularization_loss
+
+function Losses.curve_centroid_bbox_center_distance_regularization_loss(graph,
+    x, y, options)
+  options = options or {}
+  local name = options.name or
+    "curve_centroid_bbox_center_distance_regularization_loss"
+  return curve_bbox_regularization(graph, x, y, options, name,
+    "centroid_bbox_center_distance")
+end
+
+Losses.CurveCentroidBBoxCenterDistanceRegularizationLoss =
+  Losses.curve_centroid_bbox_center_distance_regularization_loss
+
+function Losses.curve_bbox_eccentricity_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_eccentricity_regularization_loss"
+  return curve_bbox_regularization(graph, x, y, options, name, "eccentricity")
+end
+
+Losses.CurveBBoxEccentricityRegularizationLoss =
+  Losses.curve_bbox_eccentricity_regularization_loss
+
+function Losses.curve_bbox_aspect_ratio_regularization_loss(graph, x, y,
+    options)
+  options = options or {}
+  local name = options.name or "curve_bbox_aspect_ratio_regularization_loss"
+  return curve_bbox_regularization(graph, x, y, options, name, "aspect_ratio")
+end
+
+Losses.CurveBBoxAspectRatioRegularizationLoss =
+  Losses.curve_bbox_aspect_ratio_regularization_loss
 
 return Losses
