@@ -21222,6 +21222,66 @@ test("curve_turning_angle_kurtosis measures angle excess kurtosis", function()
     tfa.metrics.curve_turning_angle_kurtosis)
 end)
 
+test("curve_slope_skewness_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cssl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cssl_y", "float32")
+  local output = tfa.losses.curve_slope_skewness_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_skewness_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope skewness loss")
+  assert_true(tfa.losses.CurveSlopeSkewnessLoss ==
+    tfa.losses.curve_slope_skewness_loss)
+end)
+
+test("curve_slope_kurtosis_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cskul_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cskul_y", "float32")
+  local output = tfa.losses.curve_slope_kurtosis_loss(graph, x, y, y,
+    { length = 4, name = "curve_slope_kurtosis_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve slope kurtosis loss")
+  assert_true(tfa.losses.CurveSlopeKurtosisLoss ==
+    tfa.losses.curve_slope_kurtosis_loss)
+end)
+
+test("curve_speed_skewness_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cpsk2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cpsk2_y", "float32")
+  local output = tfa.losses.curve_speed_skewness_loss(graph, x, y, y,
+    { length = 4, name = "curve_speed_skewness_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed skewness loss")
+  assert_true(tfa.losses.CurveSpeedSkewnessLoss ==
+    tfa.losses.curve_speed_skewness_loss)
+end)
+
+test("curve_speed_kurtosis_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "cpku2_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "cpku2_y", "float32")
+  local output = tfa.losses.curve_speed_kurtosis_loss(graph, x, y, y,
+    { length = 4, name = "curve_speed_kurtosis_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve speed kurtosis loss")
+  assert_true(tfa.losses.CurveSpeedKurtosisLoss ==
+    tfa.losses.curve_speed_kurtosis_loss)
+end)
+
+test("curve_curvature_skewness_loss is zero for equal curves", function()
+  local graph = tf.Graph.new()
+  local x = tf.constant(graph, { 0, 1, 2, 3 }, "ccskl_x", "float32")
+  local y = tf.constant(graph, { 0, 1, 3, 6 }, "ccskl_y", "float32")
+  local output = tfa.losses.curve_curvature_skewness_loss(graph, x, y, y,
+    { length = 4, name = "curve_curvature_skewness_loss" })
+  local value = run(graph, {}, output)
+  near(value, 0, 1e-6, "curve curvature skewness loss")
+  assert_true(tfa.losses.CurveCurvatureSkewnessLoss ==
+    tfa.losses.curve_curvature_skewness_loss)
+end)
+
 test("new parity options reject invalid values", function()
   local graph = tf.Graph.new()
   local labels = tf.placeholder(graph, "float32", { 1 }, "newparity_labels")

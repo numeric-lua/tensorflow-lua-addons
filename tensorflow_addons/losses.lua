@@ -13430,4 +13430,122 @@ end
 Losses.CurveBBoxAspectRatioRegularizationLoss =
   Losses.curve_bbox_aspect_ratio_regularization_loss
 
+local function curve_skewness_loss_value(graph, values, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/skew_mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/skew_difference", "float32")
+  local squared = tf.square(graph, difference, name .. "/skew_squared",
+    "float32")
+  local cubed = tf.mul(graph, difference, squared, name .. "/skew_cubed",
+    "float32")
+  local variance = tf.reduce_mean(graph, squared, { 0 },
+    name .. "/skew_variance", "float32", false)
+  local standard_deviation = tf.sqrt(graph, variance, name .. "/skew_std",
+    "float32")
+  local cubed_std = tf.pow(graph, standard_deviation, tf.constant(graph, 3,
+    name .. "/skew_three", "float32"), name .. "/skew_std_cubed", "float32")
+  local denominator = tf.add(graph, cubed_std, tf.constant(graph, 1e-12,
+    name .. "/skew_epsilon", "float32"), name .. "/skew_denominator",
+    "float32")
+  local third_moment = tf.reduce_mean(graph, cubed, { 0 },
+    name .. "/skew_third_moment", "float32", false)
+  return tf.div(graph, third_moment, denominator, name .. "/skewness",
+    "float32")
+end
+
+local function curve_kurtosis_loss_value(graph, values, name)
+  local mean = tf.reduce_mean(graph, values, { 0 }, name .. "/kurt_mean",
+    "float32", false)
+  local difference = tf.sub(graph, values, mean,
+    name .. "/kurt_difference", "float32")
+  local squared = tf.square(graph, difference, name .. "/kurt_squared",
+    "float32")
+  local fourth = tf.square(graph, squared, name .. "/kurt_fourth", "float32")
+  local variance = tf.reduce_mean(graph, squared, { 0 },
+    name .. "/kurt_variance", "float32", false)
+  local fourth_moment = tf.reduce_mean(graph, fourth, { 0 },
+    name .. "/kurt_fourth_moment", "float32", false)
+  local denominator = tf.add(graph, tf.square(graph, variance,
+    name .. "/kurt_variance_squared", "float32"), tf.constant(graph, 1e-12,
+    name .. "/kurt_epsilon", "float32"), name .. "/kurt_denominator",
+    "float32")
+  local ratio = tf.div(graph, fourth_moment, denominator,
+    name .. "/kurt_ratio", "float32")
+  return tf.sub(graph, ratio, tf.constant(graph, 3, name .. "/kurt_three",
+    "float32"), name .. "/kurtosis", "float32")
+end
+
+local function curve_shape_difference(graph, target_values, prediction_values,
+    name, metric)
+  local moment = metric == "skewness" and curve_skewness_loss_value or
+    curve_kurtosis_loss_value
+  local target = moment(graph, target_values, name .. "/target")
+  local prediction = moment(graph, prediction_values, name .. "/prediction")
+  return tf.abs(graph, tf.sub(graph, prediction, target,
+    name .. "/difference", "float32"), name, "float32")
+end
+
+function Losses.curve_slope_skewness_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_slope_skewness_loss"
+  local targets, predictions = curve_slope_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  return curve_shape_difference(graph, targets, predictions, name, "skewness")
+end
+
+Losses.CurveSlopeSkewnessLoss = Losses.curve_slope_skewness_loss
+
+function Losses.curve_slope_kurtosis_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_slope_kurtosis_loss"
+  local targets, predictions = curve_slope_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  return curve_shape_difference(graph, targets, predictions, name, "kurtosis")
+end
+
+Losses.CurveSlopeKurtosisLoss = Losses.curve_slope_kurtosis_loss
+
+function Losses.curve_speed_skewness_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_speed_skewness_loss"
+  local targets = curve_speed_values(graph, x, y_true, options,
+    name .. "/target_speed")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction_speed")
+  return curve_shape_difference(graph, targets, predictions, name, "skewness")
+end
+
+Losses.CurveSpeedSkewnessLoss = Losses.curve_speed_skewness_loss
+
+function Losses.curve_speed_kurtosis_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_speed_kurtosis_loss"
+  local targets = curve_speed_values(graph, x, y_true, options,
+    name .. "/target_speed")
+  local predictions = curve_speed_values(graph, x, y_prediction, options,
+    name .. "/prediction_speed")
+  return curve_shape_difference(graph, targets, predictions, name, "kurtosis")
+end
+
+Losses.CurveSpeedKurtosisLoss = Losses.curve_speed_kurtosis_loss
+
+function Losses.curve_curvature_skewness_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_skewness_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  targets = tf.abs(graph, targets, name .. "/target_curvature_abs", "float32")
+  predictions = tf.abs(graph, predictions,
+    name .. "/prediction_curvature_abs", "float32")
+  return curve_shape_difference(graph, targets, predictions, name, "skewness")
+end
+
+Losses.CurveCurvatureSkewnessLoss = Losses.curve_curvature_skewness_loss
+
 return Losses

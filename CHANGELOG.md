@@ -49,10 +49,11 @@
 - curve bbox center y/norm, centroid-center distance, eccentricity, and aspect ratio regularization losses;
 - curve slope/speed skewness and kurtosis, and curvature skewness metrics;
 - curve curvature kurtosis, segment length skewness/kurtosis, and turning angle skewness/kurtosis metrics;
+- curve slope/speed skewness and kurtosis, and curvature skewness losses;
 
 ### Tests
 
-- 1600 graph-mode tests.
+- 1605 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 
