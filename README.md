@@ -935,6 +935,9 @@ geometry; `curve_slope_skewness`, `curve_slope_kurtosis`,
 `curve_slope_skewness_loss`, `curve_slope_kurtosis_loss`,
 `curve_speed_skewness_loss`, `curve_speed_kurtosis_loss`, and
 `curve_curvature_skewness_loss` compare distribution-shape statistics;
+`curve_curvature_kurtosis_loss`, `curve_segment_length_skewness_loss`,
+`curve_segment_length_kurtosis_loss`, `curve_turning_angle_skewness_loss`,
+and `curve_turning_angle_kurtosis_loss` extend shape comparisons;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1419,6 +1422,9 @@ geometry; `curve_slope_skewness`, `curve_slope_kurtosis`,
 `curve_slope_skewness_loss`, `curve_slope_kurtosis_loss`,
 `curve_speed_skewness_loss`, `curve_speed_kurtosis_loss`, and
 `curve_curvature_skewness_loss` compare distribution-shape statistics;
+`curve_curvature_kurtosis_loss`, `curve_segment_length_skewness_loss`,
+`curve_segment_length_kurtosis_loss`, `curve_turning_angle_skewness_loss`,
+and `curve_turning_angle_kurtosis_loss` extend shape comparisons;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,
@@ -1907,6 +1913,9 @@ geometry; `curve_slope_skewness`, `curve_slope_kurtosis`,
 `curve_slope_skewness_loss`, `curve_slope_kurtosis_loss`,
 `curve_speed_skewness_loss`, `curve_speed_kurtosis_loss`, and
 `curve_curvature_skewness_loss` compare distribution-shape statistics;
+`curve_curvature_kurtosis_loss`, `curve_segment_length_skewness_loss`,
+`curve_segment_length_kurtosis_loss`, `curve_turning_angle_skewness_loss`,
+and `curve_turning_angle_kurtosis_loss` extend shape comparisons;
 `curve_lock_range_loss`, `curve_lock_energy_loss`, `curve_lock_mad_loss`,
 `curve_lock_cv_loss`, and `curve_lock_absolute_mean_loss` extend lock
 comparisons; `curve_lock_l1_regularization_loss`,

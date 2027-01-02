@@ -50,10 +50,11 @@
 - curve slope/speed skewness and kurtosis, and curvature skewness metrics;
 - curve curvature kurtosis, segment length skewness/kurtosis, and turning angle skewness/kurtosis metrics;
 - curve slope/speed skewness and kurtosis, and curvature skewness losses;
+- curve curvature kurtosis, segment length skewness/kurtosis, and turning angle skewness/kurtosis losses;
 
 ### Tests
 
-- 1605 graph-mode tests.
+- 1610 graph-mode tests.
 
 ## [0.24.0] — 2026-12-26
 

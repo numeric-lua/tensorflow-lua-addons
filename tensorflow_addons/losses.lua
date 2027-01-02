@@ -13548,4 +13548,74 @@ end
 
 Losses.CurveCurvatureSkewnessLoss = Losses.curve_curvature_skewness_loss
 
+function Losses.curve_curvature_kurtosis_loss(graph, x, y_true, y_prediction,
+    options)
+  options = options or {}
+  local name = options.name or "curve_curvature_kurtosis_loss"
+  local targets, predictions = curve_curvature_loss_values(graph, x, y_true,
+    y_prediction, options, name)
+  targets = tf.abs(graph, targets, name .. "/target_curvature_abs", "float32")
+  predictions = tf.abs(graph, predictions,
+    name .. "/prediction_curvature_abs", "float32")
+  return curve_shape_difference(graph, targets, predictions, name, "kurtosis")
+end
+
+Losses.CurveCurvatureKurtosisLoss = Losses.curve_curvature_kurtosis_loss
+
+function Losses.curve_segment_length_skewness_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_skewness_loss"
+  local targets = curve_segment_length_values(graph, x, y_true, options,
+    name .. "/target_segments")
+  local predictions = curve_segment_length_values(graph, x, y_prediction,
+    options, name .. "/prediction_segments")
+  return curve_shape_difference(graph, targets, predictions, name, "skewness")
+end
+
+Losses.CurveSegmentLengthSkewnessLoss =
+  Losses.curve_segment_length_skewness_loss
+
+function Losses.curve_segment_length_kurtosis_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_segment_length_kurtosis_loss"
+  local targets = curve_segment_length_values(graph, x, y_true, options,
+    name .. "/target_segments")
+  local predictions = curve_segment_length_values(graph, x, y_prediction,
+    options, name .. "/prediction_segments")
+  return curve_shape_difference(graph, targets, predictions, name, "kurtosis")
+end
+
+Losses.CurveSegmentLengthKurtosisLoss =
+  Losses.curve_segment_length_kurtosis_loss
+
+function Losses.curve_turning_angle_skewness_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_skewness_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target_angles")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction_angles")
+  return curve_shape_difference(graph, targets, predictions, name, "skewness")
+end
+
+Losses.CurveTurningAngleSkewnessLoss =
+  Losses.curve_turning_angle_skewness_loss
+
+function Losses.curve_turning_angle_kurtosis_loss(graph, x, y_true,
+    y_prediction, options)
+  options = options or {}
+  local name = options.name or "curve_turning_angle_kurtosis_loss"
+  local targets = curve_turning_angle_values(graph, x, y_true, options,
+    name .. "/target_angles")
+  local predictions = curve_turning_angle_values(graph, x, y_prediction,
+    options, name .. "/prediction_angles")
+  return curve_shape_difference(graph, targets, predictions, name, "kurtosis")
+end
+
+Losses.CurveTurningAngleKurtosisLoss =
+  Losses.curve_turning_angle_kurtosis_loss
+
 return Losses
